@@ -1,0 +1,218 @@
+from ui.ui import EditorUI, MediaCard
+from project.clips import Clip, AudioClip, Project, ClipItem, AudioBlockItem
+from transitions.transitions import TransitionItem
+from timeline.timeline import TimelineView, fmt_time, PPS_DEFAULT, RULER_H, TRACK_Y, CLIP_H, AUDIO_Y, AUDIO_H
+from media.media import probe_info, get_thumb, get_thumb_async, PreviewWidget, _thumb_cache, _thumb_pending
+from export.exporter import export_project
+from playback.controller import PlaybackController
+import sys
+import json
+import uuid
+import subprocess
+import shutil
+import os
+from dataclasses import dataclass, asdict, field
+from typing import List, Optional, Tuple
+import cv2
+from PySide6.QtCore import Qt, QRectF, QPointF, QTimer, QObject, QRunnable, QThreadPool, Signal, Slot
+from PySide6.QtMultimediaWidgets import QVideoWidget
+from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider
+
+class MainWindow(QMainWindow):
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle('Video Project 4')
+        self.resize(1450, 900)
+        self.setStyleSheet("\n            QMainWindow { background: #0f0d1a; }\n            QWidget { color: #e6e2f5; font-family: 'Segoe UI'; font-size: 12px; }\n            QPushButton {\n                background: #221e38;\n                border: 1px solid #343052;\n                border-radius: 6px;\n                padding: 6px 12px;\n                color: #e6e2f5;\n            }\n            QPushButton:hover { background: #2d2850; }\n            QPushButton#purple {\n                background: #7c3aed;\n                border: 1px solid #8b5cf6;\n                font-weight: 600;\n            }\n            QPushButton#purple:hover { background: #8b5cf6; }\n            QPushButton#exportBtn {\n                background: #7c3aed;\n                border: 1px solid #9b6bff;\n                border-radius: 6px;\n                padding: 6px 16px;\n                font-weight: 600;\n            }\n            QFrame#topBar {\n                background: #141224;\n                border-bottom: 1px solid #23203a;\n            }\n            QFrame#rail {\n                background: #121020;\n                border-right: 1px solid #221e38;\n            }\n            QFrame#drawer {\n                background: #19162b;\n                border-right: 1px solid #262140;\n            }\n            QFrame#stage {\n                background: #121020;\n                border: 1px solid #221e38;\n            }\n            QFrame#timelineContainer {\n                background: #171526;\n                border-top: 1px solid #262140;\n            }\n            QFrame#rightRail {\n                background: #121020;\n                border-left: 1px solid #221e38;\n            }\n            QComboBox, QDoubleSpinBox {\n                background: #201c36;\n                border: 1px solid #322d52;\n                border-radius: 5px;\n                padding: 3px;\n            }\n            QScrollArea { border: none; background: transparent; }\n        ")
+        self.project = Project()
+        self._probe_cache: dict[str, Tuple[float, str]] = {}
+        self.ui = EditorUI(self)
+        self.timeline = TimelineView(self.project, self.ui.preview, self.on_cursor_moved, self.preview_clip_at)
+        self.playback = PlaybackController(parent=self, preview=self.ui.preview, get_project=lambda: self.project, get_timeline=lambda: self.timeline, on_time_changed=self.update_time_label, on_playing_changed=self.ui.play_btn.set_playing)
+        self.timeline.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
+        self.split_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        self.split_shortcut.activated.connect(self.split_selected_clip)
+        self.ui.timeline_layout.addWidget(self.timeline, 1)
+        self.ui.finish_timeline()
+        self._install_global_shortcuts()
+        self.refresh_media_grid()
+        if self.project.clips:
+            self.preview_clip_at(0.0)
+
+    def add_audio_track(self):
+        self.timeline.add_audio_track()
+
+    def remove_audio_track(self):
+        before = self.timeline.lane_count()
+        self.timeline.remove_audio_track()
+        after = self.timeline.lane_count()
+        if before == after:
+            QMessageBox.information(self, 'Pista no eliminada', 'La última pista está ocupada por un audio o es la única.\nMueve o elimina esos audios primero.')
+
+    def _install_global_shortcuts(self):
+        sc_space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
+        sc_space.setContext(Qt.ShortcutContext.ApplicationShortcut)
+        sc_space.activated.connect(self.toggle_play)
+        sc_left = QShortcut(QKeySequence(Qt.Key.Key_Left), self)
+        sc_left.setContext(Qt.ShortcutContext.ApplicationShortcut)
+        sc_left.activated.connect(lambda: self.seek_relative(-1.0))
+        sc_right = QShortcut(QKeySequence(Qt.Key.Key_Right), self)
+        sc_right.setContext(Qt.ShortcutContext.ApplicationShortcut)
+        sc_right.activated.connect(lambda: self.seek_relative(1.0))
+        sc_sleft = QShortcut(QKeySequence('Shift+Left'), self)
+        sc_sleft.setContext(Qt.ShortcutContext.ApplicationShortcut)
+        sc_sleft.activated.connect(lambda: self.seek_relative(-5.0))
+        sc_sright = QShortcut(QKeySequence('Shift+Right'), self)
+        sc_sright.setContext(Qt.ShortcutContext.ApplicationShortcut)
+        sc_sright.activated.connect(lambda: self.seek_relative(5.0))
+
+    def _on_volume_changed(self, value):
+        self.playback.set_volume(value)
+
+    def _get_probe(self, path: str) -> Tuple[float, str]:
+        """Caché de probe_info para no re-inspeccionar en cada refresh."""
+        if path not in self._probe_cache:
+            self._probe_cache[path] = probe_info(path)
+        return self._probe_cache[path]
+
+    def preview_clip_at(self, timeline_time, autoplay=False):
+        self.playback.preview_clip_at(timeline_time, autoplay)
+
+    def toggle_play(self):
+        self.playback.toggle_play()
+
+    def seek_relative(self, delta):
+        self.playback.seek_relative(delta)
+
+    def refresh_media_grid(self):
+        while self.ui.media_grid.count():
+            item = self.ui.media_grid.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        for i, clip in enumerate(self.project.clips):
+            dur, _ = self._get_probe(clip.source)
+            card = MediaCard(clip.source, dur, self._add_path)
+            self.ui.media_grid.addWidget(card, i // 2, i % 2)
+
+    def _add_path(self, path: str):
+        if not path or not os.path.exists(path):
+            QMessageBox.warning(self, 'File not found', path)
+            return
+        duration, _ = self._get_probe(path)
+        start = sum((c.duration for c in self.project.clips))
+        clip = Clip(id=str(uuid.uuid4()), source=path, timeline_start=start, source_in=0.0, source_out=duration)
+        self.project.clips.append(clip)
+        self.refresh_media_grid()
+        self.timeline.refresh()
+        self.preview_clip_at(start)
+        self.update_time_label(start, self.timeline.total_duration())
+
+    def add_clip(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, 'Importar medios', '', 'Videos (*.mp4 *.mov *.mkv *.avi)')
+        if not paths:
+            return
+        for p in paths:
+            self._add_path(p)
+
+    def add_clip_manual(self):
+        path, ok = QInputDialog.getText(self, 'Ruta manual', 'Pega la ruta completa del video:')
+        if ok and path.strip():
+            self._add_path(path.strip().strip('"'))
+
+    def on_cursor_moved(self, sec: float, total: float):
+        self.update_time_label(sec, total)
+
+    def update_time_label(self, sec: float, total: Optional[float]=None):
+        if total is None:
+            total = self.timeline.total_duration()
+        self.ui.time_label.setText(f'{fmt_time(sec)} / {fmt_time(total)}')
+
+    def save_project(self):
+        path, _ = QFileDialog.getSaveFileName(self, 'Guardar proyecto', 'project.meproj', 'Project (*.meproj *.json)')
+        if path:
+            self.project.save(path)
+            QMessageBox.information(self, 'Guardado', f'Proyecto guardado en:\n{path}')
+
+    def load_project(self):
+        path, _ = QFileDialog.getOpenFileName(self, 'Abrir proyecto', '', 'Project (*.meproj *.json)')
+        if not path:
+            return
+        self.playback.stop()
+        self.project = Project.load(path)
+        self.timeline.project = self.project
+        self.timeline.refresh()
+        self.refresh_media_grid()
+        self.preview_clip_at(0.0)
+        self.update_time_label(0.0, self.timeline.total_duration())
+
+    def apply_transition(self):
+        selected = [i for i in self.timeline.scene.selectedItems() if isinstance(i, ClipItem)]
+        if not selected:
+            QMessageBox.warning(self, 'Sin selección', 'Selecciona un clip en la línea de tiempo primero.')
+            return
+        selected[0].clip.transition_after = {'type': self.ui.trans_combo.currentText(), 'duration': self.ui.trans_dur.value()}
+        self.timeline.refresh()
+
+    def split_selected_clip(self):
+        selected = [item for item in self.timeline.scene.selectedItems() if isinstance(item, ClipItem)]
+        if len(selected) != 1:
+            QMessageBox.warning(self, 'Selección', 'Selecciona solamente un clip para dividirlo.')
+            return
+        clip_item = selected[0]
+        clip = clip_item.clip
+        split_time = self.timeline.cursor_x / self.timeline.pps
+        clip_start = clip.timeline_start
+        original_source_out = clip.source_out
+        original_duration = clip.duration
+        clip_end = clip_start + original_duration
+        epsilon = 0.001
+        if not clip_start + epsilon < split_time < clip_end - epsilon:
+            QMessageBox.warning(self, 'Posición inválida', 'Coloca el cabezal dentro del clip para dividirlo.')
+            return
+        pps = self.timeline.pps
+        left_duration = split_time - clip_start
+        source_split = clip.source_in + left_duration
+        audio_item = getattr(clip_item, 'audio_item', None)
+        original_transition = clip.transition_after
+        clip.source_out = source_split
+        clip.transition_after = None
+        clip_item.setRect(0, 0, max(36.0, left_duration * pps), CLIP_H)
+        clip_item.audio_item = audio_item
+        right_clip = Clip(id=str(uuid.uuid4()), source=clip.source, timeline_start=split_time, source_in=source_split, source_out=original_source_out, transition_after=original_transition)
+        clip_index = self.project.clips.index(clip)
+        self.project.clips.insert(clip_index + 1, right_clip)
+        right_item = ClipItem(right_clip, self.timeline, pps)
+        self.timeline.scene.addItem(right_item)
+        if audio_item is not None:
+            audio_item.setRect(0, 0, max(30.0, left_duration * pps), AUDIO_H)
+        right_audio = AudioBlockItem(right_clip.timeline_start, right_clip.duration, pps, os.path.basename(right_clip.source)[:8], right_clip.id)
+        self.timeline.scene.addItem(right_audio)
+        right_item.audio_item = right_audio
+        clip_item.setSelected(False)
+        right_item.setSelected(True)
+        self.timeline.refresh_cursor()
+        self.on_cursor_moved(split_time, self.timeline.total_duration())
+
+    def export_video(self):
+        if not self.project.clips:
+            QMessageBox.warning(self, 'Sin clips', 'Agrega al menos un clip primero.')
+            return
+        if not shutil.which('ffmpeg'):
+            QMessageBox.critical(self, 'FFmpeg faltante', 'Instala FFmpeg: winget install Gyan.FFmpeg')
+            return
+        path, _ = QFileDialog.getSaveFileName(self, 'Exportar MP4', 'output.mp4', 'MP4 (*.mp4)')
+        if not path:
+            return
+        try:
+            export_project(self.project, path)
+            QMessageBox.information(self, 'Listo', f'Exportado a:\n{path}')
+        except Exception as e:
+            QMessageBox.critical(self, 'Error al exportar', str(e))
+if __name__ == '__main__':
+    app = QApplication(sys.argv)
+    win = MainWindow()
+    win.show()
+    sys.exit(app.exec())
