@@ -212,6 +212,19 @@ def get_thumb_async(path, time_sec, w, h, timeline_view):
     return QPixmap()
 
 
+
+def cache_thumbnail(key, image):
+    """Store an asynchronous thumbnail result in the GUI thread."""
+    _thumb_pending.discard(key)
+
+    if image.isNull():
+        pix = QPixmap()
+    else:
+        pix = QPixmap.fromImage(image)
+
+    _thumb_cache[key] = pix
+    return pix
+
 # ============================================================
 # PREVIEW WIDGET
 # ============================================================

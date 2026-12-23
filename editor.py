@@ -28,6 +28,7 @@ class MainWindow(QMainWindow):
         self.resize(1450, 900)
         self.setStyleSheet("\n            QMainWindow { background: #0f0d1a; }\n            QWidget { color: #e6e2f5; font-family: 'Segoe UI'; font-size: 12px; }\n            QPushButton {\n                background: #221e38;\n                border: 1px solid #343052;\n                border-radius: 6px;\n                padding: 6px 12px;\n                color: #e6e2f5;\n            }\n            QPushButton:hover { background: #2d2850; }\n            QPushButton#purple {\n                background: #7c3aed;\n                border: 1px solid #8b5cf6;\n                font-weight: 600;\n            }\n            QPushButton#purple:hover { background: #8b5cf6; }\n            QPushButton#exportBtn {\n                background: #7c3aed;\n                border: 1px solid #9b6bff;\n                border-radius: 6px;\n                padding: 6px 16px;\n                font-weight: 600;\n            }\n            QFrame#topBar {\n                background: #141224;\n                border-bottom: 1px solid #23203a;\n            }\n            QFrame#rail {\n                background: #121020;\n                border-right: 1px solid #221e38;\n            }\n            QFrame#drawer {\n                background: #19162b;\n                border-right: 1px solid #262140;\n            }\n            QFrame#stage {\n                background: #121020;\n                border: 1px solid #221e38;\n            }\n            QFrame#timelineContainer {\n                background: #171526;\n                border-top: 1px solid #262140;\n            }\n            QFrame#rightRail {\n                background: #121020;\n                border-left: 1px solid #221e38;\n            }\n            QComboBox, QDoubleSpinBox {\n                background: #201c36;\n                border: 1px solid #322d52;\n                border-radius: 5px;\n                padding: 3px;\n            }\n            QScrollArea { border: none; background: transparent; }\n        ")
         self.project = Project()
+        self.media_files = []
         self._probe_cache: dict[str, Tuple[float, str]] = {}
         self.ui = EditorUI(self)
         self.timeline = TimelineView(self.project, self.ui.preview, self.on_cursor_moved, self.preview_clip_at)
@@ -93,33 +94,75 @@ class MainWindow(QMainWindow):
             item = self.ui.media_grid.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-        for i, clip in enumerate(self.project.clips):
-            dur, _ = self._get_probe(clip.source)
-            card = MediaCard(clip.source, dur, self._add_path)
+
+        for i, path in enumerate(self.media_files):
+            try:
+                dur, _ = self._get_probe(path)
+            except Exception as exc:
+                print(f"No se pudo leer {path}: {exc}")
+                continue
+
+            card = MediaCard(path, dur, self._add_path)
             self.ui.media_grid.addWidget(card, i // 2, i % 2)
 
     def _add_path(self, path: str):
-        if not path or not os.path.exists(path):
-            QMessageBox.warning(self, 'File not found', path)
+        """Importa un archivo a la biblioteca; no modifica el timeline."""
+        if not path or not os.path.isfile(path):
+            QMessageBox.warning(self, 'Archivo no encontrado', str(path))
             return
-        duration, _ = self._get_probe(path)
-        start = sum((c.duration for c in self.project.clips))
-        clip = Clip(id=str(uuid.uuid4()), source=path, timeline_start=start, source_in=0.0, source_out=duration)
-        self.project.clips.append(clip)
+
+        path = os.path.abspath(path)
+
+        if path in self.media_files:
+            return
+
+        try:
+            self._get_probe(path)
+        except Exception as exc:
+            QMessageBox.warning(self, 'Medio no v?lido', str(exc))
+            return
+
+        self.media_files.append(path)
         self.refresh_media_grid()
+
+    def add_to_timeline(self, path: str):
+        """Crea un clip nuevo en el timeline a partir de un medio importado."""
+        if not path or not os.path.isfile(path):
+            QMessageBox.warning(self, 'Archivo no encontrado', str(path))
+            return
+
+        try:
+            duration, _ = self._get_probe(path)
+        except Exception as exc:
+            QMessageBox.warning(self, 'Medio no v?lido', str(exc))
+            return
+
+        start = self.timeline.total_duration()
+        clip = Clip(
+            id=str(uuid.uuid4()),
+            source=path,
+            timeline_start=start,
+            source_in=0.0,
+            source_out=duration
+        )
+        self.project.clips.append(clip)
         self.timeline.refresh()
         self.preview_clip_at(start)
         self.update_time_label(start, self.timeline.total_duration())
 
     def add_clip(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, 'Importar medios', '', 'Videos (*.mp4 *.mov *.mkv *.avi)')
-        if not paths:
-            return
-        for p in paths:
-            self._add_path(p)
+        paths, _ = QFileDialog.getOpenFileNames(
+            self, 'Importar medios', '',
+            'Videos (*.mp4 *.mov *.mkv *.avi)'
+        )
+        for path in paths:
+            self._add_path(path)
 
     def add_clip_manual(self):
-        path, ok = QInputDialog.getText(self, 'Ruta manual', 'Pega la ruta completa del video:')
+        path, ok = QInputDialog.getText(
+            self, 'Ruta manual',
+            'Pega la ruta completa del video:'
+        )
         if ok and path.strip():
             self._add_path(path.strip().strip('"'))
 
@@ -143,6 +186,10 @@ class MainWindow(QMainWindow):
             return
         self.playback.stop()
         self.project = Project.load(path)
+        for clip in self.project.clips:
+            source = os.path.abspath(clip.source)
+            if os.path.isfile(source) and source not in self.media_files:
+                self.media_files.append(source)
         self.timeline.project = self.project
         self.timeline.editing.project = self.project
         self.timeline.refresh()

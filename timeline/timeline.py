@@ -1,8 +1,9 @@
-# timeline.py
+﻿# timeline.py
 from __future__ import annotations
 
 import copy
 import uuid
+import os
 from typing import Optional
 
 from PySide6.QtCore import Qt, QRectF, QPointF
@@ -22,6 +23,7 @@ from timeline.items import (
 )
 from timeline.editing import TimelineEditing
 from timeline.timecode import fmt_time
+from media.media import probe_info, cache_thumbnail
 
 PPS_DEFAULT = 50
 RULER_H = 24
@@ -130,6 +132,8 @@ class TimelineView(QGraphicsView):
         self.setBackgroundBrush(QBrush(QColor("#121020")))
         self.setFrameShape(QGraphicsView.Shape.NoFrame)
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
+        self.setAcceptDrops(True)
+        self.viewport().setAcceptDrops(True)
         self.setTransformationAnchor(
             QGraphicsView.ViewportAnchor.AnchorUnderMouse
         )
@@ -156,6 +160,11 @@ class TimelineView(QGraphicsView):
         self.scene.addItem(self.snap_hline)
 
         self.refresh()
+
+    def on_thumbnail_ready(self, key, image):
+        """Receive a thumbnail from the worker and refresh the timeline."""
+        cache_thumbnail(key, image)
+        self.scene.update()
 
     @property
     def pps(self) -> float:
@@ -193,13 +202,13 @@ class TimelineView(QGraphicsView):
         self.project.num_audio_tracks = n - 1
         self.refresh()
 
-    # ── Preview ──────────────────────────────────────────────
+    # â”€â”€ Preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def _preview_at_cursor(self):
         if callable(self.preview_clip_at):
             sec = self.cursor_x / self.pps if self.pps > 0 else 0.0
             self.preview_clip_at(sec)
 
-    # ── Magnetic track ───────────────────────────────────────
+    # â”€â”€ Magnetic track â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def is_magnetic(self, track_index: int = 0) -> bool:
         return self._magnetic_tracks.get(track_index, True)
 
@@ -248,7 +257,7 @@ class TimelineView(QGraphicsView):
         self._ripple_snapshot = {}
         self._ripple_base_x = 0.0
 
-    # ── Split video & audio ──────────────────────────────────
+    # â”€â”€ Split video & audio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def split_clip(self, clip: Clip, sec: float):
         return self.editing.split_clip(clip, sec)
     def split_audio(self, audio: AudioClip, sec: float):
@@ -450,7 +459,7 @@ class TimelineView(QGraphicsView):
         if callable(self.on_cursor_moved):
             self.on_cursor_moved(sec, total)
 
-    # ── Snapping ─────────────────────────────────────────────
+    # â”€â”€ Snapping â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def _snap_threshold_scene(self) -> float:
         z = self.zoom
         return 8.0 / z if z > 0 else 8.0
@@ -547,7 +556,7 @@ class TimelineView(QGraphicsView):
         self._ruler.update()
         self.snap_hline.setVisible(False)
 
-    # ── Separate audio ───────────────────────────────────────
+    # â”€â”€ Separate audio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def _find_free_audio_lane(self, start: float, end: float) -> int:
         return self.editing.find_free_audio_lane(start, end)
     def separate_audio(self, clip: Clip):
@@ -555,13 +564,95 @@ class TimelineView(QGraphicsView):
         if audio is not None:
             self.refresh()
         return audio
+    # ?? Importar medios mediante drag and drop ???????????????
+    def dragEnterEvent(self, event):
+        mime = event.mimeData()
+
+        if mime.hasText() and mime.text().strip():
+            event.acceptProposedAction()
+            return
+
+        event.ignore()
+
+    def dragMoveEvent(self, event):
+        mime = event.mimeData()
+
+        # PRUEBA: aceptar cualquier archivo de texto sobre el timeline.
+        if mime.hasText() and mime.text().strip():
+            event.setDropAction(Qt.DropAction.CopyAction)
+            event.accept()
+        else:
+            event.ignore()
+    def dropEvent(self, event):
+        path = event.mimeData().text().strip()
+
+        if not path or not os.path.isfile(path):
+            event.ignore()
+            return
+
+        pos = self.mapToScene(event.position().toPoint())
+
+        video_lane_top = TRACK_Y - 12
+        video_lane_bottom = TRACK_Y + CLIP_H + 12
+
+        if not (video_lane_top <= pos.y() <= video_lane_bottom):
+            event.ignore()
+            return
+
+        if self.pps <= 0:
+            event.ignore()
+            return
+
+        try:
+            duration, _ = probe_info(path)
+        except Exception as exc:
+            print(f"No se pudo importar el medio: {exc}")
+            event.ignore()
+            return
+
+        start = max(0.0, pos.x() / self.pps)
+
+        clip = Clip(
+            id=str(uuid.uuid4()),
+            source=os.path.abspath(path),
+            timeline_start=start,
+            source_in=0.0,
+            source_out=duration
+        )
+
+        self.project.clips.append(clip)
+        self.refresh()
+
+        # Situar el cursor al inicio del clip insertado.
+        self.cursor_x = start * self.pps
+        self.refresh_cursor()
+
+        if callable(self.preview_clip_at):
+            self.preview_clip_at(start)
+
+        event.setDropAction(Qt.DropAction.CopyAction)
+        event.accept()
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = self.mapToScene(event.position().toPoint())
             item = self.itemAt(event.position().toPoint())
 
-            if pos.y() < RULER_H or item is self._cursor_item:
+            cursor_hit = (
+                pos.y() >= RULER_H
+                and abs(pos.x() - self.cursor_x) <= 8
+            )
+
+            if pos.y() < RULER_H or cursor_hit:
                 self._scrubbing = True
+                self.cursor_x = max(0.0, pos.x())
+                self.refresh_cursor()
+                self._preview_at_cursor()
+                event.accept()
+                return
+
+            # Clic sobre un clip: mover el cabezal.
+            if isinstance(item, ClipItem):
                 self.cursor_x = max(0.0, pos.x())
                 self.refresh_cursor()
                 self._preview_at_cursor()
@@ -572,8 +663,8 @@ class TimelineView(QGraphicsView):
                 self.cursor_x = max(0.0, pos.x())
                 self.refresh_cursor()
                 self._preview_at_cursor()
-        super().mousePressEvent(event)
 
+        super().mousePressEvent(event)
     def mouseMoveEvent(self, event):
         if self._scrubbing:
             pos = self.mapToScene(event.position().toPoint())
@@ -697,3 +788,6 @@ class TimelineView(QGraphicsView):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.refresh_cursor()
+
+
+

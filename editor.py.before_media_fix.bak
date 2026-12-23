@@ -1,10 +1,11 @@
-from ui import EditorUI, MediaCard
-from clips import Clip, AudioClip, Project, ClipItem, AudioBlockItem
-from transitions import TransitionItem
-from timeline import TimelineView, fmt_time, PPS_DEFAULT, RULER_H, TRACK_Y, CLIP_H, AUDIO_Y, AUDIO_H
-from media import probe_info, get_thumb, get_thumb_async, PreviewWidget, _thumb_cache, _thumb_pending
-from export import export_project
-from playback import PlaybackController
+from ui.ui import EditorUI, MediaCard
+from project.models import Clip, AudioClip, Project
+from timeline.items import ClipItem, AudioBlockItem
+from transitions.transitions import TransitionItem
+from timeline.timeline import TimelineView, fmt_time, PPS_DEFAULT, RULER_H, TRACK_Y, CLIP_H, AUDIO_Y, AUDIO_H
+from media.media import probe_info, get_thumb, get_thumb_async, PreviewWidget, _thumb_cache, _thumb_pending
+from export.exporter import export_project
+from playback.controller import PlaybackController
 import sys
 import json
 import uuid
@@ -36,29 +37,7 @@ class MainWindow(QMainWindow):
         self.split_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.split_shortcut.activated.connect(self.split_selected_clip)
         self.ui.timeline_layout.addWidget(self.timeline, 1)
-        zoom_bar = QWidget()
-        zoom_bar.setFixedHeight(32)
-        zb = QHBoxLayout(zoom_bar)
-        zb.setContentsMargins(12, 2, 12, 2)
-        zb.addStretch()
-        for txt in ['-', '+', 'Fit']:
-            l = QLabel(txt)
-            l.setStyleSheet('color: #9d98b8; padding: 0 6px;')
-            zb.addWidget(l)
-        tl_v.addWidget(zoom_bar)
-        center_v.addWidget(tl_container, 0)
-        body_layout.addWidget(center_wrap, 1)
-        right_rail = QFrame()
-        right_rail.setObjectName('rightRail')
-        right_rail.setFixedWidth(64)
-        rr_layout = QVBoxLayout(right_rail)
-        rr_layout.setContentsMargins(4, 12, 4, 12)
-        sub_lbl = QLabel('CC\nSubtítulos')
-        sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        sub_lbl.setStyleSheet('color: #b9b4d0; font-size: 11px;')
-        rr_layout.addWidget(sub_lbl)
-        rr_layout.addStretch()
-        body_layout.addWidget(right_rail)
+        self.ui.finish_timeline()
         self._install_global_shortcuts()
         self.refresh_media_grid()
         if self.project.clips:
@@ -165,6 +144,7 @@ class MainWindow(QMainWindow):
         self.playback.stop()
         self.project = Project.load(path)
         self.timeline.project = self.project
+        self.timeline.editing.project = self.project
         self.timeline.refresh()
         self.refresh_media_grid()
         self.preview_clip_at(0.0)
@@ -179,45 +159,52 @@ class MainWindow(QMainWindow):
         self.timeline.refresh()
 
     def split_selected_clip(self):
-        selected = [item for item in self.timeline.scene.selectedItems() if isinstance(item, ClipItem)]
+        selected = [
+            item for item in self.timeline.scene.selectedItems()
+            if isinstance(item, ClipItem)
+        ]
+
         if len(selected) != 1:
-            QMessageBox.warning(self, 'Selección', 'Selecciona solamente un clip para dividirlo.')
+            QMessageBox.warning(
+                self,
+                'Selección',
+                'Selecciona solamente un clip para dividirlo.'
+            )
             return
+
         clip_item = selected[0]
         clip = clip_item.clip
-        split_time = self.timeline.cursor_x / self.timeline.pps
-        clip_start = clip.timeline_start
-        original_source_out = clip.source_out
-        original_duration = clip.duration
-        clip_end = clip_start + original_duration
-        epsilon = 0.001
-        if not clip_start + epsilon < split_time < clip_end - epsilon:
-            QMessageBox.warning(self, 'Posición inválida', 'Coloca el cabezal dentro del clip para dividirlo.')
-            return
-        pps = self.timeline.pps
-        left_duration = split_time - clip_start
-        source_split = clip.source_in + left_duration
-        audio_item = getattr(clip_item, 'audio_item', None)
-        original_transition = clip.transition_after
-        clip.source_out = source_split
-        clip.transition_after = None
-        clip_item.setRect(0, 0, max(36.0, left_duration * pps), CLIP_H)
-        clip_item.audio_item = audio_item
-        right_clip = Clip(id=str(uuid.uuid4()), source=clip.source, timeline_start=split_time, source_in=source_split, source_out=original_source_out, transition_after=original_transition)
-        clip_index = self.project.clips.index(clip)
-        self.project.clips.insert(clip_index + 1, right_clip)
-        right_item = ClipItem(right_clip, self.timeline, pps)
-        self.timeline.scene.addItem(right_item)
-        if audio_item is not None:
-            audio_item.setRect(0, 0, max(30.0, left_duration * pps), AUDIO_H)
-        right_audio = AudioBlockItem(right_clip.timeline_start, right_clip.duration, pps, os.path.basename(right_clip.source)[:8], right_clip.id)
-        self.timeline.scene.addItem(right_audio)
-        right_item.audio_item = right_audio
-        clip_item.setSelected(False)
-        right_item.setSelected(True)
-        self.timeline.refresh_cursor()
-        self.on_cursor_moved(split_time, self.timeline.total_duration())
+        split_time = (
+            self.timeline.cursor_x / self.timeline.pps
+            if self.timeline.pps > 0 else 0.0
+        )
 
+        right_clip = self.timeline.editing.split_clip(clip, split_time)
+
+        if right_clip is None:
+            QMessageBox.warning(
+                self,
+                'Posición inválida',
+                'Coloca el cabezal dentro del clip para dividirlo.'
+            )
+            return
+
+        self.timeline.refresh()
+
+        clip_item = self.timeline._items_by_clip_id.get(clip.id)
+        right_item = self.timeline._items_by_clip_id.get(right_clip.id)
+
+        if clip_item is not None:
+            clip_item.setSelected(False)
+
+        if right_item is not None:
+            right_item.setSelected(True)
+
+        self.timeline.refresh_cursor()
+        self.on_cursor_moved(
+            split_time,
+            self.timeline.total_duration()
+        )
     def export_video(self):
         if not self.project.clips:
             QMessageBox.warning(self, 'Sin clips', 'Agrega al menos un clip primero.')

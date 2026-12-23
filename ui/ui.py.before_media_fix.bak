@@ -12,8 +12,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtMultimediaWidgets import QVideoWidget
 
-from media import get_thumb
-from timeline import fmt_time
+from media.media import get_thumb
+from timeline.timecode import fmt_time
 
 
 def draw_icon(painter: QPainter, kind: str, cx: float, cy: float, col: QColor):
@@ -184,6 +184,7 @@ class EditorUI:
         self.build()
 
     def build(self):
+        window = self.window
         window.setWindowTitle('Video Project 4')
 
         window.resize(1450, 900)
@@ -252,6 +253,7 @@ class EditorUI:
         body = QWidget()
 
         body_layout = QHBoxLayout(body)
+        self.body_layout = body_layout
 
         body_layout.setContentsMargins(0, 0, 0, 0)
 
@@ -429,8 +431,10 @@ class EditorUI:
         body_layout.addWidget(drawer)
 
         center_wrap = QWidget()
+        self.center_wrap = center_wrap
 
         center_v = QVBoxLayout(center_wrap)
+        self.center_layout = center_v
 
         center_v.setContentsMargins(10, 10, 10, 10)
 
@@ -509,6 +513,7 @@ class EditorUI:
         center_v.addWidget(stage, 1)
 
         tl_container = QFrame()
+        self.timeline_container = tl_container
 
         tl_container.setObjectName('timelineContainer')
 
@@ -654,6 +659,41 @@ class EditorUI:
 
         self.rail_buttons["media"].setChecked(True)
         self.select_rail("media")
+
+    def finish_timeline(self):
+        """Completa la interfaz despu?s de insertar el widget TimelineView."""
+
+        zoom_bar = QWidget()
+        zoom_bar.setFixedHeight(32)
+
+        zb = QHBoxLayout(zoom_bar)
+        zb.setContentsMargins(12, 2, 12, 2)
+        zb.addStretch()
+
+        for txt in ["-", "+", "Fit"]:
+            label = QLabel(txt)
+            label.setStyleSheet("color: #9d98b8; padding: 0 6px;")
+            zb.addWidget(label)
+
+        self.timeline_layout.addWidget(zoom_bar)
+        self.center_layout.addWidget(self.timeline_container, 0)
+        self.body_layout.addWidget(self.center_wrap, 1)
+
+        right_rail = QFrame()
+        right_rail.setObjectName("rightRail")
+        right_rail.setFixedWidth(64)
+
+        rr_layout = QVBoxLayout(right_rail)
+        rr_layout.setContentsMargins(4, 12, 4, 12)
+
+        sub_lbl = QLabel("CC\\nSubt?tulos")
+        sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        sub_lbl.setStyleSheet("color: #b9b4d0; font-size: 11px;")
+
+        rr_layout.addWidget(sub_lbl)
+        rr_layout.addStretch()
+
+        self.body_layout.addWidget(right_rail)
 
     def select_rail(self, key):
         for k, button in self.rail_buttons.items():

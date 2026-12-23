@@ -1,11 +1,12 @@
 import os
 
-from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtCore import Qt, QRectF, QPointF, QMimeData
+from PySide6.QtGui import QDrag
 from PySide6.QtGui import (
     QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF
 )
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
+    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QFrame, QStackedWidget, QToolButton, QCheckBox,
     QScrollArea, QGridLayout, QComboBox, QDoubleSpinBox,
     QSlider, QSizePolicy
@@ -172,7 +173,26 @@ class MediaCard(QFrame):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
-            self.on_add(self.path)
+            self._drag_start = event.position().toPoint()
+            self.setFocus()
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if not (event.buttons() & Qt.MouseButton.LeftButton):
+            return
+
+        if not hasattr(self, "_drag_start"):
+            return
+
+        distance = (event.position().toPoint() - self._drag_start).manhattanLength()
+        if distance <  QApplication.startDragDistance():
+            return
+
+        drag = QDrag(self)
+        mime = QMimeData()
+        mime.setText(self.path)
+        drag.setMimeData(mime)
+        drag.exec(Qt.DropAction.CopyAction)
 
 
 class EditorUI:
