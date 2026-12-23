@@ -16,7 +16,7 @@ CLIP_H = 62
 AUDIO_Y = 128
 AUDIO_H = 24
 
-# Separación vertical entre carriles de audio
+# Vertical gap between audio lanes
 AUDIO_LANE_GAP = 8
 AUDIO_LANE_HEIGHT = AUDIO_H + AUDIO_LANE_GAP
 
@@ -26,6 +26,9 @@ def _filter_dataclass_fields(cls, data: dict) -> dict:
     return {k: v for k, v in data.items() if k in valid}
 
 
+# ────────────────────────────────────────────────────────────
+# Dataclasses
+# ────────────────────────────────────────────────────────────
 @dataclass
 class Clip:
     id: str
@@ -33,6 +36,7 @@ class Clip:
     timeline_start: float
     source_in: float
     source_out: float
+    track: int = 0                              # NEW: video lane (0 = default)
     transition_after: Optional[dict] = None
     audio_detached: bool = False
 
@@ -102,6 +106,9 @@ class Project:
         )
 
 
+# ────────────────────────────────────────────────────────────
+# Video clip item
+# ────────────────────────────────────────────────────────────
 class ClipItem(QGraphicsRectItem):
     def __init__(self, clip: Clip, timeline_view, pps: float):
         super().__init__()
@@ -148,7 +155,7 @@ class ClipItem(QGraphicsRectItem):
         painter.fillRect(r, QColor(0, 0, 0, 35))
         painter.restore()
 
-        # speaker badge
+        # Speaker badge
         bx = r.width() / 2 - 12
         by = r.height() / 2 - 12
         painter.setPen(Qt.PenStyle.NoPen)
@@ -167,16 +174,36 @@ class ClipItem(QGraphicsRectItem):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(r.adjusted(1, 1, -1, -1), 6, 6)
 
+    # NEW: Shift at press time → enter ripple mode
+    def mousePressEvent(self, event):
+        super().mousePressEvent(event)
+        if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+            self.timeline_view.begin_ripple(self)
+
+    # CHANGED: snap + ripple during drag
     def mouseMoveEvent(self, event):
         super().mouseMoveEvent(event)
         self.timeline_view.snap_clip(self)
+        if getattr(self.timeline_view, "_ripple_active", False):
+            self.timeline_view.update_ripple(self)
         self.timeline_view.refresh_cursor()
 
+    # CHANGED: end ripple + magnetic track (only if not ripple)
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
         self.clip.timeline_start = max(0.0, self.pos().x() / self.pps)
         if self.timeline_view.snap_line is not None:
             self.timeline_view.snap_line.setVisible(False)
+
+        was_ripple = getattr(self.timeline_view, "_ripple_active", False)
+        self.timeline_view.end_ripple()
+
+        # Magnetic track: pack from 0 unless user used ripple (wants gaps)
+        if not was_ripple:
+            track = getattr(self.clip, "track", 0)
+            if self.timeline_view.is_magnetic(track):
+                self.timeline_view._magnetize_track(track)
+                self.timeline_view.refresh()
 
     def contextMenuEvent(self, event):
         menu = QMenu()
@@ -190,6 +217,9 @@ class ClipItem(QGraphicsRectItem):
             self.timeline_view.separate_audio(self.clip)
 
 
+# ────────────────────────────────────────────────────────────
+# Audio block item
+# ────────────────────────────────────────────────────────────
 class AudioBlockItem(QGraphicsRectItem):
     def __init__(
         self,
@@ -211,7 +241,6 @@ class AudioBlockItem(QGraphicsRectItem):
         self.audio_clip_id = audio_clip_id
         self.track_index = track_index
 
-        # Para waveform
         self.source = source
         self.source_in = source_in
         self.source_out = source_out if source_out is not None else (source_in + dur)
@@ -238,13 +267,11 @@ class AudioBlockItem(QGraphicsRectItem):
             )
 
     def invalidate_peaks(self):
-        """Fuerza recomputar la onda en el siguiente paint."""
         self._peaks = None
         self._peaks_bucket_count = None
         self.update()
 
     def update_source_range(self, source_in: float, source_out: float):
-        """Actualiza el rango y invalida la onda."""
         self.source_in = source_in
         self.source_out = source_out
         self._peaks = None
@@ -264,6 +291,7 @@ class AudioBlockItem(QGraphicsRectItem):
         self._peaks_bucket_count = num_buckets
         return peaks
 
+    # CHANGED: snap X to clip edges AND snap Y to nearest audio lane
     def mouseMoveEvent(self, event):
         super().mouseMoveEvent(event)
         if not self.audio_clip_id:
@@ -273,8 +301,17 @@ class AudioBlockItem(QGraphicsRectItem):
             return
         timeline = views[0]
         timeline.snap_audio(self, event)
+
+        # NEW: snap Y to nearest audio lane during drag
+        y = self.pos().y()
+        snapped_lane = max(0, round((y - AUDIO_Y) / AUDIO_LANE_HEIGHT))
+        snapped_y = AUDIO_Y + snapped_lane * AUDIO_LANE_HEIGHT
+        if abs(self.pos().y() - snapped_y) > 0.5:
+            self.setPos(self.pos().x(), snapped_y)
+
         timeline.refresh_cursor()
 
+    # CHANGED: compute lane with round() + auto-extend num_audio_tracks
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
         views = self.scene().views() if self.scene() else []
@@ -295,19 +332,21 @@ class AudioBlockItem(QGraphicsRectItem):
             )
             if audio:
                 audio.timeline_start = max(0.0, self.pos().x() / self.pps)
-                if self.track_index is not None:
-                    audio.track = self.track_index
+                lane = max(0, round((self.pos().y() - AUDIO_Y) / AUDIO_LANE_HEIGHT))
+                if lane >= timeline.lane_count():
+                    timeline.project.num_audio_tracks = lane + 1
+                audio.track = lane
+                timeline.refresh()
 
     def paint(self, painter, option, widget=None):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         r = self.rect()
 
-        # Fondo del bloque
         painter.setBrush(self.brush())
         painter.setPen(self.pen())
         painter.drawRoundedRect(r, 5, 5)
 
-        # ── Waveform ──────────────────────────────────
+        # Waveform
         num_buckets = min(300, max(20, int(r.width() / 3)))
         peaks = self._compute_peaks(num_buckets)
         has_waveform = bool(peaks) and any(p > 0.01 for p in peaks)
@@ -333,7 +372,7 @@ class AudioBlockItem(QGraphicsRectItem):
 
             painter.restore()
 
-        # ── Label (top-left con fondo) ────────────────
+        # Label
         if self.label:
             lw = min(r.width() - 8, 92)
             if lw > 20:
@@ -345,7 +384,7 @@ class AudioBlockItem(QGraphicsRectItem):
                 painter.setFont(QFont("Segoe UI", 7))
                 painter.drawText(label_rect, Qt.AlignmentFlag.AlignCenter, self.label)
 
-        # ── Selección ─────────────────────────────────
+        # Selection
         if self.isSelected():
             painter.setPen(QPen(QColor("#9b6bff"), 2))
             painter.setBrush(Qt.BrushStyle.NoBrush)
