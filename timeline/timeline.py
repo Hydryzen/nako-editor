@@ -167,6 +167,50 @@ class TimelineView(QGraphicsView):
     def zoom(self) -> float:
         return self.transform().m11()
 
+    def set_zoom(self, target: float):
+        current = self.zoom
+        target = max(0.25, min(8.0, target))
+
+        if current <= 0:
+            return
+
+        factor = target / current
+
+        self.setTransformationAnchor(
+            QGraphicsView.ViewportAnchor.AnchorViewCenter
+        )
+
+        self.scale(factor, 1.0)
+
+        self.setTransformationAnchor(
+            QGraphicsView.ViewportAnchor.AnchorUnderMouse
+        )
+
+        self._ruler.update()
+        self.viewport().update()
+
+    def zoom_in(self):
+        self.set_zoom(self.zoom * 1.25)
+
+    def zoom_out(self):
+        self.set_zoom(self.zoom / 1.25)
+
+    def zoom_fit(self):
+        total = self.total_duration()
+
+        if total <= 0:
+            self.set_zoom(1.0)
+            self.horizontalScrollBar().setValue(0)
+            return
+
+        available_width = self.viewport().width() - 30
+        required_width = (total + 5.0) * self.pps
+
+        target = available_width / required_width
+
+        self.set_zoom(target)
+        self.horizontalScrollBar().setValue(0)
+
     def total_duration(self) -> float:
         vid_max = max(
             (c.timeline_start + c.duration for c in self.project.clips),

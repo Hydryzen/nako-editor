@@ -734,11 +734,24 @@ class EditorUI:
         zb.setContentsMargins(12, 2, 12, 2)
         zb.addStretch()
 
-        for txt in ["-", "+", "Fit"]:
-            label = QLabel(txt)
-            label.setStyleSheet("color: #9d98b8; padding: 0 6px;")
-            zb.addWidget(label)
+        zoom_out = QPushButton("−")
+        zoom_out.setFixedSize(32, 26)
+        zoom_out.setToolTip("Alejar la línea de tiempo")
+        zoom_out.clicked.connect(self.window.timeline.zoom_out)
 
+        zoom_in = QPushButton("+")
+        zoom_in.setFixedSize(32, 26)
+        zoom_in.setToolTip("Acercar la línea de tiempo")
+        zoom_in.clicked.connect(self.window.timeline.zoom_in)
+
+        zoom_fit = QPushButton("Fit")
+        zoom_fit.setFixedSize(42, 26)
+        zoom_fit.setToolTip("Ajustar todo el proyecto")
+        zoom_fit.clicked.connect(self.window.timeline.zoom_fit)
+
+        zb.addWidget(zoom_out)
+        zb.addWidget(zoom_in)
+        zb.addWidget(zoom_fit)
         self.timeline_layout.addWidget(zoom_bar)
         self.center_layout.addWidget(self.timeline_container, 0)
         self.body_layout.addWidget(self.center_wrap, 1)
@@ -756,6 +769,7 @@ class EditorUI:
 
         rr_layout.addWidget(sub_lbl)
         rr_layout.addStretch()
+
 
         self.body_layout.addWidget(right_rail)
 
