@@ -1,6 +1,6 @@
 from PySide6.QtCore import QObject, QUrl
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
-
+import os
 
 class PlaybackController(QObject):
     def __init__(
@@ -60,16 +60,24 @@ class PlaybackController(QObject):
             clip_end = clip.timeline_start + clip.duration
 
             if clip.timeline_start <= timeline_time < clip_end:
+                self._active_clip = clip
                 local_time = (
                     clip.source_in
                     + timeline_time
                     - clip.timeline_start
                 )
 
-                self._active_clip = clip
-                current_src = self.player.source().toLocalFile()
+                current_src = os.path.normcase(
+                    os.path.normpath(
+                        self.player.source().toLocalFile()
+                    )
+                )
 
-                if current_src != clip.source:
+                target_src = os.path.normcase(
+                    os.path.normpath(clip.source)
+                )
+
+                if current_src != target_src:
                     self._loading_source = True
                     self._pending_seek = (
                         int(local_time * 1000),
@@ -199,6 +207,9 @@ class PlaybackController(QObject):
             )
 
     def _on_position_changed(self, position_ms):
+        if self._loading_source or self._pending_seek is not None:
+            return
+
         clip = self._active_clip
 
         if clip is None:

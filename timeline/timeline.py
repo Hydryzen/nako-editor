@@ -592,6 +592,7 @@ class TimelineView(QGraphicsView):
 
         pos = self.mapToScene(event.position().toPoint())
 
+
         video_lane_top = TRACK_Y - 12
         video_lane_bottom = TRACK_Y + CLIP_H + 12
 
@@ -656,7 +657,7 @@ class TimelineView(QGraphicsView):
                 self.cursor_x = max(0.0, pos.x())
                 self.refresh_cursor()
                 self._preview_at_cursor()
-                event.accept()
+                super().mousePressEvent(event)
                 return
 
             if item is None or item in (self.snap_line, self.snap_hline):

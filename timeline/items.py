@@ -228,29 +228,21 @@ class AudioBlockItem(QGraphicsRectItem):
     # CHANGED: compute lane with round() + auto-extend num_audio_tracks
     def mouseReleaseEvent(self, event):
         super().mouseReleaseEvent(event)
-        views = self.scene().views() if self.scene() else []
-        if views and views[0].snap_line is not None:
-            views[0].snap_line.setVisible(False)
-        if views and getattr(views[0], "snap_hline", None) is not None:
-            views[0].snap_hline.setVisible(False)
 
-        if self.clip_id:
-            return
+        # If this item is associated with a clip, update its timeline_start
+        if hasattr(self, "clip") and self.clip is not None:
+            self.clip.timeline_start = max(0.0, self.pos().x() / self.pps)
 
-        if self.audio_clip_id and views:
-            timeline = views[0]
-            audio = next(
-                (a for a in timeline.project.audio_clips
-                 if a.id == self.audio_clip_id),
-                None
-            )
-            if audio:
-                audio.timeline_start = max(0.0, self.pos().x() / self.pps)
-                lane = max(0, round((self.pos().y() - AUDIO_Y) / AUDIO_LANE_HEIGHT))
-                if lane >= timeline.lane_count():
-                    timeline.project.num_audio_tracks = lane + 1
-                audio.track = lane
-                timeline.refresh()
+        # Hide snap lines if present
+        if hasattr(self, "timeline_view") and self.timeline_view is not None:
+            if hasattr(self.timeline_view, "snap_line") and self.timeline_view.snap_line is not None:
+                self.timeline_view.snap_line.setVisible(False)
+            if hasattr(self.timeline_view, "snap_hline") and self.timeline_view.snap_hline is not None:
+                self.timeline_view.snap_hline.setVisible(False)
+            if hasattr(self.timeline_view, "end_ripple"):
+                self.timeline_view.end_ripple()
+            if hasattr(self.timeline_view, "refresh"):
+                self.timeline_view.refresh()
 
     def paint(self, painter, option, widget=None):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
