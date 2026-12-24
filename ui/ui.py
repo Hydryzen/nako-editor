@@ -131,50 +131,99 @@ class PlayButton(QPushButton):
             ])
             p.drawPolygon(poly)
 
+
 class MediaCard(QFrame):
-    def __init__(self, path: str, duration: float, on_add):
+    def __init__(self, path: str, duration: float, on_add, on_select):
         super().__init__()
+
         self.path = path
         self.on_add = on_add
+        self.on_select = on_select
+        self.selected = False
+
         self.setFixedSize(106, 118)
+
         self.setStyleSheet("""
-            QFrame {
+            MediaCard {
                 background: #201c36;
                 border: 1px solid #2f2950;
                 border-radius: 6px;
             }
+
+            MediaCard:hover {
+                background: #2d2549;
+                border: 1px solid #7251a8;
+            }
         """)
+
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
         v.setSpacing(3)
 
         self.thumb_label = QLabel()
         self.thumb_label.setFixedSize(98, 56)
-        self.thumb_label.setStyleSheet("border-radius: 4px; background: #0b0914; border: none;")
+        self.thumb_label.setStyleSheet(
+            "border-radius: 4px; background: #0b0914; border: none;"
+        )
         self.thumb_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         pix = get_thumb(path, 0.5, 98, 56)
+
         if not pix.isNull():
             self.thumb_label.setPixmap(pix.scaled(
-                98, 56, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                98, 56,
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
                 Qt.TransformationMode.SmoothTransformation
             ))
 
         name = os.path.basename(path)
         short = name if len(name) <= 13 else name[:11] + "..."
+
         self.name_label = QLabel(short)
-        self.name_label.setStyleSheet("color: #c8c4dc; font-size: 10px; border: none;")
+        self.name_label.setStyleSheet(
+            "color: #c8c4dc; font-size: 10px; border: none;"
+        )
 
         self.dur_label = QLabel(fmt_time(duration))
-        self.dur_label.setStyleSheet("color: #9b6bff; font-size: 10px; font-weight: 600; border: none;")
+        self.dur_label.setStyleSheet(
+            "color: #9b6bff; font-size: 10px; font-weight: 600; border: none;"
+        )
 
         v.addWidget(self.thumb_label)
         v.addWidget(self.name_label)
         v.addWidget(self.dur_label)
 
+    def set_selected(self, selected):
+        self.selected = selected
+
+        if selected:
+            self.setStyleSheet("""
+                MediaCard {
+                    background: #38275c;
+                    border: 2px solid #a855f7;
+                    border-radius: 6px;
+                }
+            """)
+        else:
+            self.setStyleSheet("""
+                MediaCard {
+                    background: #201c36;
+                    border: 1px solid #2f2950;
+                    border-radius: 6px;
+                }
+
+                MediaCard:hover {
+                    background: #2d2549;
+                    border: 1px solid #7251a8;
+                }
+            """)
+
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
+            self.on_select(self)
             self._drag_start = event.position().toPoint()
             self.setFocus()
+
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
@@ -184,8 +233,11 @@ class MediaCard(QFrame):
         if not hasattr(self, "_drag_start"):
             return
 
-        distance = (event.position().toPoint() - self._drag_start).manhattanLength()
-        if distance <  QApplication.startDragDistance():
+        distance = (
+            event.position().toPoint() - self._drag_start
+        ).manhattanLength()
+
+        if distance < QApplication.startDragDistance():
             return
 
         drag = QDrag(self)
@@ -195,13 +247,24 @@ class MediaCard(QFrame):
         drag.exec(Qt.DropAction.CopyAction)
 
 
+
+
 class EditorUI:
     def __init__(self, window):
         self.window = window
+        self.selected_media = None
 
         
 
         self.build()
+
+    def select_media(self, card):
+
+        if self.selected_media is not None:
+            self.selected_media.set_selected(False)
+
+        self.selected_media = card
+        card.set_selected(True)
 
     def build(self):
         window = self.window

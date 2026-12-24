@@ -4235,3 +4235,604 @@ AttributeError: 'PySide6.QtMultimediaWidgets.QVideoWidget' object has no attribu
 [2026-12-23 23:56:17] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
 [2026-12-23 23:56:17] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
 [2026-12-23 23:59:01] [INFO] [SYSTEM] Debug session finished
+[2026-12-24 09:38:48] [INFO] ============================================================
+[2026-12-24 09:38:48] [INFO] [SYSTEM] Debug session started
+[2026-12-24 09:38:48] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-24 09:38:48] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-24 09:38:48] [INFO] ============================================================
+[2026-12-24 09:38:49] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-24 09:38:49] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-24 09:40:06] [INFO] [SYSTEM] Debug session finished
+[2026-12-24 10:02:27] [INFO] ============================================================
+[2026-12-24 10:02:27] [INFO] [SYSTEM] Debug session started
+[2026-12-24 10:02:27] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-24 10:02:27] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-24 10:02:27] [INFO] ============================================================
+[2026-12-24 10:02:38] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-24 10:02:38] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-24 10:02:38] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=226.00 | cursor_before=0.00 | item=None
+[2026-12-24 10:02:38] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=4.52
+[2026-12-24 10:02:38] [INFO] [PREVIEW_INTERNAL] BEFORE | time=4.520 | autoplay=False | loading=False | pending=None | source=''
+[2026-12-24 10:02:38] [INFO] [PLAYBACK] preview_clip_at called | args=(4.52, False) kwargs={}
+[2026-12-24 10:02:38] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-24 10:02:38] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-24 10:02:38] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-24 10:02:38] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-24 10:02:38] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
+[2026-12-24 10:02:38] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-24 10:02:38] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=226.00
+[2026-12-24 10:02:53] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:53] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:54] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:55] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:55] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:56] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:56] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:56] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:57] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:57] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:57] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:57] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:58] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:02:59] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:00] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:01] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:02] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:03] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:03] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:03] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:04] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:05] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:06] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:06] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:06] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:07] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:07] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 223, in mousePressEvent
+    self.on_select(self)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 264, in select_media
+    self.selected_media.set_selected(False)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\ui\ui.py", line 208, in set_selected
+    self.setStyleSheet("""
+    ~~~~~~~~~~~~~~~~~~^^^^
+        MediaCard {
+        ^^^^^^^^^^^
+    ...<8 lines>...
+        }
+        ^
+    """)
+    ^^^^
+RuntimeError: libshiboken: Internal C++ object (MediaCard) already deleted.
+
+[2026-12-24 10:03:09] [INFO] [SYSTEM] Debug session finished
+[2026-12-24 10:04:10] [INFO] ============================================================
+[2026-12-24 10:04:10] [INFO] [SYSTEM] Debug session started
+[2026-12-24 10:04:10] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-24 10:04:10] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-24 10:04:10] [INFO] ============================================================
+[2026-12-24 10:04:11] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-24 10:04:11] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-24 10:04:36] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=1.02
+[2026-12-24 10:04:36] [INFO] [PREVIEW_INTERNAL] BEFORE | time=1.020 | autoplay=False | loading=False | pending=None | source=''
+[2026-12-24 10:04:36] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-24 10:04:36] [INFO] [PLAYBACK] preview_clip_at called | args=(1.02, False) kwargs={}
+[2026-12-24 10:04:36] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.LoadingMedia | loading=True | pending_seek=(0, False) | position=0 | state=PlaybackState.StoppedState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-24 10:04:36] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.LoadingMedia | loading=True | pending_seek=(0, False) | position=0 | state=PlaybackState.StoppedState
+[2026-12-24 10:04:36] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.LoadingMedia
+[2026-12-24 10:04:36] [INFO] [PLAYBACK_STATE] Source: file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-24 10:04:36] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-24 10:04:36] [INFO] [PREVIEW_INTERNAL] AFTER | loading=True | pending=(0, False) | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-24 10:04:36] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='5bfb042c-7833-4ca1-bf6b-27c752b6b3d2', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=1.02, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=True
+[2026-12-24 10:04:37] [INFO] [PLAYBACK_STATE] Duration: 45133 ms
+[2026-12-24 10:04:37] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.LoadedMedia | loading=True | pending_seek=(0, False) | position=0 | state=PlaybackState.StoppedState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-24 10:04:37] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.LoadedMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.StoppedState
+[2026-12-24 10:04:37] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.LoadedMedia
+[2026-12-24 10:04:47] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=130.00 | cursor_before=51.00 | item=ClipItem
+[2026-12-24 10:04:47] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='5bfb042c-7833-4ca1-bf6b-27c752b6b3d2', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=1.02, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=2.6
+[2026-12-24 10:04:47] [INFO] [PREVIEW_INTERNAL] BEFORE | time=2.600 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-24 10:04:47] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-24 10:04:47] [INFO] [PLAYBACK] preview_clip_at called | args=(2.6, False) kwargs={}
+[2026-12-24 10:04:47] [INFO] [POSITION_DEBUG] position_ms=1580 | loading=False | pending_seek=None | player_position=1580 | active_clip_start=1.02 | active_clip_source_in=0.0 | cursor_before=130.0
+[2026-12-24 10:04:47] [INFO] [POSITION_DEBUG] cursor_after=130.0
+[2026-12-24 10:04:47] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-24 10:04:47] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=1580 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-24 10:04:47] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='5bfb042c-7833-4ca1-bf6b-27c752b6b3d2', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=1.02, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-24 10:04:47] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=130.00
+[2026-12-24 10:05:29] [INFO] [SYSTEM] Debug session finished

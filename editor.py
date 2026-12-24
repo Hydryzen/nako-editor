@@ -106,6 +106,7 @@ class MainWindow(QMainWindow):
         self.update_time_label(sec, total)
 
     def refresh_media_grid(self):
+        self.ui.selected_media = None
         while self.ui.media_grid.count():
             item = self.ui.media_grid.takeAt(0)
             if item.widget():
@@ -118,7 +119,7 @@ class MainWindow(QMainWindow):
                 print(f"No se pudo leer {path}: {exc}")
                 continue
 
-            card = MediaCard(path, dur, self._add_path)
+            card = MediaCard(path, dur, self._add_path, self.ui.select_media)
             self.ui.media_grid.addWidget(card, i // 2, i % 2)
 
     def _add_path(self, path: str):
