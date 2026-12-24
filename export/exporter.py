@@ -51,6 +51,7 @@ def export_project(project, output_path: str):
                 f"setpts=PTS-STARTPTS,"
                 f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
                 f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
+                f"setsar=1,"
                 f"fps={fps},format=yuv420p[v{i}];"
             )
 
@@ -68,6 +69,7 @@ def export_project(project, output_path: str):
                 f"setpts=PTS-STARTPTS,"
                 f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
                 f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
+                f"setsar=1,"
                 f"fps={fps},format=yuv420p[v{i}];"
             )
 

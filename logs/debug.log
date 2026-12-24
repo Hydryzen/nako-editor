@@ -3902,3 +3902,336 @@ AttributeError: 'PySide6.QtMultimediaWidgets.QVideoWidget' object has no attribu
 [2026-12-23 23:46:19] [INFO] [PLAYBACK] toggle_play completed | result=None
 [2026-12-23 23:46:19] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.PausedState | status=MediaStatus.BufferedMedia | position=9301
 [2026-12-23 23:46:20] [INFO] [SYSTEM] Debug session finished
+[2026-12-23 23:53:30] [INFO] ============================================================
+[2026-12-23 23:53:30] [INFO] [SYSTEM] Debug session started
+[2026-12-23 23:53:30] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-23 23:53:30] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-23 23:53:30] [INFO] ============================================================
+[2026-12-23 23:53:30] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-23 23:53:30] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-23 23:53:36] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=2.84
+[2026-12-23 23:53:36] [INFO] [PREVIEW_INTERNAL] BEFORE | time=2.840 | autoplay=False | loading=False | pending=None | source=''
+[2026-12-23 23:53:36] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:36] [INFO] [PLAYBACK] preview_clip_at called | args=(2.84, False) kwargs={}
+[2026-12-23 23:53:36] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.LoadingMedia | loading=True | pending_seek=(0, False) | position=0 | state=PlaybackState.StoppedState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:36] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.LoadingMedia | loading=True | pending_seek=(0, False) | position=0 | state=PlaybackState.StoppedState
+[2026-12-23 23:53:36] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.LoadingMedia
+[2026-12-23 23:53:36] [INFO] [PLAYBACK_STATE] Source: file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:36] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:36] [INFO] [PREVIEW_INTERNAL] AFTER | loading=True | pending=(0, False) | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:36] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=2.84, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=True
+[2026-12-23 23:53:36] [INFO] [PLAYBACK_STATE] Duration: 45133 ms
+[2026-12-23 23:53:36] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.LoadedMedia | loading=True | pending_seek=(0, False) | position=0 | state=PlaybackState.StoppedState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:36] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.LoadedMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.StoppedState
+[2026-12-23 23:53:36] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.LoadedMedia
+[2026-12-23 23:53:43] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=2.84, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=1.66
+[2026-12-23 23:53:43] [INFO] [PREVIEW_INTERNAL] BEFORE | time=1.660 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:43] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:43] [INFO] [PLAYBACK] preview_clip_at called | args=(1.66, False) kwargs={}
+[2026-12-23 23:53:43] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:43] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:43] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=1.66, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:53:44] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=148.00 | cursor_before=83.00 | item=ClipItem
+[2026-12-23 23:53:44] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=1.66, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=2.96
+[2026-12-23 23:53:44] [INFO] [PREVIEW_INTERNAL] BEFORE | time=2.960 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:44] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:44] [INFO] [PLAYBACK] preview_clip_at called | args=(2.96, False) kwargs={}
+[2026-12-23 23:53:44] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:44] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:44] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=1.66, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:53:44] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=148.00
+[2026-12-23 23:53:45] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=337.00 | cursor_before=148.00 | item=ClipItem
+[2026-12-23 23:53:45] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=6.74
+[2026-12-23 23:53:45] [INFO] [PREVIEW_INTERNAL] BEFORE | time=6.740 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:45] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:45] [INFO] [PLAYBACK] preview_clip_at called | args=(6.74, False) kwargs={}
+[2026-12-23 23:53:45] [INFO] [POSITION_DEBUG] position_ms=3900 | loading=False | pending_seek=None | player_position=3900 | active_clip_start=2.84 | active_clip_source_in=0.0 | cursor_before=337.0
+[2026-12-23 23:53:45] [INFO] [POSITION_DEBUG] cursor_after=337.0
+[2026-12-23 23:53:45] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:45] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=3900 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:45] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=2.84, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:53:45] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=337.00
+[2026-12-23 23:53:46] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=441.00 | cursor_before=337.00 | item=ClipItem
+[2026-12-23 23:53:46] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=2.84, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | time=8.82
+[2026-12-23 23:53:46] [INFO] [PREVIEW_INTERNAL] BEFORE | time=8.820 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:46] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:46] [INFO] [PLAYBACK] preview_clip_at called | args=(8.82, False) kwargs={}
+[2026-12-23 23:53:46] [INFO] [POSITION_DEBUG] position_ms=5980 | loading=False | pending_seek=None | player_position=5980 | active_clip_start=2.84 | active_clip_source_in=0.0 | cursor_before=441.0
+[2026-12-23 23:53:46] [INFO] [POSITION_DEBUG] cursor_after=441.0
+[2026-12-23 23:53:46] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:46] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=5980 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:46] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=2.84, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | loading=False
+[2026-12-23 23:53:46] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=441.00
+[2026-12-23 23:53:49] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=213.00 | cursor_before=441.00 | item=None
+[2026-12-23 23:53:49] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | time=4.26
+[2026-12-23 23:53:49] [INFO] [PREVIEW_INTERNAL] BEFORE | time=4.260 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:49] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:49] [INFO] [PLAYBACK] preview_clip_at called | args=(4.26, False) kwargs={}
+[2026-12-23 23:53:49] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:49] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=5980 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:49] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:53:49] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=213.00
+[2026-12-23 23:53:49] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=154.00 | cursor_before=213.00 | item=None
+[2026-12-23 23:53:49] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=3.08
+[2026-12-23 23:53:49] [INFO] [PREVIEW_INTERNAL] BEFORE | time=3.080 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:49] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:53:49] [INFO] [PLAYBACK] preview_clip_at called | args=(3.08, False) kwargs={}
+[2026-12-23 23:53:49] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:49] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=5980 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:49] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:53:49] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=154.00
+[2026-12-23 23:53:50] [INFO] [CURSOR_DEBUG] cursor_x=154.00 | pps=50.00 | seconds=3.080
+[2026-12-23 23:53:50] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.StoppedState | status=MediaStatus.LoadedMedia | position=5980 | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:50] [INFO] [PLAYBACK] toggle_play called | args=() kwargs={}
+[2026-12-23 23:53:50] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=3.08
+[2026-12-23 23:53:50] [INFO] [PREVIEW_INTERNAL] BEFORE | time=3.080 | autoplay=True | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:50] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=True
+[2026-12-23 23:53:50] [INFO] [PLAYBACK] preview_clip_at called | args=(3.08, True) kwargs={}
+[2026-12-23 23:53:50] [INFO] [POSITION_DEBUG] position_ms=0 | loading=False | pending_seek=None | player_position=0 | active_clip_start=0.0 | active_clip_source_in=0.0 | cursor_before=154.0
+[2026-12-23 23:53:50] [INFO] [POSITION_DEBUG] cursor_after=0.0
+[2026-12-23 23:53:50] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:50] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:50] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:53:50] [INFO] [PLAYBACK] toggle_play completed | result=None
+[2026-12-23 23:53:50] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.StoppedState | status=MediaStatus.LoadedMedia | position=0
+[2026-12-23 23:53:52] [INFO] [PLAYBACK] _advance_to_next_clip called | args=() kwargs={}
+[2026-12-23 23:53:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=5.0
+[2026-12-23 23:53:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=5.000 | autoplay=True | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:52] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=True
+[2026-12-23 23:53:52] [INFO] [PLAYBACK] preview_clip_at called | args=(5.0, True) kwargs={}
+[2026-12-23 23:53:52] [INFO] [PLAYBACK_STATE] Playback state: PlaybackState.PlayingState
+[2026-12-23 23:53:52] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.BufferingMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.PlayingState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:52] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.BufferingMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.PlayingState
+[2026-12-23 23:53:52] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.BufferingMedia
+[2026-12-23 23:53:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.PlayingState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | loading=False
+[2026-12-23 23:53:52] [INFO] [PLAYBACK] _advance_to_next_clip completed | result=None
+[2026-12-23 23:53:52] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.BufferedMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.PlayingState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:52] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.BufferedMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.PlayingState
+[2026-12-23 23:53:52] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.BufferedMedia
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=33 | loading=False | pending_seek=None | player_position=33 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=250.0
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=251.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=66 | loading=False | pending_seek=None | player_position=66 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=251.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=253.29999999999998
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=133 | loading=False | pending_seek=None | player_position=133 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=253.29999999999998
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=256.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=166 | loading=False | pending_seek=None | player_position=166 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=256.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=258.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=233 | loading=False | pending_seek=None | player_position=233 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=258.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=261.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=266 | loading=False | pending_seek=None | player_position=266 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=261.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=263.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=333 | loading=False | pending_seek=None | player_position=333 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=263.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=266.65000000000003
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=366 | loading=False | pending_seek=None | player_position=366 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=266.65000000000003
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=268.29999999999995
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=433 | loading=False | pending_seek=None | player_position=433 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=268.29999999999995
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=271.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=466 | loading=False | pending_seek=None | player_position=466 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=271.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=273.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=533 | loading=False | pending_seek=None | player_position=533 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=273.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=276.65000000000003
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=566 | loading=False | pending_seek=None | player_position=566 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=276.65000000000003
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=278.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=600 | loading=False | pending_seek=None | player_position=600 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=278.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=280.0
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=666 | loading=False | pending_seek=None | player_position=666 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=280.0
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=283.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=700 | loading=False | pending_seek=None | player_position=700 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=283.3
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=285.0
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=733 | loading=False | pending_seek=None | player_position=733 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=285.0
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=286.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] position_ms=800 | loading=False | pending_seek=None | player_position=800 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=286.65
+[2026-12-23 23:53:52] [INFO] [POSITION_DEBUG] cursor_after=290.0
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] position_ms=833 | loading=False | pending_seek=None | player_position=833 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=290.0
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] cursor_after=291.65000000000003
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] position_ms=866 | loading=False | pending_seek=None | player_position=866 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=291.65000000000003
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] cursor_after=293.29999999999995
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] position_ms=933 | loading=False | pending_seek=None | player_position=933 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=293.29999999999995
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] cursor_after=296.65
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] position_ms=966 | loading=False | pending_seek=None | player_position=966 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=296.65
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] cursor_after=298.3
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] position_ms=1000 | loading=False | pending_seek=None | player_position=1000 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=298.3
+[2026-12-23 23:53:53] [INFO] [POSITION_DEBUG] cursor_after=300.0
+[2026-12-23 23:53:53] [INFO] [CURSOR_DEBUG] cursor_x=300.00 | pps=50.00 | seconds=6.000
+[2026-12-23 23:53:53] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.PlayingState | status=MediaStatus.BufferedMedia | position=1000 | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:53] [INFO] [PLAYBACK] toggle_play called | args=() kwargs={}
+[2026-12-23 23:53:53] [INFO] [PLAYBACK_STATE] Playback state: PlaybackState.PausedState
+[2026-12-23 23:53:53] [INFO] [PLAYBACK] toggle_play completed | result=None
+[2026-12-23 23:53:53] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.PausedState | status=MediaStatus.BufferedMedia | position=1000
+[2026-12-23 23:53:58] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=627.00 | cursor_before=75.00 | item=ClipItem
+[2026-12-23 23:53:58] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | time=50.16
+[2026-12-23 23:53:58] [INFO] [PREVIEW_INTERNAL] BEFORE | time=50.160 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:58] [INFO] [PLAYBACK] preview_clip_at called | args=(50.16, False) kwargs={}
+[2026-12-23 23:53:58] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=45.133333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False)
+[2026-12-23 23:53:58] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:53:58] [INFO] [POSITION_DEBUG] position_ms=0 | loading=False | pending_seek=None | player_position=0 | active_clip_start=None | active_clip_source_in=None | cursor_before=627.0
+[2026-12-23 23:53:58] [INFO] [POSITION_DEBUG] cursor_after=627.0
+[2026-12-23 23:53:58] [INFO] [PLAYBACK_STATE] Playback state: PlaybackState.StoppedState
+[2026-12-23 23:53:58] [INFO] [MEDIA_STATUS_DEBUG] BEFORE | status=MediaStatus.LoadedMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.StoppedState | source=file:///C:/Users/user/Downloads/Video Project 4.mp4
+[2026-12-23 23:53:58] [INFO] [MEDIA_STATUS_DEBUG] AFTER | status=MediaStatus.LoadedMedia | loading=False | pending_seek=None | position=0 | state=PlaybackState.StoppedState
+[2026-12-23 23:53:58] [INFO] [PLAYBACK_STATE] Media status: MediaStatus.LoadedMedia
+[2026-12-23 23:53:58] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:53:58] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:53:58] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:53:58] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-23 23:53:58] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=627.00
+[2026-12-23 23:54:00] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=135.00 | cursor_before=627.00 | item=None
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=10.8
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=10.800 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(10.8, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-23 23:54:00] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=135.00
+[2026-12-23 23:54:00] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=127.00 | cursor_before=135.00 | item=None
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=10.16
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=10.160 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(10.16, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-23 23:54:00] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=127.00
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=9.52
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=9.520 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(9.52, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=8.72
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=8.720 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(8.72, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=8.0
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=8.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(8.0, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=7.36
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=7.360 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(7.36, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [POSITION_DEBUG] position_ms=2360 | loading=False | pending_seek=None | player_position=2360 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=92.0
+[2026-12-23 23:54:00] [INFO] [POSITION_DEBUG] cursor_after=92.0
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=2360 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=2.813333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=2.813333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | time=6.48
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=6.480 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(6.48, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [POSITION_DEBUG] position_ms=1480 | loading=False | pending_seek=None | player_position=1480 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=81.0
+[2026-12-23 23:54:00] [INFO] [POSITION_DEBUG] cursor_after=81.0
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=1480 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=2.813333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=2.813333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | time=5.68
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=5.680 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(5.68, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [POSITION_DEBUG] position_ms=679 | loading=False | pending_seek=None | player_position=679 | active_clip_start=5.0 | active_clip_source_in=0.0 | cursor_before=71.0
+[2026-12-23 23:54:00] [INFO] [POSITION_DEBUG] cursor_after=70.9875
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=2.813333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='e7fc196f-2163-4fe3-bb9a-5c9580d3cb59', source='C:\\Users\\user\\Downloads\\Video Project 4.mp4', timeline_start=5.0, source_in=0.0, source_out=2.813333, track=0, transition_after=None, audio_detached=False, volume=1.032258064516129, muted=False) | time=4.8
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=4.800 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(4.8, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=2.48
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=2.480 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(2.48, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.24
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.240 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(0.24, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:54:00] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:00] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:00] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:54:01] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
+[2026-12-23 23:54:01] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:01] [INFO] [SOURCE_COMPARE] current_src='C:/Users/user/Downloads/Video Project 4.mp4' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:54:01] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:54:01] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:54:01] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=679 | state=PlaybackState.StoppedState | source='C:/Users/user/Downloads/Video Project 4.mp4'
+[2026-12-23 23:54:01] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:55:26] [INFO] [SYSTEM] Debug session finished
+[2026-12-23 23:56:08] [INFO] ============================================================
+[2026-12-23 23:56:08] [INFO] [SYSTEM] Debug session started
+[2026-12-23 23:56:08] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-23 23:56:08] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-23 23:56:08] [INFO] ============================================================
+[2026-12-23 23:56:08] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-23 23:56:08] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-23 23:56:17] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
+[2026-12-23 23:56:17] [INFO] [PLAYBACK] stop called | args=() kwargs={}
+[2026-12-23 23:56:17] [INFO] [PLAYBACK] stop completed | result=None
+[2026-12-23 23:56:17] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=0.0
+[2026-12-23 23:56:17] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source=''
+[2026-12-23 23:56:17] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
+[2026-12-23 23:56:17] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
+[2026-12-23 23:56:17] [INFO] [PLAYBACK] preview_clip_at completed | result=None
+[2026-12-23 23:56:17] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
+[2026-12-23 23:56:17] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='fd17da3d-961e-48a8-a76b-2a87aed2b631', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
+[2026-12-23 23:59:01] [INFO] [SYSTEM] Debug session finished
