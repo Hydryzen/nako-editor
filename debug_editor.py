@@ -14,6 +14,7 @@ install()
 from playback.controller import PlaybackController
 from timeline.timeline import TimelineView
 
+from ui.ui import MediaCard, EditorUI
 
 # ============================================================
 # 1. INSTRUMENTACIÓN GENERAL
@@ -452,6 +453,38 @@ def trace_stop(self, *args, **kwargs):
 
 
 PlaybackController.stop = trace_stop
+
+# ============================================================
+# 10. DIAGNÓSTICO DE CLICS EN MEDIA CARD
+# ============================================================
+
+original_media_mouse_press = MediaCard.mousePressEvent
+
+
+@functools.wraps(original_media_mouse_press)
+def debug_media_mouse_press(self, event):
+
+    info(
+        "MEDIA_CLICK_DEBUG",
+        f"CLICK RECEIVED | "
+        f"button={event.button()} | "
+        f"path={self.path!r} | "
+        f"selected_before={self.selected}"
+    )
+
+    result = original_media_mouse_press(self, event)
+
+    info(
+        "MEDIA_CLICK_DEBUG",
+        f"CLICK PROCESSED | "
+        f"path={self.path!r} | "
+        f"selected_after={self.selected}"
+    )
+
+    return result
+
+
+MediaCard.mousePressEvent = debug_media_mouse_press
 # ============================================================
 # 9. EJECUTAR LA APLICACIÓN
 # ============================================================

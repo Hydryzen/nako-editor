@@ -122,6 +122,7 @@ class MainWindow(QMainWindow):
             card = MediaCard(path, dur, self._add_path, self.ui.select_media)
             self.ui.media_grid.addWidget(card, i // 2, i % 2)
 
+
     def _add_path(self, path: str):
         """Importa un archivo a la biblioteca; no modifica el timeline."""
         if not path or not os.path.isfile(path):

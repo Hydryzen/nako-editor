@@ -161,6 +161,9 @@ class MediaCard(QFrame):
         v.setSpacing(3)
 
         self.thumb_label = QLabel()
+        self.thumb_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        )   
         self.thumb_label.setFixedSize(98, 56)
         self.thumb_label.setStyleSheet(
             "border-radius: 4px; background: #0b0914; border: none;"
@@ -180,11 +183,17 @@ class MediaCard(QFrame):
         short = name if len(name) <= 13 else name[:11] + "..."
 
         self.name_label = QLabel(short)
+        self.name_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        )
         self.name_label.setStyleSheet(
             "color: #c8c4dc; font-size: 10px; border: none;"
         )
 
         self.dur_label = QLabel(fmt_time(duration))
+        self.dur_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents
+        )
         self.dur_label.setStyleSheet(
             "color: #9b6bff; font-size: 10px; font-weight: 600; border: none;"
         )
@@ -224,6 +233,9 @@ class MediaCard(QFrame):
             self._drag_start = event.position().toPoint()
             self.setFocus()
 
+            event.accept()
+            return
+
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
@@ -247,7 +259,16 @@ class MediaCard(QFrame):
         drag.exec(Qt.DropAction.CopyAction)
 
 
+class MediaGridContainer(QWidget):
+    def __init__(self, on_empty_click):
+        super().__init__()
+        self.on_empty_click = on_empty_click
 
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.on_empty_click()
+
+        super().mousePressEvent(event)
 
 class EditorUI:
     def __init__(self, window):
@@ -265,6 +286,12 @@ class EditorUI:
 
         self.selected_media = card
         card.set_selected(True)
+
+
+    def deselect_media(self):
+        if self.selected_media is not None:
+            self.selected_media.set_selected(False)
+            self.selected_media = None
 
     def build(self):
         window = self.window
@@ -448,7 +475,9 @@ class EditorUI:
 
         self.media_scroll.setWidgetResizable(True)
 
-        self.media_grid_container = QWidget()
+        self.media_grid_container = MediaGridContainer(
+          self.deselect_media
+        )
 
         self.media_grid = QGridLayout(self.media_grid_container)
 

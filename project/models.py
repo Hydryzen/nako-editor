@@ -5,10 +5,8 @@ import json
 def _filter_dataclass_fields(cls, data: dict) -> dict:
     valid = {f.name for f in fields(cls)}
     return {k: v for k, v in data.items() if k in valid}
-# ────────────────────────────────────────────────────────────
-# Dataclasses
-# ────────────────────────────────────────────────────────────
 
+# Dataclasses
 @dataclass
 class Clip:
     id: str
@@ -21,6 +19,13 @@ class Clip:
     audio_detached: bool = False
     volume: float = 1.0
     muted: bool = False
+    # Transformación visual dentro del lienzo
+    x: float = 0.0
+    y: float = 0.0
+    width: Optional[float] = None
+    height: Optional[float] = None
+    rotation: float = 0.0
+    opacity: float = 1.0
 
     @property
     def duration(self) -> float:
