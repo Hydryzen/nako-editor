@@ -75,7 +75,6 @@ class MainWindow(QMainWindow):
         self.playback.set_volume(value)
 
     def _get_probe(self, path: str) -> Tuple[float, str]:
-        """Caché de probe_info para no re-inspeccionar en cada refresh."""
         if path not in self._probe_cache:
             self._probe_cache[path] = probe_info(path)
         return self._probe_cache[path]
@@ -88,6 +87,23 @@ class MainWindow(QMainWindow):
 
     def seek_relative(self, delta):
         self.playback.seek_relative(delta)
+
+    def seek_to_progress(self):
+        total = self.timeline.total_duration()
+
+        if total <= 0:
+            return
+
+        value = self.ui.progress_slider.value()
+        sec = (value / 10000.0) * total
+
+        was_playing = self.playback.is_playing
+
+        self.timeline.cursor_x = sec * self.timeline.pps
+        self.timeline.refresh_cursor()
+
+        self.preview_clip_at(sec, autoplay=was_playing)
+        self.update_time_label(sec, total)
 
     def refresh_media_grid(self):
         while self.ui.media_grid.count():
@@ -169,10 +185,22 @@ class MainWindow(QMainWindow):
     def on_cursor_moved(self, sec: float, total: float):
         self.update_time_label(sec, total)
 
-    def update_time_label(self, sec: float, total: Optional[float]=None):
+    def update_time_label(self, sec: float, total: Optional[float] = None):
         if total is None:
             total = self.timeline.total_duration()
-        self.ui.time_label.setText(f'{fmt_time(sec)} / {fmt_time(total)}')
+
+        self.ui.time_label.setText(
+            f'{fmt_time(sec)} / {fmt_time(total)}'
+        )
+
+        if total <= 0:
+            self.ui.progress_slider.setValue(0)
+
+        elif not self.ui.progress_slider.isSliderDown():
+            value = int((sec / total) * 10000)
+            self.ui.progress_slider.setValue(
+                max(0, min(10000, value))
+            )
 
     def save_project(self):
         path, _ = QFileDialog.getSaveFileName(self, 'Guardar proyecto', 'project.meproj', 'Project (*.meproj *.json)')

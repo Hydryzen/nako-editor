@@ -530,6 +530,120 @@ class EditorUI:
 
         stage_v.addLayout(preview_row, 1)
 
+        # Playback progress bar
+        self.progress_slider = QSlider(Qt.Orientation.Horizontal)
+        self.progress_slider.setRange(0, 10000)
+        self.progress_slider.setValue(0)
+        self.progress_slider.setTracking(False)
+        self.progress_slider.setFixedHeight(18)
+
+        self.progress_slider.setStyleSheet("""
+            QSlider::groove:horizontal {
+                background: #302b45;
+                height: 5px;
+                border-radius: 2px;
+            }
+            QSlider::sub-page:horizontal {
+                background: #9b6bff;
+                height: 5px;
+                border-radius: 2px;
+            }
+            QSlider::handle:horizontal {
+                background: #ffffff;
+                border: 2px solid #9b6bff;
+                width: 12px;
+                height: 12px;
+                margin: -5px 0;
+                border-radius: 7px;
+            }
+        """)
+
+        self.progress_slider.sliderReleased.connect(
+            window.seek_to_progress
+        )
+
+        stage_v.addWidget(self.progress_slider)
+
+        # Playback controls
+        transport = QWidget()
+        transport.setFixedHeight(48)
+
+        tr_layout = QHBoxLayout(transport)
+        tr_layout.setContentsMargins(8, 2, 8, 2)
+        tr_layout.setSpacing(12)
+
+        # Tiempo actual
+        self.time_label = QLabel('0:00 / 0:00')
+        self.time_label.setStyleSheet("""
+            color: #b9b4d0;
+            font-size: 11px;
+            font-weight: 600;
+        """)
+
+        tr_layout.addWidget(self.time_label)
+
+        tr_layout.addStretch()
+
+        # Retroceso
+        back5 = QPushButton('−5s')
+        back5.setFixedSize(42, 32)
+        back5.setToolTip('Retroceder 5 segundos')
+        back5.clicked.connect(lambda: window.seek_relative(-5.0))
+
+        # Reproducción
+        play_btn = PlayButton()
+        play_btn.clicked.connect(window.toggle_play)
+        self.play_btn = play_btn
+
+        # Avance
+        fwd5 = QPushButton('+5s')
+        fwd5.setFixedSize(42, 32)
+        fwd5.setToolTip('Avanzar 5 segundos')
+        fwd5.clicked.connect(lambda: window.seek_relative(5.0))
+
+        tr_layout.addWidget(back5)
+        tr_layout.addWidget(play_btn)
+        tr_layout.addWidget(fwd5)
+
+        tr_layout.addStretch()
+
+        # Volumen
+        vol_label = QLabel('🔊')
+        vol_label.setStyleSheet('font-size: 14px; color: #b9b4d0;')
+
+        self.volume_slider = QSlider(Qt.Orientation.Horizontal)
+        self.volume_slider.setRange(0, 100)
+        self.volume_slider.setValue(80)
+        self.volume_slider.setFixedWidth(100)
+
+        self.volume_slider.setStyleSheet("""
+            QSlider::groove:horizontal {
+                background: #2a2540;
+                height: 4px;
+                border-radius: 2px;
+            }
+            QSlider::sub-page:horizontal {
+                background: #7c3aed;
+                height: 4px;
+                border-radius: 2px;
+            }
+            QSlider::handle:horizontal {
+                background: #ffffff;
+                border: 2px solid #9b6bff;
+                width: 11px;
+                height: 11px;
+                margin: -5px 0;
+                border-radius: 6px;
+            }
+        """)
+
+        self.volume_slider.valueChanged.connect(window._on_volume_changed)
+
+        tr_layout.addWidget(vol_label)
+        tr_layout.addWidget(self.volume_slider)
+
+        stage_v.addWidget(transport)
+
         center_v.addWidget(stage, 1)
 
         tl_container = QFrame()
@@ -604,76 +718,6 @@ class EditorUI:
         tool_layout.addStretch()
 
         tl_v.addWidget(tool_bar)
-
-        transport = QWidget()
-
-        transport.setFixedHeight(44)
-
-        tr_layout = QHBoxLayout(transport)
-
-        tr_layout.setContentsMargins(14, 4, 14, 4)
-
-        tr_layout.setSpacing(12)
-
-        tr_layout.addStretch()
-
-        self.time_label = QLabel('0:00 / 0:00')
-
-        self.time_label.setStyleSheet('color: #e6e2f5; font-weight: 600;')
-
-        back5 = QPushButton('5s')
-
-        back5.setFixedSize(34, 34)
-
-        back5.setStyleSheet('QPushButton { background: #221e38; border: 1px solid #322d52; border-radius: 17px; color: #e6e2f5; }')
-
-        back5.clicked.connect(lambda: window.seek_relative(-5.0))
-
-        fwd5 = QPushButton('5s')
-
-        fwd5.setFixedSize(34, 34)
-
-        fwd5.setStyleSheet('QPushButton { background: #221e38; border: 1px solid #322d52; border-radius: 17px; color: #e6e2f5; }')
-
-        fwd5.clicked.connect(lambda: window.seek_relative(5.0))
-
-        play_btn = PlayButton()
-
-        play_btn.clicked.connect(window.toggle_play)
-
-        self.play_btn = play_btn
-
-        vol_label = QLabel('🔊')
-
-        vol_label.setStyleSheet('color: #b9b4d0; font-size: 14px;')
-
-        self.volume_slider = QSlider(Qt.Orientation.Horizontal)
-
-        self.volume_slider.setRange(0, 100)
-
-        self.volume_slider.setValue(80)
-
-        self.volume_slider.setFixedWidth(90)
-
-        self.volume_slider.setStyleSheet('\n            QSlider::groove:horizontal {\n                background: #2a2540; height: 4px; border-radius: 2px;\n            }\n            QSlider::sub-page:horizontal {\n                background: #7c3aed; height: 4px; border-radius: 2px;\n            }\n            QSlider::handle:horizontal {\n                background: #9b6bff; width: 12px; height: 12px;\n                margin: -5px 0; border-radius: 6px;\n            }\n        ')
-
-        self.volume_slider.valueChanged.connect(window._on_volume_changed)
-
-        tr_layout.addWidget(back5)
-
-        tr_layout.addWidget(fwd5)
-
-        tr_layout.addWidget(play_btn)
-
-        tr_layout.addWidget(self.time_label)
-
-        tr_layout.addWidget(vol_label)
-
-        tr_layout.addWidget(self.volume_slider)
-
-        tr_layout.addStretch()
-
-        tl_v.addWidget(transport)
 
         self.timeline_layout = tl_v
 

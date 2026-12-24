@@ -2,15 +2,13 @@ from dataclasses import dataclass, asdict, field, fields
 from typing import List, Optional
 import json
 
-
 def _filter_dataclass_fields(cls, data: dict) -> dict:
     valid = {f.name for f in fields(cls)}
     return {k: v for k, v in data.items() if k in valid}
-
-
 # ────────────────────────────────────────────────────────────
 # Dataclasses
 # ────────────────────────────────────────────────────────────
+
 @dataclass
 class Clip:
     id: str
@@ -18,9 +16,11 @@ class Clip:
     timeline_start: float
     source_in: float
     source_out: float
-    track: int = 0                              # NEW: video lane (0 = default)
+    track: int = 0
     transition_after: Optional[dict] = None
     audio_detached: bool = False
+    volume: float = 1.0
+    muted: bool = False
 
     @property
     def duration(self) -> float:
@@ -42,7 +42,6 @@ class AudioClip:
     @property
     def duration(self) -> float:
         return self.source_out - self.source_in
-
 
 @dataclass
 class Project:
@@ -86,6 +85,3 @@ class Project:
             audio_clips=audio_clips,
             num_audio_tracks=data.get("num_audio_tracks", 1),
         )
-
-
-# ────────────────────────────────────────────────────────────

@@ -1,6 +1,8 @@
-from PySide6.QtCore import QObject, QUrl
+
+from PySide6.QtCore import QObject, QUrl, QTimer, QElapsedTimer
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 import os
+
 
 class PlaybackController(QObject):
     def __init__(
@@ -26,7 +28,20 @@ class PlaybackController(QObject):
         self._pending_seek = None
         self._loading_source = False
 
-        self.audio_output.setVolume(0.8)
+        # Gap playback
+        self._gap_playing = False
+        self._gap_paused = False
+        self._gap_start = 0.0
+        self._gap_end = 0.0
+        self._gap_elapsed = 0.0
+
+        self._gap_clock = QElapsedTimer()
+        self._gap_timer = QTimer(self)
+        self._gap_timer.setInterval(30)
+        self._gap_timer.timeout.connect(self._update_gap_playback)
+
+        self._master_volume = 0.8
+        self.audio_output.setVolume(self._master_volume)
         self.player.setAudioOutput(self.audio_output)
         self.player.setVideoOutput(preview)
 
@@ -40,27 +55,110 @@ class PlaybackController(QObject):
     @property
     def is_playing(self):
         return (
-            self.player.playbackState()
+            self._gap_playing
+            or self.player.playbackState()
             == QMediaPlayer.PlaybackState.PlayingState
         )
 
     def set_volume(self, value):
-        self.audio_output.setVolume(value / 100.0)
+        self._master_volume = max(0.0, min(1.0, value / 100.0))
+        self._apply_clip_volume(self._active_clip)
+
+    def _apply_clip_volume(self, clip):
+        if clip is None:
+            self.audio_output.setVolume(self._master_volume)
+            return
+
+        if getattr(clip, "muted", False):
+            volume = 0.0
+        else:
+            clip_volume = getattr(clip, "volume", 1.0)
+            volume = self._master_volume * clip_volume
+
+        self.audio_output.setVolume(
+            max(0.0, min(1.0, volume))
+        )
 
     def stop(self):
+        self._gap_timer.stop()
+        self._gap_playing = False
+        self._gap_paused = False
+        self._gap_elapsed = 0.0
+
         self._active_clip = None
         self._pending_seek = None
         self._loading_source = False
+
         self.player.stop()
+
+    def _start_gap_playback(self, start, end):
+        self.player.stop()
+
+        self._active_clip = None
+        self._pending_seek = None
+        self._loading_source = False
+
+        self._gap_start = start
+        self._gap_end = end
+        self._gap_elapsed = 0.0
+
+        self._gap_paused = False
+        self._gap_playing = True
+
+        self._gap_clock.start()
+        self._gap_timer.start()
+
+        self.on_playing_changed(True)
+
+    def _update_gap_playback(self):
+        if not self._gap_playing:
+            return
+
+        elapsed = (
+            self._gap_elapsed
+            + self._gap_clock.elapsed() / 1000.0
+        )
+
+        current_time = self._gap_start + elapsed
+
+        if current_time >= self._gap_end:
+            self._gap_timer.stop()
+            self._gap_playing = False
+            self._gap_paused = False
+
+            self.preview_clip_at(self._gap_end, autoplay=True)
+            return
+
+        timeline = self.get_timeline()
+
+        timeline.cursor_x = current_time * timeline.pps
+        timeline.refresh_cursor()
+
+        self.on_time_changed(
+            current_time,
+            timeline.total_duration()
+        )
 
     def preview_clip_at(self, timeline_time, autoplay=False):
         project = self.get_project()
 
-        for clip in project.clips:
+        ordered = sorted(
+            project.clips,
+            key=lambda c: c.timeline_start
+        )
+
+        for clip in ordered:
             clip_end = clip.timeline_start + clip.duration
 
             if clip.timeline_start <= timeline_time < clip_end:
+                self._gap_timer.stop()
+                self._gap_playing = False
+                self._gap_paused = False
+                self._gap_elapsed = 0.0
+
                 self._active_clip = clip
+                self._apply_clip_volume(clip)
+
                 local_time = (
                     clip.source_in
                     + timeline_time
@@ -83,6 +181,7 @@ class PlaybackController(QObject):
                         int(local_time * 1000),
                         autoplay,
                     )
+
                     self.player.setSource(
                         QUrl.fromLocalFile(clip.source)
                     )
@@ -101,12 +200,50 @@ class PlaybackController(QObject):
 
                 return
 
-        self.stop()
+        # No clip at the current timeline position.
+        next_clip = next(
+            (c for c in ordered if c.timeline_start > timeline_time),
+            None
+        )
+
+        if autoplay and next_clip is not None:
+            self._start_gap_playback(
+                timeline_time,
+                next_clip.timeline_start
+            )
+        else:
+            self.stop()
 
     def toggle_play(self):
         project = self.get_project()
 
         if not project.clips:
+            return
+
+        # Pause during a gap.
+        if self._gap_playing:
+            self._gap_elapsed += (
+                self._gap_clock.elapsed() / 1000.0
+            )
+
+            self._gap_timer.stop()
+            self._gap_playing = False
+            self._gap_paused = True
+
+            self.on_playing_changed(False)
+            return
+
+        # Resume during a gap.
+        if self._gap_paused:
+            self._gap_start += self._gap_elapsed
+            self._gap_elapsed = 0.0
+
+            self._gap_clock.start()
+            self._gap_playing = True
+            self._gap_paused = False
+
+            self._gap_timer.start()
+            self.on_playing_changed(True)
             return
 
         if self.is_playing:
@@ -135,7 +272,10 @@ class PlaybackController(QObject):
         playing = (
             state == QMediaPlayer.PlaybackState.PlayingState
         )
-        self.on_playing_changed(playing)
+
+        # Do not let player.stop() override gap playback state.
+        if not self._gap_playing and not self._gap_paused:
+            self.on_playing_changed(playing)
 
     def _on_media_status(self, status):
         if status == QMediaPlayer.MediaStatus.LoadedMedia:
@@ -160,49 +300,53 @@ class PlaybackController(QObject):
         if clip is None:
             return
 
+        self._apply_clip_volume(clip)
+
         project = self.get_project()
         timeline = self.get_timeline()
+
+        clip_end = clip.timeline_start + clip.duration
 
         ordered = sorted(
             project.clips,
             key=lambda c: c.timeline_start
         )
 
-        idx = next(
-            (i for i, c in enumerate(ordered) if c.id == clip.id),
-            -1
-        )
-
-        next_clip = (
-            ordered[idx + 1]
-            if 0 <= idx < len(ordered) - 1
-            else None
+        next_clip = next(
+            (
+                c for c in ordered
+                if c.timeline_start >= clip_end - 0.02
+                and c.id != clip.id
+            ),
+            None
         )
 
         if next_clip:
-            timeline.cursor_x = (
-                next_clip.timeline_start * timeline.pps
-            )
-            timeline.refresh_cursor()
+            if next_clip.timeline_start > clip_end + 0.02:
+                self._start_gap_playback(
+                    clip_end,
+                    next_clip.timeline_start
+                )
+            else:
+                timeline.cursor_x = (
+                    next_clip.timeline_start * timeline.pps
+                )
+                timeline.refresh_cursor()
 
-            self.preview_clip_at(
-                next_clip.timeline_start,
-                autoplay=True
-            )
+                self.preview_clip_at(
+                    next_clip.timeline_start,
+                    autoplay=True
+                )
 
         else:
-            end = (
-                clip.timeline_start + clip.duration
-            ) * timeline.pps
-
-            timeline.cursor_x = end
+            timeline.cursor_x = clip_end * timeline.pps
             timeline.refresh_cursor()
 
             self._active_clip = None
             self.player.stop()
 
             self.on_time_changed(
-                end / timeline.pps,
+                clip_end,
                 timeline.total_duration()
             )
 

@@ -1,11 +1,7 @@
 ﻿import copy
 import uuid
-
 from project.models import Clip, AudioClip
-
-
 class TimelineEditing:
-    """Operaciones sobre los datos del proyecto, sin dependencias de Qt."""
 
     def __init__(self, project):
         self.project = project

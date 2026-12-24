@@ -1,11 +1,8 @@
-﻿# timeline.py
-from __future__ import annotations
-
+﻿from __future__ import annotations
 import copy
 import uuid
 import os
 from typing import Optional
-
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
     QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
@@ -14,7 +11,6 @@ from PySide6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsLineItem,
     QGraphicsRectItem, QMenu
 )
-
 from project.models import Clip, AudioClip
 from timeline.items import (
     ClipItem, AudioBlockItem,
@@ -27,12 +23,9 @@ from media.media import probe_info, cache_thumbnail
 
 PPS_DEFAULT = 50
 RULER_H = 24
-
-
 def fmt_time(sec: float) -> str:
     sec = max(0, int(sec))
     return f"{sec // 60}:{sec % 60:02d}"
-
 
 class _RulerItem(QGraphicsRectItem):
     def __init__(self, timeline_view: "TimelineView"):
@@ -202,15 +195,13 @@ class TimelineView(QGraphicsView):
         self.project.num_audio_tracks = n - 1
         self.refresh()
 
-    # â”€â”€ Preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def _preview_at_cursor(self):
         if callable(self.preview_clip_at):
             sec = self.cursor_x / self.pps if self.pps > 0 else 0.0
             self.preview_clip_at(sec)
 
-    # â”€â”€ Magnetic track â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def is_magnetic(self, track_index: int = 0) -> bool:
-        return self._magnetic_tracks.get(track_index, True)
+        return self._magnetic_tracks.get(track_index, False)
 
     def toggle_magnetic(self, track_index: int = 0):
         self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
@@ -257,7 +248,6 @@ class TimelineView(QGraphicsView):
         self._ripple_snapshot = {}
         self._ripple_base_x = 0.0
 
-    # â”€â”€ Split video & audio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def split_clip(self, clip: Clip, sec: float):
         return self.editing.split_clip(clip, sec)
     def split_audio(self, audio: AudioClip, sec: float):
@@ -329,12 +319,18 @@ class TimelineView(QGraphicsView):
                 elif item.clip_id:
                     self._clip_audio_by_id[item.clip_id] = item
 
+
     def refresh(self):
         if not self._ripple_active:
-            tracks = {getattr(c, "track", 0) for c in self.project.clips} | {0}
+            tracks = {
+                getattr(c, "track", 0)
+                for c in self.project.clips
+            } | {0}
+
             for t in tracks:
                 if self.is_magnetic(t):
                     self._magnetize_track(t)
+
             self._dragged_clip_id = None
 
         self._sync_dicts_from_scene()
@@ -342,73 +338,49 @@ class TimelineView(QGraphicsView):
         current_video_ids = {c.id for c in self.project.clips}
         current_audio_ids = {a.id for a in self.project.audio_clips}
 
+        # Remove obsolete graphics items
         for item in list(self.scene.items()):
             if isinstance(item, ClipItem):
                 if item.clip.id not in current_video_ids:
                     self.scene.removeItem(item)
                     self._items_by_clip_id.pop(item.clip.id, None)
+
             elif isinstance(item, AudioBlockItem):
                 if item.audio_clip_id and item.audio_clip_id not in current_audio_ids:
                     self.scene.removeItem(item)
                     self._items_by_audio_id.pop(item.audio_clip_id, None)
+
                 elif item.clip_id and item.clip_id not in current_video_ids:
                     self.scene.removeItem(item)
                     self._clip_audio_by_id.pop(item.clip_id, None)
 
+        # Video clips and their embedded audio
         for clip in self.project.clips:
             item = self._items_by_clip_id.get(clip.id)
+
             if item is None:
                 item = ClipItem(clip, self, self.pps)
                 self.scene.addItem(item)
                 self._items_by_clip_id[clip.id] = item
+
             else:
                 tx = clip.timeline_start * self.pps
                 tw = max(36.0, clip.duration * self.pps)
+
                 if item.pos().x() != tx or item.pos().y() != TRACK_Y:
                     item.setPos(tx, TRACK_Y)
+
                 if abs(item.rect().width() - tw) > 0.5:
                     item.setRect(0, 0, tw, CLIP_H)
-
-            if not clip.audio_detached:
-                audio_item = self._clip_audio_by_id.get(clip.id)
-                label = clip.source.split("/")[-1].split("\\")[-1][:8]
-                if audio_item is None:
-                    audio_item = AudioBlockItem(
-                        clip.timeline_start,
-                        clip.duration,
-                        self.pps,
-                        label=label,
-                        clip_id=clip.id,
-                        y=AUDIO_Y,
-                        source=clip.source,
-                        source_in=clip.source_in,
-                        source_out=clip.source_out,
-                    )
-                    self.scene.addItem(audio_item)
-                    self._clip_audio_by_id[clip.id] = audio_item
-                else:
-                    tx = clip.timeline_start * self.pps
-                    tw = max(30.0, clip.duration * self.pps)
-                    if audio_item.pos().x() != tx:
-                        audio_item.setPos(tx, AUDIO_Y)
-                    if abs(audio_item.rect().width() - tw) > 0.5:
-                        audio_item.setRect(0, 0, tw, AUDIO_H)
-                    if (audio_item.source_in != clip.source_in or
-                            audio_item.source_out != clip.source_out):
-                        audio_item.update_source_range(
-                            clip.source_in, clip.source_out)
-                item.audio_item = audio_item
-            else:
-                audio_item = self._clip_audio_by_id.pop(clip.id, None)
-                if audio_item is not None:
-                    self.scene.removeItem(audio_item)
-                item.audio_item = None
-
+            item.audio_item = None
+        # Independent audio clips
         for ac in self.project.audio_clips:
             lane = ac.track if ac.track is not None else 0
             y = AUDIO_Y + lane * AUDIO_LANE_HEIGHT
+
             item = self._items_by_audio_id.get(ac.id)
             label = ac.source.split("/")[-1].split("\\")[-1][:8]
+
             if item is None:
                 item = AudioBlockItem(
                     ac.timeline_start,
@@ -422,29 +394,66 @@ class TimelineView(QGraphicsView):
                     source=ac.source,
                     source_in=ac.source_in,
                     source_out=ac.source_out,
+                    audio_clip=ac,
                 )
+
                 self.scene.addItem(item)
                 self._items_by_audio_id[ac.id] = item
+
             else:
                 tx = ac.timeline_start * self.pps
                 tw = max(30.0, ac.duration * self.pps)
+
                 if item.pos().x() != tx or item.pos().y() != y:
                     item.setPos(tx, y)
+
                 if abs(item.rect().width() - tw) > 0.5:
                     item.setRect(0, 0, tw, AUDIO_H)
+
                 if item.track_index != lane:
                     item.track_index = lane
-                if (item.source_in != ac.source_in or
-                        item.source_out != ac.source_out):
-                    item.update_source_range(ac.source_in, ac.source_out)
 
+                if (
+                    item.source_in != ac.source_in
+                    or item.source_out != ac.source_out
+                ):
+                    item.update_source_range(
+                        ac.source_in,
+                        ac.source_out
+                    )
+
+                # Keep the graphics item connected to the current model
+                item.audio_clip = ac
+                item.volume = ac.volume
+                item.update()
+
+        # Scene dimensions
         total = self.total_duration()
-        scene_w = max(800.0, (total + 5.0) * self.pps)
-        scene_h = max(400.0,
-                      AUDIO_Y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0)
-        self.scene.setSceneRect(0, 0, scene_w, scene_h)
 
-        self._ruler.setRect(0, 0, scene_w, RULER_H)
+        scene_w = max(
+            800.0,
+            (total + 5.0) * self.pps
+        )
+
+        scene_h = max(
+            400.0,
+            AUDIO_Y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0
+        )
+
+        self.scene.setSceneRect(
+            0,
+            0,
+            scene_w,
+            scene_h
+        )
+
+        self._ruler.setRect(
+            0,
+            0,
+            scene_w,
+            RULER_H
+        )
+
         self._ruler.setPos(0, 0)
 
         self.refresh_cursor()
@@ -459,7 +468,6 @@ class TimelineView(QGraphicsView):
         if callable(self.on_cursor_moved):
             self.on_cursor_moved(sec, total)
 
-    # â”€â”€ Snapping â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def _snap_threshold_scene(self) -> float:
         z = self.zoom
         return 8.0 / z if z > 0 else 8.0
@@ -556,7 +564,6 @@ class TimelineView(QGraphicsView):
         self._ruler.update()
         self.snap_hline.setVisible(False)
 
-    # â”€â”€ Separate audio â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     def _find_free_audio_lane(self, start: float, end: float) -> int:
         return self.editing.find_free_audio_lane(start, end)
     def separate_audio(self, clip: Clip):
@@ -652,7 +659,6 @@ class TimelineView(QGraphicsView):
                 event.accept()
                 return
 
-            # Clic sobre un clip: mover el cabezal.
             if isinstance(item, ClipItem):
                 self.cursor_x = max(0.0, pos.x())
                 self.refresh_cursor()

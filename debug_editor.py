@@ -318,40 +318,6 @@ PlaybackController._on_position_changed = debug_position_changed
 
 
 # ============================================================
-# 8. DIAGNÓSTICO DE refresh_cursor
-# ============================================================
-
-original_refresh_cursor = TimelineView.refresh_cursor
-
-
-@functools.wraps(original_refresh_cursor)
-def debug_refresh_cursor(self, *args, **kwargs):
-
-    before = self.cursor_x
-
-    result = original_refresh_cursor(
-        self,
-        *args,
-        **kwargs
-    )
-
-    after = self.cursor_x
-
-    if before != after:
-
-        info(
-            "REFRESH_CURSOR_DEBUG",
-            f"cursor changed | "
-            f"before={before} | "
-            f"after={after}"
-        )
-
-    return result
-
-
-TimelineView.refresh_cursor = debug_refresh_cursor
-
-# ============================================================
 # 9. DIAGNÓSTICO INTERNO DE _on_media_status
 # ============================================================
 
