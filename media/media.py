@@ -1,6 +1,6 @@
 import subprocess
 import shutil
-
+import os
 import cv2
 
 from PySide6.QtCore import (
@@ -27,12 +27,24 @@ _thumb_cache = {}
 _thumb_pending = set()
 _thumb_pool = QThreadPool.globalInstance()
 
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+
+IMAGE_DEFAULT_DURATION = 5.0
+
+
+def is_image_file(path: str) -> bool:
+    ext = os.path.splitext(path)[1].lower()
+    return ext in IMAGE_EXTENSIONS
 
 # ============================================================
 # MEDIA INFORMATION
 # ============================================================
 
 def probe_info(path: str):
+
+    if is_image_file(path):
+        return IMAGE_DEFAULT_DURATION, False
+
     duration = None
     has_audio = True
 
@@ -80,7 +92,6 @@ def probe_info(path: str):
 
     return duration, has_audio
 
-
 # ============================================================
 # ASYNC THUMBNAILS
 # ============================================================
@@ -98,6 +109,24 @@ class ThumbnailWorker(QRunnable):
 
     def run(self):
         path, time_sec, w, h = self.key
+
+        if is_image_file(path):
+            img = QImage(path)
+
+            if img.isNull():
+                self.signals.ready.emit(self.key, QImage())
+                return
+
+            img = img.scaled(
+                w,
+                h,
+                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation
+            )
+
+            self.signals.ready.emit(self.key, img)
+            return
+
         cap = cv2.VideoCapture(path)
 
         try:
@@ -150,6 +179,22 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
     if key in _thumb_cache:
         return _thumb_cache[key]
 
+    if is_image_file(path):
+        img = QImage(path)
+
+        if img.isNull():
+            return QPixmap()
+
+        pix = QPixmap.fromImage(img).scaled(
+            w,
+            h,
+            Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+            Qt.TransformationMode.SmoothTransformation
+        )
+
+        _thumb_cache[key] = pix
+        return pix
+
     cap = cv2.VideoCapture(path)
 
     try:
@@ -190,7 +235,6 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
 
     finally:
         cap.release()
-
 
 def get_thumb_async(path, time_sec, w, h, timeline_view):
     key = (path, round(time_sec, 1), w, h)
@@ -236,7 +280,7 @@ class PreviewWidget(QLabel):
 
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.setMinimumSize(600, 340)
+        self.setMinimumSize(320, 180)
 
         self.setSizePolicy(
             QSizePolicy.Policy.Expanding,
@@ -265,6 +309,32 @@ class PreviewWidget(QLabel):
         return self._cap
 
     def show_frame(self, path: str, time: float):
+
+        if is_image_file(path):
+
+            if self._cap is not None:
+                self._cap.release()
+                self._cap = None
+                self._cap_path = None
+
+            img = QImage(path)
+
+            if img.isNull():
+                return
+
+            pix = QPixmap.fromImage(img)
+
+            self.setPixmap(
+                pix.scaled(
+                    self.width() - 8,
+                    self.height() - 8,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+            )
+
+            return
+
         cap = self._get_cap(path)
 
         if not cap.isOpened():
@@ -305,7 +375,6 @@ class PreviewWidget(QLabel):
                 Qt.TransformationMode.SmoothTransformation
             )
         )
-
 
 # ============================================================
 # VIDEO EXPORT

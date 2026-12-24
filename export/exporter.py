@@ -1,5 +1,11 @@
+
 import subprocess
 import shutil
+import os
+
+
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+
 
 def export_project(project, output_path: str):
 
@@ -23,30 +29,64 @@ def export_project(project, output_path: str):
     filters = []
 
     for i, clip in enumerate(clips):
-        inputs += ["-i", clip.source]
 
-        filters.append(
-            f"[{i}:v]trim=start={clip.source_in}:end={clip.source_out},"
-            f"setpts=PTS-STARTPTS,"
-            f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
-            f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
-            f"fps={fps},format=yuv420p[v{i}];"
-        )
+        ext = os.path.splitext(clip.source)[1].lower()
+        is_image = ext in IMAGE_EXTENSIONS
 
-        filters.append(
-            f"[{i}:a]atrim=start={clip.source_in}:end={clip.source_out},"
-            f"asetpts=PTS-STARTPTS[a{i}];"
-        )
+        duration = clip.source_out - clip.source_in
+
+        if duration <= 0:
+            raise ValueError(f"Duración inválida en el clip: {clip.source}")
+
+        if is_image:
+            inputs += [
+                "-loop", "1",
+                "-framerate", str(fps),
+                "-t", str(duration),
+                "-i", clip.source
+            ]
+
+            filters.append(
+                f"[{i}:v]trim=duration={duration},"
+                f"setpts=PTS-STARTPTS,"
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
+                f"fps={fps},format=yuv420p[v{i}];"
+            )
+
+            filters.append(
+                f"anullsrc=r=48000:cl=stereo,"
+                f"atrim=duration={duration},"
+                f"asetpts=PTS-STARTPTS[a{i}];"
+            )
+
+        else:
+            inputs += ["-i", clip.source]
+
+            filters.append(
+                f"[{i}:v]trim=start={clip.source_in}:end={clip.source_out},"
+                f"setpts=PTS-STARTPTS,"
+                f"scale={w}:{h}:force_original_aspect_ratio=decrease,"
+                f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,"
+                f"fps={fps},format=yuv420p[v{i}];"
+            )
+
+            filters.append(
+                f"[{i}:a]atrim=start={clip.source_in}:end={clip.source_out},"
+                f"asetpts=PTS-STARTPTS[a{i}];"
+            )
 
     current_v = "v0"
     current_a = "a0"
     offset = 0.0
 
     for i in range(1, len(clips)):
+
         prev = clips[i - 1]
         trans = prev.transition_after
 
         if trans and trans.get("type") == "fade":
+
             d = float(trans.get("duration", 0.5))
 
             filters.append(
@@ -65,6 +105,7 @@ def export_project(project, output_path: str):
             offset += prev.duration - d
 
         else:
+
             filters.append(
                 f"[{current_v}][v{i}]concat=n=2:v=1:a=0[vx{i}];"
             )
@@ -95,4 +136,3 @@ def export_project(project, output_path: str):
     ]
 
     subprocess.run(cmd, check=True)
-

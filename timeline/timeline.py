@@ -45,7 +45,7 @@ class _RulerItem(QGraphicsRectItem):
                          QPointF(r.right(), r.bottom()))
 
         pps = self.timeline_view.pps
-        effective_pps = pps * self.timeline_view.zoom
+        effective_pps = pps
         if pps <= 0 or effective_pps <= 0:
             return
 
@@ -162,31 +162,42 @@ class TimelineView(QGraphicsView):
     @property
     def pps(self) -> float:
         return self._pps
-
     @property
     def zoom(self) -> float:
-        return self.transform().m11()
+        return self.pps / PPS_DEFAULT
 
     def set_zoom(self, target: float):
-        current = self.zoom
         target = max(0.25, min(8.0, target))
 
-        if current <= 0:
+        old_pps = self.pps
+        new_pps = PPS_DEFAULT * target
+
+        if abs(old_pps - new_pps) < 0.01:
             return
 
-        factor = target / current
+        # Conservar el tiempo situado en el centro de la vista
+        center = self.viewport().rect().center()
+        center_scene = self.mapToScene(center)
+        center_time = center_scene.x() / old_pps
 
-        self.setTransformationAnchor(
-            QGraphicsView.ViewportAnchor.AnchorViewCenter
+        # Conservar la posición temporal del cursor
+        cursor_time = self.cursor_x / old_pps
+
+        # Cambiar la escala temporal, no la transformación gráfica
+        self.resetTransform()
+        self._pps = new_pps
+
+        self.cursor_x = cursor_time * new_pps
+
+        # Actualizar geometría de clips, regla y escena
+        self.refresh()
+
+        # Mantener centrada la misma posición temporal
+        self.centerOn(
+            center_time * new_pps,
+            center_scene.y()
         )
 
-        self.scale(factor, 1.0)
-
-        self.setTransformationAnchor(
-            QGraphicsView.ViewportAnchor.AnchorUnderMouse
-        )
-
-        self._ruler.update()
         self.viewport().update()
 
     def zoom_in(self):
@@ -203,10 +214,10 @@ class TimelineView(QGraphicsView):
             self.horizontalScrollBar().setValue(0)
             return
 
-        available_width = self.viewport().width() - 30
-        required_width = (total + 5.0) * self.pps
+        available_width = max(100, self.viewport().width() - 30)
+        required_time = total + 5.0
 
-        target = available_width / required_width
+        target = available_width / (required_time * PPS_DEFAULT)
 
         self.set_zoom(target)
         self.horizontalScrollBar().setValue(0)
@@ -408,6 +419,7 @@ class TimelineView(QGraphicsView):
                 self._items_by_clip_id[clip.id] = item
 
             else:
+                item.pps = self.pps
                 tx = clip.timeline_start * self.pps
                 tw = max(36.0, clip.duration * self.pps)
 
@@ -445,6 +457,7 @@ class TimelineView(QGraphicsView):
                 self._items_by_audio_id[ac.id] = item
 
             else:
+                item.pps = self.pps
                 tx = ac.timeline_start * self.pps
                 tw = max(30.0, ac.duration * self.pps)
 
@@ -513,9 +526,7 @@ class TimelineView(QGraphicsView):
             self.on_cursor_moved(sec, total)
 
     def _snap_threshold_scene(self) -> float:
-        z = self.zoom
-        return 8.0 / z if z > 0 else 8.0
-
+        return 8.0
     def _snap_candidates_x(self, exclude_items=()) -> list[float]:
         excluded = set(exclude_items)
         xs: list[float] = [0.0]
@@ -814,18 +825,15 @@ class TimelineView(QGraphicsView):
     def wheelEvent(self, event):
         if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
             delta = event.angleDelta().y()
+
             if delta == 0:
                 super().wheelEvent(event)
                 return
+
             factor = 1.15 if delta > 0 else 1.0 / 1.15
-            current = self.zoom
-            target = max(0.25, min(8.0, current * factor))
-            actual = target / current
-            if abs(actual - 1.0) < 0.001:
-                event.accept()
-                return
-            self.scale(actual, 1.0)
-            self._ruler.update()
+
+            self.set_zoom(self.zoom * factor)
+
             event.accept()
             return
         elif event.modifiers() & Qt.KeyboardModifier.ShiftModifier:

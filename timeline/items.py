@@ -6,6 +6,7 @@ from PySide6.QtGui import (
     QPen, QBrush, QColor, QPainter, QFont, QPainterPath
 )
 from PySide6.QtWidgets import QGraphicsRectItem, QMenu
+from wcwidth import clip
 
 from project.models import Clip
 from media.media import get_thumb_async
@@ -38,6 +39,17 @@ class ClipItem(QGraphicsRectItem):
 
         self.volume = clip.volume
         self._dragging_volume = False
+        self._trim_mode = None
+        self._trim_start_x = 0.0
+        self._trim_original_start = 0.0
+        self._trim_original_in = 0.0
+        self._trim_original_out = 0.0
+        self._trim_original_width = 0.0
+        self._thumb_anchor_in = clip.source_in
+        self._thumb_anchor_out = clip.source_out
+
+
+        self.setAcceptHoverEvents(True)
 
         w = max(36.0, clip.duration * pps)
 
@@ -72,27 +84,36 @@ class ClipItem(QGraphicsRectItem):
         painter.setPen(self.pen())
         painter.setBrush(self.brush())
         painter.drawRoundedRect(r, 6, 6)
-
         # Thumbnails
         painter.save()
 
         path = QPainterPath()
         path.addRoundedRect(r, 6, 6)
-
         painter.setClipPath(path)
 
         thumb_h = int(CLIP_H)
         thumb_w = int(thumb_h * 16 / 9)
 
+        # Mantener las miniaturas ancladas al origen original
+        # aunque el usuario recorte el clip.
+        anchor_in = self._thumb_anchor_in
+        anchor_out = self._thumb_anchor_out
+
+        offset = (
+            self.clip.source_in - anchor_in
+        ) * self.pps
+
+        original_width = (
+            anchor_out - anchor_in
+        ) * self.pps
+
+        painter.translate(-offset, 0)
+
         x = 0.0
 
-        while x < r.width():
+        while x < original_width:
 
-            t = self.clip.source_in + (
-                x / max(1.0, self.pps)
-            )
-
-            t = min(t, self.clip.source_out - 0.05)
+            t = anchor_in + x / max(1.0, self.pps)
 
             pix = get_thumb_async(
                 self.clip.source,
@@ -107,10 +128,14 @@ class ClipItem(QGraphicsRectItem):
 
             x += thumb_w
 
-        painter.fillRect(r, QColor(0, 0, 0, 35))
+        painter.fillRect(
+            QRectF(offset, 0, r.width(), r.height()),
+            QColor(0, 0, 0, 35)
+        )
 
         painter.restore()
 
+        
         # Volume area and line
         volume_y = self._volume_line_y()
 
@@ -200,14 +225,51 @@ class ClipItem(QGraphicsRectItem):
                 6
             )
 
+    def _edge_at(self, x):
+        edge_width = 8.0
+
+        if x <= edge_width:
+            return "left"
+
+        if x >= self.rect().width() - edge_width:
+            return "right"
+
+        return None
+
+    def hoverMoveEvent(self, event):
+        edge = self._edge_at(event.pos().x())
+
+        if edge:
+            self.setCursor(Qt.CursorShape.SizeHorCursor)
+        else:
+            self.unsetCursor()
+
+        super().hoverMoveEvent(event)
+
+    def hoverLeaveEvent(self, event):
+        self.unsetCursor()
+        super().hoverLeaveEvent(event)
+
     # Mouse press
     def mousePressEvent(self, event):
+        edge = self._edge_at(event.pos().x())
+
+        if edge and event.button() == Qt.MouseButton.LeftButton:
+            self._trim_mode = edge
+            self._trim_start_x = event.scenePos().x()
+
+            self._trim_original_start = self.clip.timeline_start
+            self._trim_original_in = self.clip.source_in
+            self._trim_original_out = self.clip.source_out
+            self._trim_original_width = self.rect().width()
+
+            event.accept()
+            return
 
         # Prioridad al control de volumen
         if abs(
             event.pos().y() - self._volume_line_y()
         ) <= 6:
-
             self._dragging_volume = True
             event.accept()
             return
@@ -220,6 +282,86 @@ class ClipItem(QGraphicsRectItem):
     # Mouse move
     def mouseMoveEvent(self, event):
 
+        if self._trim_mode:
+
+            delta = (
+                event.scenePos().x() - self._trim_start_x
+            ) / self.pps
+
+            min_duration = 0.1
+
+            if self._trim_mode == "left":
+
+                max_trim = min(
+                    self._trim_original_in,
+                    self._trim_original_start
+                )
+
+                max_trim = max(
+                    0.0,
+                    self._trim_original_out
+                    - self._trim_original_in
+                    - min_duration
+                    + max_trim
+                )
+
+                delta = max(-max_trim, delta)
+
+                delta = min(
+                    delta,
+                    self._trim_original_out
+                    - self._trim_original_in
+                    - min_duration
+                )
+
+                self.clip.timeline_start = (
+                    self._trim_original_start + delta
+                )
+
+                self.clip.source_in = (
+                    self._trim_original_in + delta
+                )
+
+                self.setPos(
+                    self.clip.timeline_start * self.pps,
+                    self.pos().y()
+                )
+
+                new_width = (
+                    self._trim_original_width - delta * self.pps
+                )
+
+            else:
+
+                max_delta = (
+                    self._trim_original_out
+                    - self._trim_original_in
+                    - min_duration
+                )
+
+                delta = max(-max_delta, delta)
+
+                delta = min(0.0, delta)
+
+                self.clip.source_out = (
+                    self._trim_original_out + delta
+                )
+
+                new_width = (
+                    self._trim_original_width + delta * self.pps
+                )
+
+            self.setRect(
+                0,
+                0,
+                max(1.0, new_width),
+                CLIP_H
+            )
+
+            self.update()
+            event.accept()
+            return
+
         if self._dragging_volume:
 
             r = self.rect()
@@ -228,15 +370,10 @@ class ClipItem(QGraphicsRectItem):
                 (r.bottom() - event.pos().y()) / r.height()
             )
 
-            self.volume = max(
-                0.0,
-                min(2.0, new_volume)
-            )
-
+            self.volume = max(0.0, min(2.0, new_volume))
             self.clip.volume = self.volume
 
             self.update()
-
             event.accept()
             return
 
@@ -251,6 +388,15 @@ class ClipItem(QGraphicsRectItem):
 
     # Mouse release
     def mouseReleaseEvent(self, event):
+
+        if self._trim_mode:
+
+            self._trim_mode = None
+
+            self.timeline_view.refresh()
+
+            event.accept()
+            return
 
         if self._dragging_volume:
 
@@ -281,7 +427,6 @@ class ClipItem(QGraphicsRectItem):
             track = getattr(self.clip, "track", 0)
 
             if self.timeline_view.is_magnetic(track):
-
                 self.timeline_view._magnetize_track(track)
                 self.timeline_view.refresh()
 

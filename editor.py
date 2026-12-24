@@ -168,16 +168,19 @@ class MainWindow(QMainWindow):
 
     def add_clip(self):
         paths, _ = QFileDialog.getOpenFileNames(
-            self, 'Importar medios', '',
-            'Videos (*.mp4 *.mov *.mkv *.avi)'
+            self,
+            'Importar medios',
+            '',
+            'Medios (*.mp4 *.mov *.mkv *.avi *.jpg *.jpeg *.png)'
         )
+
         for path in paths:
             self._add_path(path)
 
     def add_clip_manual(self):
         path, ok = QInputDialog.getText(
             self, 'Ruta manual',
-            'Pega la ruta completa del video:'
+            'Pega la ruta completa del video o imagen:'
         )
         if ok and path.strip():
             self._add_path(path.strip().strip('"'))

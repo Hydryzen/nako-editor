@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtMultimediaWidgets import QVideoWidget
 
-from media.media import get_thumb
+from media.media import get_thumb, PreviewWidget
 from timeline.timecode import fmt_time
 
 
@@ -516,16 +516,37 @@ class EditorUI:
 
         self.preview = QVideoWidget()
 
-        self.preview.setMinimumSize(320, 180)
+        self.preview.setAspectRatioMode(
+            Qt.AspectRatioMode.KeepAspectRatio
+        )
 
-        self.preview.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.image_preview = PreviewWidget()
 
-        self.preview.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatio)
+        self.preview_stack = QStackedWidget()
 
-        self.preview.setStyleSheet('\n        background-color: #000000;\n        border: 1px solid #262140;\n        border-radius: 8px;\n        ')
+        self.preview_stack.setMinimumSize(320, 180)
 
-        preview_row.addWidget(self.preview, 0, Qt.AlignmentFlag.AlignCenter)
+        self.preview_stack.setSizePolicy(
+            QSizePolicy.Policy.Expanding,
+            QSizePolicy.Policy.Expanding
+        )
 
+        self.preview_stack.setStyleSheet("""
+            background-color: #000000;
+            border: 1px solid #262140;
+            border-radius: 8px;
+        """)
+
+        self.preview_stack.addWidget(self.preview)
+        self.preview_stack.addWidget(self.image_preview)
+
+        self.preview_stack.setCurrentWidget(self.preview)
+
+        preview_row.addWidget(
+            self.preview_stack,
+            0,
+            Qt.AlignmentFlag.AlignCenter
+        )
         preview_row.addStretch()
 
         stage_v.addLayout(preview_row, 1)

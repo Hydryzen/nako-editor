@@ -2,7 +2,7 @@
 from PySide6.QtCore import QObject, QUrl, QTimer, QElapsedTimer
 from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
 import os
-
+from media.media import is_image_file
 
 class PlaybackController(QObject):
     def __init__(
@@ -28,6 +28,22 @@ class PlaybackController(QObject):
         self._pending_seek = None
         self._loading_source = False
 
+        # Image playback
+        self._image_playing = False
+        self._image_paused = False
+        self._image_start = 0.0
+        self._image_end = 0.0
+        self._image_elapsed = 0.0
+
+        self._image_clock = QElapsedTimer()
+
+        self._image_timer = QTimer(self)
+        self._image_timer.setInterval(30)
+        self._image_timer.timeout.connect(
+            self._update_image_playback
+        )
+
+
         # Gap playback
         self._gap_playing = False
         self._gap_paused = False
@@ -43,6 +59,7 @@ class PlaybackController(QObject):
         self._master_volume = 0.8
         self.audio_output.setVolume(self._master_volume)
         self.player.setAudioOutput(self.audio_output)
+        self.preview = preview
         self.player.setVideoOutput(preview)
 
         self.player.positionChanged.connect(self._on_position_changed)
@@ -56,6 +73,7 @@ class PlaybackController(QObject):
     def is_playing(self):
         return (
             self._gap_playing
+            or self._image_playing
             or self.player.playbackState()
             == QMediaPlayer.PlaybackState.PlayingState
         )
@@ -80,6 +98,11 @@ class PlaybackController(QObject):
         )
 
     def stop(self):
+        self._image_timer.stop()
+        self._image_playing = False
+        self._image_paused = False
+        self._image_elapsed = 0.0
+
         self._gap_timer.stop()
         self._gap_playing = False
         self._gap_paused = False
@@ -88,6 +111,9 @@ class PlaybackController(QObject):
         self._active_clip = None
         self._pending_seek = None
         self._loading_source = False
+        self._image_timer.stop()
+        self._image_playing = False 
+        self._image_paused = False
 
         self.player.stop()
 
@@ -139,6 +165,73 @@ class PlaybackController(QObject):
             timeline.total_duration()
         )
 
+
+
+
+    def _start_image_playback(self, clip, timeline_time):
+        self.player.stop()
+
+        self._gap_timer.stop()
+        self._gap_playing = False
+        self._gap_paused = False
+
+        self._image_start = clip.timeline_start
+        self._image_end = clip.timeline_start + clip.duration
+
+        self._image_elapsed = max(
+            0.0,
+            timeline_time - self._image_start
+        )
+
+        self._active_clip = clip
+        self._image_paused = False
+        self._image_playing = True
+
+        self._apply_clip_volume(clip)
+
+        self.parent().ui.preview_stack.setCurrentWidget(
+            self.parent().ui.image_preview
+        )
+
+        self.parent().ui.image_preview.show_frame(
+            clip.source,
+            0
+        )
+        self._image_clock.start()
+        self._image_timer.start()
+
+        self.on_playing_changed(True)
+
+
+    def _update_image_playback(self):
+        if not self._image_playing:
+            return
+
+        elapsed = (
+            self._image_elapsed
+            + self._image_clock.elapsed() / 1000.0
+        )
+
+        current_time = self._image_start + elapsed
+
+        if current_time >= self._image_end:
+            self._image_timer.stop()
+            self._image_playing = False
+            self._image_paused = False
+
+            self._advance_to_next_clip()
+            return
+
+        timeline = self.get_timeline()
+
+        timeline.cursor_x = current_time * timeline.pps
+        timeline.refresh_cursor()
+
+        self.on_time_changed(
+            current_time,
+            timeline.total_duration()
+        )
+
     def preview_clip_at(self, timeline_time, autoplay=False):
         project = self.get_project()
 
@@ -151,6 +244,42 @@ class PlaybackController(QObject):
             clip_end = clip.timeline_start + clip.duration
 
             if clip.timeline_start <= timeline_time < clip_end:
+
+                # Image clip
+                if is_image_file(clip.source):
+                    self._pending_seek = None
+                    self._loading_source = False
+
+                    if autoplay:
+                        self._start_image_playback(
+                            clip,
+                            timeline_time
+                        )
+                    else:
+                        self._image_timer.stop()
+                        self._image_playing = False
+                        self._image_paused = False
+
+                        self._active_clip = clip
+                        self.parent().ui.preview_stack.setCurrentWidget(
+                            self.parent().ui.image_preview
+                        )
+
+                        self.parent().ui.image_preview.show_frame(
+                            clip.source,
+                            0
+                        )
+
+                    return
+
+                # Video clip
+                self._image_timer.stop()
+                self._image_playing = False
+                self._image_paused = False
+                self.parent().ui.preview_stack.setCurrentWidget(
+                    self.parent().ui.preview
+                )
+
                 self._gap_timer.stop()
                 self._gap_playing = False
                 self._gap_paused = False
@@ -220,6 +349,30 @@ class PlaybackController(QObject):
         if not project.clips:
             return
 
+        # Pause during an image.
+        if self._image_playing:
+            self._image_elapsed += (
+                self._image_clock.elapsed() / 1000.0
+            )
+
+            self._image_timer.stop()
+            self._image_playing = False
+            self._image_paused = True
+
+            self.on_playing_changed(False)
+            return
+
+        # Resume during an image.
+        if self._image_paused:
+            self._image_clock.start()
+
+            self._image_playing = True
+            self._image_paused = False
+
+            self._image_timer.start()
+            self.on_playing_changed(True)
+            return
+
         # Pause during a gap.
         if self._gap_playing:
             self._gap_elapsed += (
@@ -274,7 +427,12 @@ class PlaybackController(QObject):
         )
 
         # Do not let player.stop() override gap playback state.
-        if not self._gap_playing and not self._gap_paused:
+        if (
+            not self._gap_playing
+            and not self._gap_paused
+            and not self._image_playing
+            and not self._image_paused
+        ):
             self.on_playing_changed(playing)
 
     def _on_media_status(self, status):
@@ -351,6 +509,8 @@ class PlaybackController(QObject):
             )
 
     def _on_position_changed(self, position_ms):
+        if self._image_playing or self._image_paused:
+            return
         if self._loading_source or self._pending_seek is not None:
             return
 
