@@ -14,7 +14,8 @@ from PySide6.QtWidgets import (
 from project.models import Clip, AudioClip
 from timeline.items import (
     ClipItem, AudioBlockItem,
-    TRACK_Y, CLIP_H, AUDIO_Y, AUDIO_H,
+    TRACK_Y, CLIP_H, VIDEO_LANE_HEIGHT, VIDEO_AUDIO_GAP,
+    AUDIO_Y, AUDIO_H,
     AUDIO_LANE_HEIGHT, AUDIO_LANE_GAP,
 )
 from timeline.editing import TimelineEditing
@@ -236,6 +237,28 @@ class TimelineView(QGraphicsView):
     def lane_count(self) -> int:
         return max(1, int(getattr(self.project, "num_audio_tracks", 1)))
 
+    @staticmethod
+    def clip_track(clip) -> int:
+        track = getattr(clip, "track", 0)
+        return 0 if track is None else max(0, int(track))
+
+    def video_lane_count(self) -> int:
+        max_track = max(
+            (self.clip_track(c) for c in self.project.clips),
+            default=0,
+        )
+        return max(1, max_track + 1)
+
+    def track_y(self, track_index: int) -> float:
+        return TRACK_Y + max(0, int(track_index)) * VIDEO_LANE_HEIGHT
+
+    def track_for_y(self, y: float) -> int:
+        return max(0, round((y - TRACK_Y) / VIDEO_LANE_HEIGHT))
+
+    def audio_base_y(self) -> float:
+        last_video_bottom = self.track_y(self.video_lane_count() - 1) + CLIP_H
+        return last_video_bottom + VIDEO_AUDIO_GAP
+
     def add_audio_track(self):
         self.project.num_audio_tracks = self.lane_count() + 1
         self.refresh()
@@ -275,9 +298,9 @@ class TimelineView(QGraphicsView):
         self._ripple_base_x = clip_item.pos().x()
         self._ripple_snapshot = {}
         moved = clip_item.clip
-        track = getattr(moved, "track", 0)
+        track = self.clip_track(moved)
         for other in self.project.clips:
-            if other is moved or getattr(other, "track", 0) != track:
+            if other is moved or self.clip_track(other) != track:
                 continue
             if other.timeline_start > moved.timeline_start:
                 self._ripple_snapshot[other.id] = other.timeline_start
@@ -378,7 +401,7 @@ class TimelineView(QGraphicsView):
     def refresh(self):
         if not self._ripple_active:
             tracks = {
-                getattr(c, "track", 0)
+                self.clip_track(c)
                 for c in self.project.clips
             } | {0}
 
@@ -411,6 +434,7 @@ class TimelineView(QGraphicsView):
 
         # Video clips and their embedded audio
         for clip in self.project.clips:
+            ty = self.track_y(self.clip_track(clip))
             item = self._items_by_clip_id.get(clip.id)
 
             if item is None:
@@ -423,16 +447,17 @@ class TimelineView(QGraphicsView):
                 tx = clip.timeline_start * self.pps
                 tw = max(36.0, clip.duration * self.pps)
 
-                if item.pos().x() != tx or item.pos().y() != TRACK_Y:
-                    item.setPos(tx, TRACK_Y)
+                if item.pos().x() != tx or item.pos().y() != ty:
+                    item.setPos(tx, ty)
 
                 if abs(item.rect().width() - tw) > 0.5:
                     item.setRect(0, 0, tw, CLIP_H)
             item.audio_item = None
         # Independent audio clips
+        audio_base_y = self.audio_base_y()
         for ac in self.project.audio_clips:
             lane = ac.track if ac.track is not None else 0
-            y = AUDIO_Y + lane * AUDIO_LANE_HEIGHT
+            y = audio_base_y + lane * AUDIO_LANE_HEIGHT
 
             item = self._items_by_audio_id.get(ac.id)
             label = ac.source.split("/")[-1].split("\\")[-1][:8]
@@ -494,7 +519,7 @@ class TimelineView(QGraphicsView):
 
         scene_h = max(
             400.0,
-            AUDIO_Y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0
+            audio_base_y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0
         )
 
         self.scene.setSceneRect(
@@ -527,7 +552,11 @@ class TimelineView(QGraphicsView):
 
     def _snap_threshold_scene(self) -> float:
         return 8.0
-    def _snap_candidates_x(self, exclude_items=()) -> list[float]:
+    def _snap_candidates_x(
+        self,
+        exclude_items=(),
+        track_index: Optional[int] = None,
+    ) -> list[float]:
         excluded = set(exclude_items)
         xs: list[float] = [0.0]
         if self.cursor_x > 0:
@@ -535,6 +564,11 @@ class TimelineView(QGraphicsView):
         for item in self.scene.items():
             if item in excluded or not isinstance(item, (ClipItem, AudioBlockItem)):
                 continue
+            if track_index is not None:
+                if not isinstance(item, ClipItem):
+                    continue
+                if self.clip_track(item.clip) != track_index:
+                    continue
             x = item.pos().x()
             w = item.rect().width()
             xs.append(x)
@@ -543,15 +577,28 @@ class TimelineView(QGraphicsView):
                 xs.append(x + w / 2.0)
         return xs
 
-    def snap_clip(self, clip_item: ClipItem, threshold_px: Optional[float] = None):
+    def snap_clip(
+        self,
+        clip_item: ClipItem,
+        threshold_px: Optional[float] = None,
+        track_index: Optional[int] = None,
+    ):
         self._dragged_clip_id = clip_item.clip.id
+        target_track = (
+            self.clip_track(clip_item.clip)
+            if track_index is None
+            else max(0, int(track_index))
+        )
         threshold = (self._snap_threshold_scene()
                      if threshold_px is None else threshold_px)
 
         exclude = [clip_item]
         if getattr(clip_item, "audio_item", None) is not None:
             exclude.append(clip_item.audio_item)
-        candidates = self._snap_candidates_x(exclude)
+        candidates = self._snap_candidates_x(
+            exclude,
+            track_index=target_track,
+        )
 
         best_delta = threshold
         snap_x: Optional[float] = None
@@ -656,7 +703,7 @@ class TimelineView(QGraphicsView):
 
 
         video_lane_top = TRACK_Y - 12
-        video_lane_bottom = TRACK_Y + CLIP_H + 12
+        video_lane_bottom = self.audio_base_y()
 
         if not (video_lane_top <= pos.y() <= video_lane_bottom):
             event.ignore()
@@ -674,13 +721,18 @@ class TimelineView(QGraphicsView):
             return
 
         start = max(0.0, pos.x() / self.pps)
+        track = min(
+            self.video_lane_count() - 1,
+            max(0, int((pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
+        )
 
         clip = Clip(
             id=str(uuid.uuid4()),
             source=os.path.abspath(path),
             timeline_start=start,
             source_in=0.0,
-            source_out=duration
+            source_out=duration,
+            track=track,
         )
 
         self.project.clips.append(clip)
@@ -748,12 +800,20 @@ class TimelineView(QGraphicsView):
         self.snap_line.setVisible(False)
         self.snap_hline.setVisible(False)
         self._ruler.update()
+        was_ripple = self._ripple_active
         self.end_ripple()
 
         if self._dragged_clip_id is not None:
             item = self._items_by_clip_id.get(self._dragged_clip_id)
             if item is not None:
                 item.clip.timeline_start = max(0.0, item.pos().x() / self.pps)
+                if not was_ripple:
+                    item.clip.track = (
+                        item._drag_target_track
+                        if item._drag_target_track is not None
+                        else self.track_for_y(item.pos().y())
+                    )
+                    item._drag_target_track = None
             self.refresh()
 
     def keyPressEvent(self, event):
@@ -780,7 +840,15 @@ class TimelineView(QGraphicsView):
             return
 
         if event.key() == Qt.Key.Key_M and not event.modifiers():
-            self.toggle_magnetic(0)
+            selected_clips = [
+                it for it in self.scene.selectedItems()
+                if isinstance(it, ClipItem)
+            ]
+            target_track = (
+                self.clip_track(selected_clips[0].clip)
+                if selected_clips else 0
+            )
+            self.toggle_magnetic(target_track)
             event.accept()
             return
 
@@ -814,10 +882,24 @@ class TimelineView(QGraphicsView):
                 item.setSelected(True)
             menu.addAction("Delete (Del)").triggered.connect(self.delete_selected)
 
+        if isinstance(item, ClipItem):
+            target_track = self.clip_track(item.clip)
+        elif self.track_y(0) <= pos.y() < self.audio_base_y():
+            target_track = min(
+                self.video_lane_count() - 1,
+                max(0, int((pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
+            )
+        else:
+            target_track = 0
+
         menu.addSeparator()
-        mag_on = self.is_magnetic(0)
-        act_mag = menu.addAction(f"Magnetic Track ({'ON' if mag_on else 'OFF'})")
-        act_mag.triggered.connect(lambda: self.toggle_magnetic(0))
+        mag_on = self.is_magnetic(target_track)
+        act_mag = menu.addAction(
+            f"Magnetic Track {target_track + 1} ({'ON' if mag_on else 'OFF'})"
+        )
+        act_mag.triggered.connect(
+            lambda _checked=False, t=target_track: self.toggle_magnetic(t)
+        )
 
         menu.exec(event.globalPos())
         event.accept()

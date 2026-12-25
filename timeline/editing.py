@@ -1,6 +1,13 @@
 ﻿import copy
 import uuid
 from project.models import Clip, AudioClip
+
+
+def _clip_track(clip) -> int:
+    track = getattr(clip, "track", 0)
+    return 0 if track is None else max(0, int(track))
+
+
 class TimelineEditing:
 
     def __init__(self, project):
@@ -133,7 +140,7 @@ class TimelineEditing:
     def magnetize_track(self, track_index: int = 0, dragged_clip_id=None):
         clips = [
             clip for clip in self.project.clips
-            if getattr(clip, "track", 0) == track_index
+            if _clip_track(clip) == track_index
         ]
 
         if not clips:

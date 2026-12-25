@@ -15,8 +15,11 @@ from media.waveform import request_extract, is_ready, get_peaks
 
 TRACK_Y = 54
 CLIP_H = 62
+VIDEO_LANE_GAP = 8
+VIDEO_LANE_HEIGHT = CLIP_H + VIDEO_LANE_GAP
 AUDIO_Y = 128
 AUDIO_H = 24
+VIDEO_AUDIO_GAP = AUDIO_Y - (TRACK_Y + CLIP_H)
 
 AUDIO_LANE_GAP = 8
 AUDIO_LANE_HEIGHT = AUDIO_H + AUDIO_LANE_GAP
@@ -47,14 +50,15 @@ class ClipItem(QGraphicsRectItem):
         self._trim_original_width = 0.0
         self._thumb_anchor_in = clip.source_in
         self._thumb_anchor_out = clip.source_out
-
-
+        self._drag_target_track: Optional[int] = None
         self.setAcceptHoverEvents(True)
 
         w = max(36.0, clip.duration * pps)
+        track = self.timeline_view.clip_track(clip)
+        y = self.timeline_view.track_y(track)
 
         self.setRect(0, 0, w, CLIP_H)
-        self.setPos(clip.timeline_start * pps, TRACK_Y)
+        self.setPos(clip.timeline_start * pps, y)
 
         self.setBrush(QBrush(QColor("#1c1830")))
         self.setPen(QPen(QColor("#322b52"), 1.5))
@@ -379,7 +383,23 @@ class ClipItem(QGraphicsRectItem):
 
         super().mouseMoveEvent(event)
 
-        self.timeline_view.snap_clip(self)
+        if getattr(self.timeline_view, "_ripple_active", False):
+            locked_y = self.timeline_view.track_y(
+                self.timeline_view.clip_track(self.clip)
+            )
+            if abs(self.pos().y() - locked_y) > 0.5:
+                self.setPos(self.pos().x(), locked_y)
+            self._drag_target_track = None
+            target_track = self.timeline_view.clip_track(self.clip)
+        else:
+            snapped_track = self.timeline_view.track_for_y(self.pos().y())
+            snapped_y = self.timeline_view.track_y(snapped_track)
+            if abs(self.pos().y() - snapped_y) > 0.5:
+                self.setPos(self.pos().x(), snapped_y)
+            self._drag_target_track = snapped_track
+            target_track = snapped_track
+
+        self.timeline_view.snap_clip(self, track_index=target_track)
 
         if getattr(self.timeline_view, "_ripple_active", False):
             self.timeline_view.update_ripple(self)
@@ -420,15 +440,22 @@ class ClipItem(QGraphicsRectItem):
             False
         )
 
+        if not was_ripple:
+            new_track = (
+                self._drag_target_track
+                if self._drag_target_track is not None
+                else self.timeline_view.track_for_y(self.pos().y())
+            )
+            self.clip.track = new_track
+
+        self._drag_target_track = None
         self.timeline_view.end_ripple()
 
         if not was_ripple:
-
-            track = getattr(self.clip, "track", 0)
-
+            track = self.timeline_view.clip_track(self.clip)
             if self.timeline_view.is_magnetic(track):
                 self.timeline_view._magnetize_track(track)
-                self.timeline_view.refresh()
+            self.timeline_view.refresh()
 
     def contextMenuEvent(self, event):
 
@@ -618,14 +645,15 @@ class AudioBlockItem(QGraphicsRectItem):
         timeline.snap_audio(self, event)
 
         y = self.pos().y()
+        base_audio_y = timeline.audio_base_y()
 
         snapped_lane = max(
             0,
-            round((y - AUDIO_Y) / AUDIO_LANE_HEIGHT)
+            round((y - base_audio_y) / AUDIO_LANE_HEIGHT)
         )
 
         snapped_y = (
-            AUDIO_Y + snapped_lane * AUDIO_LANE_HEIGHT
+            base_audio_y + snapped_lane * AUDIO_LANE_HEIGHT
         )
 
         if abs(self.pos().y() - snapped_y) > 0.5:

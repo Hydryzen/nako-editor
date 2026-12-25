@@ -8,6 +8,7 @@ from numpy import clip
 from wcwidth import clip
 from media.media import is_image_file
 
+
 class PlaybackController(QObject):
     def __init__(
         self,
@@ -29,6 +30,7 @@ class PlaybackController(QObject):
         self.audio_output = QAudioOutput(self)
 
         self._active_clip = None
+        self._active_clips = []
         self._pending_seek = None
         self._loading_source = False
 
@@ -46,7 +48,6 @@ class PlaybackController(QObject):
         self._image_timer.timeout.connect(
             self._update_image_playback
         )
-
 
         # Gap playback
         self._gap_playing = False
@@ -68,7 +69,7 @@ class PlaybackController(QObject):
         self.video_sink = QVideoSink(self)
         self.player.setVideoSink(self.video_sink)
         self.video_sink.videoFrameChanged.connect(
-        self._on_video_frame_changed
+            self._on_video_frame_changed
         )
 
         self.player.positionChanged.connect(self._on_position_changed)
@@ -130,7 +131,8 @@ class PlaybackController(QObject):
         if qimg.format() != QImage.Format.Format_RGBA8888:
             qimg = qimg.convertToFormat(QImage.Format.Format_RGBA8888)
 
-        self.preview.show_video_frame(qimg, clip)
+        active = self._active_clips if self._active_clips else [clip]
+        self.preview.show_video_frame(qimg, clip, active_clips=active)
 
     def stop(self):
         self._image_timer.stop()
@@ -144,17 +146,21 @@ class PlaybackController(QObject):
         self._gap_elapsed = 0.0
 
         self._active_clip = None
+        self._active_clips = []
         self._pending_seek = None
         self._loading_source = False
 
         self.player.stop()
         self.preview.clear_frame()
+        self.on_playing_changed(False)
 
     def _start_gap_playback(self, start, end):
         self.player.stop()
         self.preview.clear_frame()
 
         self._active_clip = None
+        self._active_clips = []
+
     def _update_gap_playback(self):
         if not self._gap_playing:
             return
@@ -184,40 +190,65 @@ class PlaybackController(QObject):
             timeline.total_duration()
         )
 
+    def _get_active_clips(self, project, timeline_time):
+        active = [
+            c for c in project.clips
+            if c.timeline_start <= timeline_time < c.timeline_start + c.duration
+        ]
+        return sorted(
+            active,
+            key=lambda c: (
+                0 if getattr(c, "track", None) is None else getattr(c, "track", 0),
+                c.timeline_start,
+            ),
+        )
 
+    def _get_next_image_boundary(self, project, active_clips, timeline_time):
+        candidates = [
+            c.timeline_start + c.duration
+            for c in active_clips
+            if c.timeline_start + c.duration > timeline_time
+        ]
+        for c in project.clips:
+            if c.timeline_start > timeline_time:
+                candidates.append(c.timeline_start)
 
+        if not candidates:
+            return timeline_time
+        return min(candidates)
 
-    def _start_image_playback(self, clip, timeline_time):
+    def _start_image_playback(self, clips, timeline_time, end_time=None):
+        if not isinstance(clips, list):
+            clips = [clips] if clips is not None else []
+        if not clips:
+            return
+
         self.player.stop()
 
         self._gap_timer.stop()
         self._gap_playing = False
         self._gap_paused = False
+        self._gap_elapsed = 0.0
 
-        self._image_start = clip.timeline_start
-        self._image_end = clip.timeline_start + clip.duration
+        if end_time is None:
+            end_time = min(c.timeline_start + c.duration for c in clips)
 
-        self._image_elapsed = max(
-            0.0,
-            timeline_time - self._image_start
-        )
+        self._image_start = timeline_time
+        self._image_end = max(timeline_time, end_time)
+        self._image_elapsed = 0.0
 
-        self._active_clip = clip
+        self._active_clips = list(clips)
+        self._active_clip = clips[-1]
         self._image_paused = False
         self._image_playing = True
 
-        self._apply_clip_volume(clip)
+        self._apply_clip_volume(self._active_clip)
+        self.preview.show_image_layers(self._active_clips)
 
-        self.preview.show_frame(
-            clip.source,
-                0,
-                clip
-        )
         self._image_clock.start()
         self._image_timer.start()
 
         self.on_playing_changed(True)
-
 
     def _update_image_playback(self):
         if not self._image_playing:
@@ -235,7 +266,16 @@ class PlaybackController(QObject):
             self._image_playing = False
             self._image_paused = False
 
-            self._advance_to_next_clip()
+            timeline = self.get_timeline()
+            end_time = self._image_end
+            timeline.cursor_x = end_time * timeline.pps
+            timeline.refresh_cursor()
+            self.on_time_changed(
+                end_time,
+                timeline.total_duration()
+            )
+
+            self.preview_clip_at(end_time, autoplay=True)
             return
 
         timeline = self.get_timeline()
@@ -250,117 +290,136 @@ class PlaybackController(QObject):
 
     def preview_clip_at(self, timeline_time, autoplay=False):
         project = self.get_project()
+        active_clips = self._get_active_clips(project, timeline_time)
 
-        ordered = sorted(
-            project.clips,
-            key=lambda c: c.timeline_start
-        )
+        if active_clips and all(is_image_file(c.source) for c in active_clips):
+            self._pending_seek = None
+            self._loading_source = False
 
-        for clip in ordered:
-            clip_end = clip.timeline_start + clip.duration
+            if autoplay:
+                next_boundary = self._get_next_image_boundary(
+                    project,
+                    active_clips,
+                    timeline_time,
+                )
+                self._start_image_playback(
+                    active_clips,
+                    timeline_time,
+                    end_time=next_boundary,
+                )
+            else:
+                if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+                    self.player.pause()
 
-            if clip.timeline_start <= timeline_time < clip_end:
-
-                # Image clip
-                if is_image_file(clip.source):
-                    self._pending_seek = None
-                    self._loading_source = False
-
-                    if autoplay:
-                        self._start_image_playback(
-                            clip,
-                            timeline_time
-                        )
-                    else:
-                        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
-                            self.player.pause()
-
-                        self._image_timer.stop()
-                        self._image_playing = False
-                        self._image_paused = False
-
-                        self._active_clip = clip
-                        self.preview.show_frame(
-                            clip.source,
-                            0,
-                            clip
-                        )
-
-                    return
-
-                # Video clip
                 self._image_timer.stop()
                 self._image_playing = False
                 self._image_paused = False
+                self._image_elapsed = 0.0
 
                 self._gap_timer.stop()
                 self._gap_playing = False
                 self._gap_paused = False
                 self._gap_elapsed = 0.0
 
-                prev_clip = self._active_clip
-                self._active_clip = clip
-                self._apply_clip_volume(clip)
+                self._active_clips = list(active_clips)
+                self._active_clip = active_clips[-1]
+                self.preview.show_image_layers(self._active_clips)
+            return
 
-                local_time = (
-                    clip.source_in
-                    + timeline_time
-                    - clip.timeline_start
-                )
+        if active_clips:
+            clip = next(
+                (c for c in active_clips if not is_image_file(c.source)),
+                active_clips[0],
+            )
 
-                if not autoplay and (
+            # Video clip (composed with all active image layers)
+            self._image_timer.stop()
+            self._image_playing = False
+            self._image_paused = False
+
+            self._gap_timer.stop()
+            self._gap_playing = False
+            self._gap_paused = False
+            self._gap_elapsed = 0.0
+
+            prev_active_ids = [getattr(c, "id", id(c)) for c in self._active_clips]
+            new_active_ids = [getattr(c, "id", id(c)) for c in active_clips]
+            layers_changed = prev_active_ids != new_active_ids
+
+            prev_clip = self._active_clip
+            self._active_clip = clip
+            self._active_clips = list(active_clips)
+            self._apply_clip_volume(clip)
+
+            local_time = (
+                clip.source_in
+                + timeline_time
+                - clip.timeline_start
+            )
+
+            video_key = self.preview._clip_key(clip)
+
+            if not autoplay:
+                need_decode = (
                     prev_clip is not clip
                     or self.player.playbackState() == QMediaPlayer.PlaybackState.StoppedState
-                ):
-                    self.preview._video_frame = None
-                    self.preview.show_frame(
-                        clip.source,
-                        local_time,
-                        clip
+                    or video_key not in self.preview._video_frames
+                )
+                if need_decode:
+                    self.preview.show_layers(
+                        self._active_clips,
+                        decode_times={video_key: local_time},
                     )
-                elif (
-                    autoplay
-                    and prev_clip is not None
-                    and prev_clip is not clip
-                    and is_image_file(prev_clip.source)
-                ):
-                    self.preview.clear_frame()
-                current_src = os.path.normcase(
-                    os.path.normpath(
-                        self.player.source().toLocalFile()
-                    )
+                elif layers_changed:
+                    self.preview.show_layers(self._active_clips)
+            elif (
+                autoplay
+                and prev_clip is not None
+                and prev_clip is not clip
+                and is_image_file(prev_clip.source)
+            ):
+                self.preview.show_layers(self._active_clips)
+
+            current_src = os.path.normcase(
+                os.path.normpath(
+                    self.player.source().toLocalFile()
+                )
+            )
+
+            target_src = os.path.normcase(
+                os.path.normpath(clip.source)
+            )
+
+            if current_src != target_src:
+                self._loading_source = True
+                self._pending_seek = (
+                    int(local_time * 1000),
+                    autoplay,
                 )
 
-                target_src = os.path.normcase(
-                    os.path.normpath(clip.source)
+                self.player.setSource(
+                    QUrl.fromLocalFile(clip.source)
                 )
 
-                if current_src != target_src:
-                    self._loading_source = True
-                    self._pending_seek = (
-                        int(local_time * 1000),
-                        autoplay,
-                    )
+            elif self._loading_source:
+                self._pending_seek = (
+                    int(local_time * 1000),
+                    autoplay,
+                )
 
-                    self.player.setSource(
-                        QUrl.fromLocalFile(clip.source)
-                    )
+            else:
+                self.player.setPosition(int(local_time * 1000))
 
-                elif self._loading_source:
-                    self._pending_seek = (
-                        int(local_time * 1000),
-                        autoplay,
-                    )
+                if autoplay:
+                    self.player.play()
 
-                else:
-                    self.player.setPosition(int(local_time * 1000))
-
-                    if autoplay:
-                        self.player.play()
-
-                return
+            return
 
         # No clip at the current timeline position.
+        ordered = sorted(
+            project.clips,
+            key=lambda c: c.timeline_start
+        )
         next_clip = next(
             (c for c in ordered if c.timeline_start > timeline_time),
             None
@@ -567,6 +626,15 @@ class PlaybackController(QObject):
 
         timeline.cursor_x = timeline_sec * timeline.pps
         timeline.refresh_cursor()
+
+        project = self.get_project()
+        active_clips = self._get_active_clips(project, timeline_sec)
+        if active_clips:
+            prev_ids = [getattr(c, "id", id(c)) for c in self._active_clips]
+            new_ids = [getattr(c, "id", id(c)) for c in active_clips]
+            if new_ids != prev_ids:
+                self._active_clips = list(active_clips)
+                self.preview.show_layers(self._active_clips)
 
         self.on_time_changed(
             timeline_sec,
