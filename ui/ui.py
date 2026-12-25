@@ -10,10 +10,8 @@ from PySide6.QtWidgets import (
     QScrollArea, QGridLayout, QComboBox, QDoubleSpinBox,
     QSlider, QSizePolicy
 )
-from PySide6.QtMultimediaWidgets import QVideoWidget
 from media.media import get_thumb, PreviewWidget
 from timeline.timecode import fmt_time
-
 
 # --- Helpers de Dibujo ---
 
@@ -411,24 +409,13 @@ class EditorUI:
         top.addWidget(self._btn('Compartir  ▾'))
         top.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))
         layout.addLayout(top)
-
         # Preview
         preview_row = QHBoxLayout()
-        preview_row.addStretch()
-        self.preview = QVideoWidget()
-        self.preview.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatio)
-        self.image_preview = PreviewWidget(self.window.engine)
-        
-        self.preview_stack = QStackedWidget()
-        self.preview_stack.setMinimumSize(320, 180)
-        self.preview_stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        self.preview_stack.setStyleSheet("background-color: #000000; border: 1px solid #262140; border-radius: 8px;")
-        self.preview_stack.addWidget(self.preview)
-        self.preview_stack.addWidget(self.image_preview)
-        self.preview_stack.setCurrentWidget(self.preview)
-        
-        preview_row.addWidget(self.preview_stack, 0, Qt.AlignmentFlag.AlignCenter)
-        preview_row.addStretch()
+        self.preview = PreviewWidget(
+            self.window.engine,
+            get_resolution=lambda: self.window.project.resolution,
+        )
+        preview_row.addWidget(self.preview, 1)
         layout.addLayout(preview_row, 1)
 
         # Slider Progreso

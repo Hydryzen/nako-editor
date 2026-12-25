@@ -11,6 +11,9 @@ from timeline.timeline import TimelineView
 from ui.ui import MediaCard
 from ui.ui import MediaCard # O desde donde la estés importando
 from debugger import info
+
+#info("DRAG", f"CLICK | current_clip={self.current_clip}")
+
 # ============================================================
 # 1. HERRAMIENTAS DE INSTRUMENTACIÓN
 # ============================================================

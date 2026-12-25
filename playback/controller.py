@@ -1,7 +1,11 @@
-
 from PySide6.QtCore import QObject, QUrl, QTimer, QElapsedTimer
-from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput
+from PySide6.QtGui import QImage
+from PySide6.QtMultimedia import QMediaPlayer, QAudioOutput, QVideoSink
 import os
+
+from numpy import clip
+
+from wcwidth import clip
 from media.media import is_image_file
 
 class PlaybackController(QObject):
@@ -58,11 +62,17 @@ class PlaybackController(QObject):
 
         self._master_volume = 0.8
         self.audio_output.setVolume(self._master_volume)
+
         self.player.setAudioOutput(self.audio_output)
         self.preview = preview
-        self.player.setVideoOutput(preview)
+        self.video_sink = QVideoSink(self)
+        self.player.setVideoSink(self.video_sink)
+        self.video_sink.videoFrameChanged.connect(
+        self._on_video_frame_changed
+        )
 
         self.player.positionChanged.connect(self._on_position_changed)
+
         self.player.playbackStateChanged.connect(self._on_playback_state)
         self.player.mediaStatusChanged.connect(self._on_media_status)
         self.player.errorOccurred.connect(
@@ -97,6 +107,31 @@ class PlaybackController(QObject):
             max(0.0, min(1.0, volume))
         )
 
+    def _on_video_frame_changed(self, frame):
+        if not frame.isValid():
+            return
+
+        if (
+            self._image_playing
+            or self._image_paused
+            or self._gap_playing
+            or self._gap_paused
+        ):
+            return
+
+        clip = self._active_clip
+        if clip is None or is_image_file(clip.source):
+            return
+
+        qimg = frame.toImage()
+        if qimg.isNull():
+            return
+
+        if qimg.format() != QImage.Format.Format_RGBA8888:
+            qimg = qimg.convertToFormat(QImage.Format.Format_RGBA8888)
+
+        self.preview.show_video_frame(qimg, clip)
+
     def stop(self):
         self._image_timer.stop()
         self._image_playing = False
@@ -111,31 +146,15 @@ class PlaybackController(QObject):
         self._active_clip = None
         self._pending_seek = None
         self._loading_source = False
-        self._image_timer.stop()
-        self._image_playing = False 
-        self._image_paused = False
 
         self.player.stop()
+        self.preview.clear_frame()
 
     def _start_gap_playback(self, start, end):
         self.player.stop()
+        self.preview.clear_frame()
 
         self._active_clip = None
-        self._pending_seek = None
-        self._loading_source = False
-
-        self._gap_start = start
-        self._gap_end = end
-        self._gap_elapsed = 0.0
-
-        self._gap_paused = False
-        self._gap_playing = True
-
-        self._gap_clock.start()
-        self._gap_timer.start()
-
-        self.on_playing_changed(True)
-
     def _update_gap_playback(self):
         if not self._gap_playing:
             return
@@ -189,14 +208,10 @@ class PlaybackController(QObject):
 
         self._apply_clip_volume(clip)
 
-        self.parent().ui.preview_stack.setCurrentWidget(
-            self.parent().ui.image_preview
-        )
-
-        self.parent().ui.image_preview.show_frame(
+        self.preview.show_frame(
             clip.source,
-            0,
-            clip
+                0,
+                clip
         )
         self._image_clock.start()
         self._image_timer.start()
@@ -257,18 +272,18 @@ class PlaybackController(QObject):
                             timeline_time
                         )
                     else:
+                        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+                            self.player.pause()
+
                         self._image_timer.stop()
                         self._image_playing = False
                         self._image_paused = False
 
                         self._active_clip = clip
-                        self.parent().ui.preview_stack.setCurrentWidget(
-                            self.parent().ui.image_preview
-                        )
-
-                        self.parent().ui.image_preview.show_frame(
+                        self.preview.show_frame(
                             clip.source,
-                            0
+                            0,
+                            clip
                         )
 
                     return
@@ -277,15 +292,13 @@ class PlaybackController(QObject):
                 self._image_timer.stop()
                 self._image_playing = False
                 self._image_paused = False
-                self.parent().ui.preview_stack.setCurrentWidget(
-                    self.parent().ui.preview
-                )
 
                 self._gap_timer.stop()
                 self._gap_playing = False
                 self._gap_paused = False
                 self._gap_elapsed = 0.0
 
+                prev_clip = self._active_clip
                 self._active_clip = clip
                 self._apply_clip_volume(clip)
 
@@ -295,6 +308,23 @@ class PlaybackController(QObject):
                     - clip.timeline_start
                 )
 
+                if not autoplay and (
+                    prev_clip is not clip
+                    or self.player.playbackState() == QMediaPlayer.PlaybackState.StoppedState
+                ):
+                    self.preview._video_frame = None
+                    self.preview.show_frame(
+                        clip.source,
+                        local_time,
+                        clip
+                    )
+                elif (
+                    autoplay
+                    and prev_clip is not None
+                    and prev_clip is not clip
+                    and is_image_file(prev_clip.source)
+                ):
+                    self.preview.clear_frame()
                 current_src = os.path.normcase(
                     os.path.normpath(
                         self.player.source().toLocalFile()
@@ -503,6 +533,7 @@ class PlaybackController(QObject):
 
             self._active_clip = None
             self.player.stop()
+            self.preview.clear_frame()
 
             self.on_time_changed(
                 clip_end,
