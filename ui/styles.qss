@@ -1,0 +1,129 @@
+/* =========================================
+   Nako Editor - Global Stylesheet
+   ========================================= */
+
+/* --- Base & Tipografía --- */
+QMainWindow {
+    background: #0f0d1a;
+}
+
+QWidget {
+    color: #e6e2f5;
+    font-family: 'Segoe UI';
+    font-size: 12px;
+}
+
+/* --- Botones Generales --- */
+QPushButton {
+    background: #221e38;
+    border: 1px solid #343052;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #e6e2f5;
+}
+
+QPushButton:hover {
+    background: #2d2850;
+}
+
+/* --- Botones Destacados (Morado) --- */
+QPushButton#purple {
+    background: #7c3aed;
+    border: 1px solid #8b5cf6;
+    font-weight: 600;
+}
+
+QPushButton#purple:hover {
+    background: #8b5cf6;
+}
+
+/* --- Botón de Exportar --- */
+QPushButton#exportBtn {
+    background: #7c3aed;
+    border: 1px solid #9b6bff;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: 600;
+}
+
+/* --- Estructura Principal (Frames) --- */
+QFrame#topBar {
+    background: #141224;
+    border-bottom: 1px solid #23203a;
+}
+
+QFrame#rail {
+    background: #121020;
+    border-right: 1px solid #221e38;
+}
+
+QFrame#drawer {
+    background: #19162b;
+    border-right: 1px solid #262140;
+}
+
+QFrame#stage {
+    background: #121020;
+    border: 1px solid #221e38;
+}
+
+QFrame#timelineContainer {
+    background: #171526;
+    border-top: 1px solid #262140;
+}
+
+QFrame#rightRail {
+    background: #121020;
+    border-left: 1px solid #221e38;
+}
+
+/* Toolbar interna del timeline */
+QFrame#timelineToolbar {
+    background: #171426;
+    border-bottom: 1px solid #343052;
+}
+
+/* --- Inputs & Controles --- */
+QComboBox, QDoubleSpinBox {
+    background: #201c36;
+    border: 1px solid #322d52;
+    border-radius: 5px;
+    padding: 3px;
+}
+
+/* Checkbox personalizado */
+QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #4b4570;
+    border-radius: 3px;
+    background: #1a1730;
+}
+
+/* --- Sliders (Volumen y Progreso) --- */
+QSlider::groove:horizontal {
+    background: #302b45;
+    height: 5px;
+    border-radius: 2px;
+}
+
+QSlider::sub-page:horizontal {
+    background: #9b6bff;
+    height: 5px;
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background: #ffffff;
+    border: 2px solid #9b6bff;
+    width: 12px;
+    height: 12px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+
+/* --- Scroll Areas --- */
+QScrollArea {
+    border: none;
+    background: transparent;
+}
