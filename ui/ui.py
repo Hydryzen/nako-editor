@@ -15,63 +15,43 @@ from media.media import get_thumb, PreviewWidget
 from timeline.timecode import fmt_time
 
 
+# --- Helpers de Dibujo ---
+
 def draw_icon(painter: QPainter, kind: str, cx: float, cy: float, col: QColor):
     painter.save()
-    
     pen = QPen(col, 1.8)
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     painter.setPen(pen)
     painter.setBrush(Qt.BrushStyle.NoBrush)
-
     painter.translate(cx, cy)
     
     path = QPainterPath()
-
     if kind == "media":
-        path.moveTo(-11, -6)
-        path.lineTo(-4, -6)
-        path.lineTo(-1, -3)
-        path.lineTo(11, -3)
-        path.lineTo(11, 8)
-        path.lineTo(-11, 8)
+        path.moveTo(-11, -6); path.lineTo(-4, -6); path.lineTo(-1, -3)
+        path.lineTo(11, -3); path.lineTo(11, 8); path.lineTo(-11, 8)
         path.closeSubpath()
-
     elif kind == "library":
         path.addRoundedRect(QRectF(-11, -7, 9, 14), 1.5, 1.5)
         path.addRoundedRect(QRectF(2, -7, 9, 14), 1.5, 1.5)
-        path.moveTo(-9, 3)
-        path.lineTo(-4, 3)
-        path.moveTo(4, 3)
-        path.lineTo(9, 3)
-
+        path.moveTo(-9, 3); path.lineTo(-4, 3)
+        path.moveTo(4, 3); path.lineTo(9, 3)
     elif kind == "templates":
-        path.addRoundedRect(QRectF(-11, -7, 10, 7), 1.5, 1.5)
-        path.addRoundedRect(QRectF(1, -7, 10, 7), 1.5, 1.5)
-        path.addRoundedRect(QRectF(-11, 1, 10, 7), 1.5, 1.5)
-        path.addRoundedRect(QRectF(1, 1, 10, 7), 1.5, 1.5)
-
+        for x, y in [(-11, -7), (1, -7), (-11, 1), (1, 1)]:
+            path.addRoundedRect(QRectF(x, y, 10, 7), 1.5, 1.5)
     elif kind == "text":
-        path.moveTo(-10, -5)
-        path.lineTo(10, -5)
-        path.moveTo(0, -5)
-        path.lineTo(0, 8)
-
+        path.moveTo(-10, -5); path.lineTo(10, -5)
+        path.moveTo(0, -5); path.lineTo(0, 8)
     elif kind == "transitions":
-        path.moveTo(-11, -6)
-        path.lineTo(-11, 7)
-        path.lineTo(-1, 0.5)
-        path.closeSubpath()
-        
-        path.moveTo(11, -6)
-        path.lineTo(11, 7)
-        path.lineTo(1, 0.5)
-        path.closeSubpath()
+        path.moveTo(-11, -6); path.lineTo(-11, 7); path.lineTo(-1, 0.5); path.closeSubpath()
+        path.moveTo(11, -6); path.lineTo(11, 7); path.lineTo(1, 0.5); path.closeSubpath()
 
     painter.drawPath(path)
     painter.restore()
 
-    
+
+# --- Componentes Personalizados ---
+
 class RailButton(QToolButton):
     def __init__(self, icon_kind: str, label: str):
         super().__init__()
@@ -80,39 +60,23 @@ class RailButton(QToolButton):
         self.setCheckable(True)
         self.setFixedSize(76, 74)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        # Mantenemos estos estilos específicos porque son únicos para este botón
         self.setStyleSheet("""
-            QToolButton {
-                background: transparent;
-                border: 1px solid transparent;
-                color: #b9b4d0;
-                font-size: 11px;
-            }
-            QToolButton:hover {
-                background: #1d1935;
-                border: 1px solid #2c264a;
-                border-radius: 8px;
-            }
-            QToolButton:checked {
-                background: #221d3e;
-                border: 1px solid #4c3b8f;
-                border-radius: 8px;
-                color: #ffffff;
-            }
+            QToolButton { background: transparent; border: 1px solid transparent; color: #b9b4d0; font-size: 11px; }
+            QToolButton:hover { background: #1d1935; border: 1px solid #2c264a; border-radius: 8px; }
+            QToolButton:checked { background: #221d3e; border: 1px solid #4c3b8f; border-radius: 8px; color: #ffffff; }
         """)
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        w, h = self.width(), self.height()
-        cx = w / 2
+        cx = self.width() / 2
         col = QColor("#ffffff") if self.isChecked() else QColor("#b9b4d0")
         draw_icon(painter, self.icon_kind, cx, 24, col)
-
         painter.setPen(QPen(col))
         painter.setFont(QFont("Segoe UI", 8))
-        rect = QRectF(2, 40, w - 4, 32)
-        painter.drawText(rect, Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, self.text())
+        painter.drawText(QRectF(2, 40, self.width() - 4, 32), 
+                         Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, 
+                         self.text())
 
 class PlayButton(QPushButton):
     def __init__(self):
@@ -123,10 +87,9 @@ class PlayButton(QPushButton):
         self.setStyleSheet("background: transparent; border: none;")
 
     def set_playing(self, playing: bool):
-        if self._playing == playing:
-            return
-        self._playing = playing
-        self.update()
+        if self._playing != playing:
+            self._playing = playing
+            self.update()
 
     def paintEvent(self, event):
         p = QPainter(self)
@@ -138,34 +101,19 @@ class PlayButton(QPushButton):
         if self._playing:
             p.drawRoundedRect(QRectF(11, 11, 12, 12), 2, 2)
         else:
-            poly = QPolygonF([
-                QPointF(13, 10), QPointF(13, 24), QPointF(24, 17)
-            ])
-            p.drawPolygon(poly)
-
+            p.drawPolygon(QPolygonF([QPointF(13, 10), QPointF(13, 24), QPointF(24, 17)]))
 
 class MediaCard(QFrame):
     def __init__(self, path: str, duration: float, on_add, on_select):
         super().__init__()
-
         self.path = path
         self.on_add = on_add
         self.on_select = on_select
         self.selected = False
-
         self.setFixedSize(106, 118)
-
-        self.setStyleSheet("""
-            MediaCard {
-                background: #201c36;
-                border: 1px solid #2f2950;
-                border-radius: 6px;
-            }
-            MediaCard:hover {
-                background: #2d2549;
-                border: 1px solid #7251a8;
-            }
-        """)
+        
+        # Estilos específicos de tarjeta
+        self._update_style(False)
 
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)
@@ -178,13 +126,8 @@ class MediaCard(QFrame):
         self.thumb_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         pix = get_thumb(path, 0.5, 98, 56)
-
         if not pix.isNull():
-            self.thumb_label.setPixmap(pix.scaled(
-                98, 56,
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation
-            ))
+            self.thumb_label.setPixmap(pix.scaled(98, 56, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation))
 
         name = os.path.basename(path)
         short = name if len(name) <= 13 else name[:11] + "..."
@@ -201,28 +144,18 @@ class MediaCard(QFrame):
         v.addWidget(self.name_label)
         v.addWidget(self.dur_label)
 
-    def set_selected(self, selected):
-        self.selected = selected
+    def _update_style(self, selected):
         if selected:
-            self.setStyleSheet("""
-                MediaCard {
-                    background: #38275c;
-                    border: 2px solid #a855f7;
-                    border-radius: 6px;
-                }
-            """)
+            self.setStyleSheet("MediaCard { background: #38275c; border: 2px solid #a855f7; border-radius: 6px; }")
         else:
             self.setStyleSheet("""
-                MediaCard {
-                    background: #201c36;
-                    border: 1px solid #2f2950;
-                    border-radius: 6px;
-                }
-                MediaCard:hover {
-                    background: #2d2549;
-                    border: 1px solid #7251a8;
-                }
+                MediaCard { background: #201c36; border: 1px solid #2f2950; border-radius: 6px; }
+                MediaCard:hover { background: #2d2549; border: 1px solid #7251a8; }
             """)
+
+    def set_selected(self, selected):
+        self.selected = selected
+        self._update_style(selected)
 
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
@@ -234,31 +167,28 @@ class MediaCard(QFrame):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
-        if not (event.buttons() & Qt.MouseButton.LeftButton):
+        if not (event.buttons() & Qt.MouseButton.LeftButton) or not hasattr(self, "_drag_start"):
             return
-        if not hasattr(self, "_drag_start"):
-            return
-
         distance = (event.position().toPoint() - self._drag_start).manhattanLength()
         if distance < QApplication.startDragDistance():
             return
-
         drag = QDrag(self)
         mime = QMimeData()
         mime.setText(self.path)
         drag.setMimeData(mime)
         drag.exec(Qt.DropAction.CopyAction)
 
-
 class MediaGridContainer(QWidget):
     def __init__(self, on_empty_click):
         super().__init__()
         self.on_empty_click = on_empty_click
-
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.on_empty_click()
         super().mousePressEvent(event)
+
+
+# --- Clase Principal UI ---
 
 class EditorUI:
     def __init__(self, window):
@@ -269,25 +199,33 @@ class EditorUI:
     def _load_stylesheet(self):
         current_dir = os.path.dirname(os.path.abspath(__file__))
         style_path = os.path.join(current_dir, 'styles.qss')
-
         if os.path.exists(style_path):
             try:
                 with open(style_path, 'r', encoding='utf-8') as f:
                     return f.read()
             except Exception as e:
-                print(f"Error al leer el archivo: {e}")
-        else:
-            print(f"Advertencia: No se encontró el archivo en {style_path}")
-            
+                print(f"Error al leer estilos: {e}")
         return ""
+
+    def _btn(self, text, obj_name=None, click=None, tip=None, fixed_size=None):
+        """Helper para crear botones limpios"""
+        btn = QPushButton(text)
+        if obj_name: btn.setObjectName(obj_name)
+        if click: btn.clicked.connect(click)
+        if tip: btn.setToolTip(tip)
+        
+        # Corrección: Verificar que ninguno de los valores sea None antes de aplicar
+        if fixed_size and all(v is not None for v in fixed_size):
+            btn.setFixedSize(*fixed_size)
+            
+        return btn
     def select_media(self, card):
-        if self.selected_media is not None:
-            self.selected_media.set_selected(False)
+        if self.selected_media: self.selected_media.set_selected(False)
         self.selected_media = card
         card.set_selected(True)
 
     def deselect_media(self):
-        if self.selected_media is not None:
+        if self.selected_media:
             self.selected_media.set_selected(False)
             self.selected_media = None
 
@@ -295,50 +233,16 @@ class EditorUI:
         window = self.window
         window.setWindowTitle('Nako Editor')
         window.resize(1450, 900)
-
-        # --- CARGA DE ESTILOS EXTERNOS ---
         window.setStyleSheet(self._load_stylesheet())
-        # ---------------------------------
 
         central = QWidget()
         window.setCentralWidget(central)
-
         root = QVBoxLayout(central)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        # --- TOP BAR ---
-        top_bar = QFrame()
-        top_bar.setObjectName('topBar')
-        top_bar.setFixedHeight(48)
-
-        top_layout = QHBoxLayout(top_bar)
-        top_layout.setContentsMargins(12, 6, 12, 6)
-        top_layout.setSpacing(10)
-
-        app_name = QLabel('Nako Editor')
-        app_name.setStyleSheet('font-size: 14px; font-weight: 700; color: #ffffff;')
-        top_layout.addWidget(app_name)
-
-        proj_title = QPushButton('Video Project 4  ▾')
-        # Este estilo es único, lo mantenemos inline o podríamos crear una clase CSS
-        proj_title.setStyleSheet('background: #1e1a33; border: 1px solid #2e2950; padding: 4px 10px; border-radius: 5px;')
-        top_layout.addWidget(proj_title)
-
-        top_layout.addStretch()
-
-        btn_save = QPushButton('Guardar')
-        btn_save.clicked.connect(window.save_project)
+        root.addWidget(self._build_top_bar())
         
-        btn_load = QPushButton('Abrir')
-        btn_load.clicked.connect(window.load_project)
-        
-        top_layout.addWidget(btn_save)
-        top_layout.addWidget(btn_load)
-
-        root.addWidget(top_bar)
-
-        # --- BODY ---
         body = QWidget()
         body_layout = QHBoxLayout(body)
         self.body_layout = body_layout
@@ -346,283 +250,227 @@ class EditorUI:
         body_layout.setSpacing(0)
         root.addWidget(body, 1)
 
-        # --- RAIL ---
+        body_layout.addWidget(self._build_rail())
+        body_layout.addWidget(self._build_drawer())
+        
+        center_wrap = self._build_center_area()
+        self.center_wrap = center_wrap
+        body_layout.addWidget(center_wrap, 1)
+
+        if "media" in self.rail_buttons:
+            self.rail_buttons["media"].setChecked(True)
+            self.select_rail("media")
+
+    def _build_top_bar(self):
+        top_bar = QFrame()
+        top_bar.setObjectName('topBar')
+        top_bar.setFixedHeight(48)
+        layout = QHBoxLayout(top_bar)
+        layout.setContentsMargins(12, 6, 12, 6)
+        layout.setSpacing(10)
+
+        lbl = QLabel('Nako Editor')
+        lbl.setStyleSheet('font-size: 14px; font-weight: 700; color: #ffffff;')
+        layout.addWidget(lbl)
+
+        proj_btn = QPushButton('Video Project 4  ▾')
+        proj_btn.setStyleSheet('background: #1e1a33; border: 1px solid #2e2950; padding: 4px 10px; border-radius: 5px;')
+        layout.addWidget(proj_btn)
+
+        layout.addStretch()
+        layout.addWidget(self._btn('Guardar', click=self.window.save_project))
+        layout.addWidget(self._btn('Abrir', click=self.window.load_project))
+        return top_bar
+
+    def _build_rail(self):
         rail = QFrame()
         rail.setObjectName('rail')
         rail.setFixedWidth(78)
-
-        rail_layout = QVBoxLayout(rail)
-        rail_layout.setContentsMargins(2, 8, 2, 8)
-        rail_layout.setSpacing(4)
+        layout = QVBoxLayout(rail)
+        layout.setContentsMargins(2, 8, 2, 8)
+        layout.setSpacing(4)
 
         self.rail_buttons = {}
-        defs = [
-            ('media', 'Mi multimedia', 'media'), 
-            ('library', 'Biblioteca', 'library'), 
-            ('templates', 'Plantillas', 'templates'), 
-            ('text', 'Texto', 'text'), 
+        for key, label, kind in [
+            ('media', 'Mi multimedia', 'media'), ('library', 'Biblioteca', 'library'),
+            ('templates', 'Plantillas', 'templates'), ('text', 'Texto', 'text'),
             ('transitions', 'Transiciones', 'transitions')
-        ]
-
-        for key, label, kind in defs:
+        ]:
             rb = RailButton(kind, label)
             rb.clicked.connect(lambda checked, k=key: self.select_rail(k))
-            rail_layout.addWidget(rb)
+            layout.addWidget(rb)
             self.rail_buttons[key] = rb
+        
+        layout.addStretch()
+        return rail
 
-        rail_layout.addStretch()
-        body_layout.addWidget(rail)
-
-        # --- DRAWER ---
+    def _build_drawer(self):
         drawer = QFrame()
         drawer.setObjectName('drawer')
         drawer.setFixedWidth(250)
+        layout = QVBoxLayout(drawer)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
 
-        drawer_layout = QVBoxLayout(drawer)
-        drawer_layout.setContentsMargins(12, 12, 12, 12)
-        drawer_layout.setSpacing(8)
-
-        header_row = QHBoxLayout()
+        header = QHBoxLayout()
         self.drawer_title = QLabel('Mi multimedia')
         self.drawer_title.setStyleSheet('font-size: 14px; font-weight: 600; color: white;')
-        header_row.addWidget(self.drawer_title)
-        header_row.addStretch()
-        drawer_layout.addLayout(header_row)
+        header.addWidget(self.drawer_title)
+        header.addStretch()
+        layout.addLayout(header)
 
         self.stack = QStackedWidget()
-        drawer_layout.addWidget(self.stack, 1)
+        layout.addWidget(self.stack, 1)
 
-        # Panel Media
-        media_panel = self._build_media_panel()
-        self.stack.addWidget(media_panel)
-
-        # Panel Transitions
-        trans_panel = self._build_transitions_panel()
-        self.stack.addWidget(trans_panel)
-
-        # Placeholders
+        self.stack.addWidget(self._build_media_panel())
+        self.stack.addWidget(self._build_transitions_panel())
+        
         for _ in range(3):
             w = QWidget()
             l = QVBoxLayout(w)
             lbl = QLabel('Sección en desarrollo')
             lbl.setStyleSheet('color: #8f89ad;')
-            l.addWidget(lbl)
-            l.addStretch()
+            l.addWidget(lbl); l.addStretch()
             self.stack.addWidget(w)
 
-        body_layout.addWidget(drawer)
+        return drawer
 
-        # --- CENTER AREA (Stage + Timeline) ---
-        center_wrap = QWidget()
-        self.center_wrap = center_wrap
-        center_v = QVBoxLayout(center_wrap)
-        self.center_layout = center_v
-        center_v.setContentsMargins(10, 10, 10, 10)
-        center_v.setSpacing(10)
-
-        stage = self._build_stage()
-        center_v.addWidget(stage, 1)
-
-        tl_container = self._build_timeline_container()
-        center_v.addWidget(tl_container)
-
-        body_layout.addWidget(center_wrap, 1)
-
-        # Inicializar estado
-        if "media" in self.rail_buttons:
-            self.rail_buttons["media"].setChecked(True)
-            self.select_rail("media")
+    def _build_center_area(self):
+        wrap = QWidget()
+        layout = QVBoxLayout(wrap)
+        self.center_layout = layout
+        layout.setContentsMargins(10, 10, 10, 10)
+        layout.setSpacing(10)
+        
+        layout.addWidget(self._build_stage(), 1)
+        layout.addWidget(self._build_timeline_container())
+        return wrap
 
     def _build_media_panel(self):
         panel = QWidget()
-        media_v = QVBoxLayout(panel)
-        media_v.setContentsMargins(0, 0, 0, 0)
-        media_v.setSpacing(8)
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
 
-        import_row = QHBoxLayout()
-        btn_import = QPushButton('Importar medios')
-        btn_import.setObjectName('purple')
-        btn_import.setMinimumHeight(34)
-        btn_import.clicked.connect(self.window.add_clip)
+        row = QHBoxLayout()
+        btn_imp = self._btn('Importar medios', 'purple', self.window.add_clip)
+        btn_imp.setMinimumHeight(34)
+        btn_arr = self._btn('▾', 'purple', self.window.add_clip_manual, fixed_size=(28, 34))
+        row.addWidget(btn_imp, 1); row.addWidget(btn_arr)
+        layout.addLayout(row)
 
-        arrow_btn = QPushButton('▾')
-        arrow_btn.setObjectName('purple')
-        arrow_btn.setFixedWidth(28)
-        arrow_btn.setMinimumHeight(34)
-        arrow_btn.clicked.connect(self.window.add_clip_manual)
-
-        import_row.addWidget(btn_import, 1)
-        import_row.addWidget(arrow_btn)
-        media_v.addLayout(import_row)
-
-        tools_row = QHBoxLayout()
-        chk = QCheckBox()
-        # El estilo del checkbox indicator ya está en el QSS global, pero mantenemos esto por si acaso
-        # o podemos quitarlo si el QSS global lo cubre bien.
-        tools_row.addWidget(chk)
-        tools_row.addStretch()
-        media_v.addLayout(tools_row)
+        tools = QHBoxLayout()
+        tools.addWidget(QCheckBox()); tools.addStretch()
+        layout.addLayout(tools)
 
         self.media_scroll = QScrollArea()
         self.media_scroll.setWidgetResizable(True)
-
-        self.media_grid_container = MediaGridContainer(self.deselect_media)
-        self.media_grid = QGridLayout(self.media_grid_container)
+        container = MediaGridContainer(self.deselect_media)
+        self.media_grid = QGridLayout(container)
         self.media_grid.setContentsMargins(0, 0, 0, 0)
         self.media_grid.setSpacing(8)
         self.media_grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
-
-        self.media_scroll.setWidget(self.media_grid_container)
-        media_v.addWidget(self.media_scroll, 1)
-
+        self.media_scroll.setWidget(container)
+        layout.addWidget(self.media_scroll, 1)
         return panel
 
     def _build_transitions_panel(self):
         panel = QWidget()
-        trans_v = QVBoxLayout(panel)
-        trans_v.setContentsMargins(0, 0, 0, 0)
-        trans_v.setSpacing(8)
-
-        trans_v.addWidget(QLabel('Tipo de transición:'))
-        self.trans_combo = QComboBox()
-        self.trans_combo.addItems(['fade'])
-        trans_v.addWidget(self.trans_combo)
-
-        trans_v.addWidget(QLabel('Duración (s):'))
-        self.trans_dur = QDoubleSpinBox()
-        self.trans_dur.setRange(0.1, 5.0)
-        self.trans_dur.setValue(0.5)
-        trans_v.addWidget(self.trans_dur)
-
-        btn_apply = QPushButton('Aplicar al clip seleccionado')
-        btn_apply.setObjectName('purple')
-        btn_apply.clicked.connect(self.window.apply_transition)
-        trans_v.addWidget(btn_apply)
-        trans_v.addStretch()
-
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        
+        layout.addWidget(QLabel('Tipo de transición:'))
+        self.trans_combo = QComboBox(); self.trans_combo.addItems(['fade']); layout.addWidget(self.trans_combo)
+        
+        layout.addWidget(QLabel('Duración (s):'))
+        self.trans_dur = QDoubleSpinBox(); self.trans_dur.setRange(0.1, 5.0); self.trans_dur.setValue(0.5); layout.addWidget(self.trans_dur)
+        
+        btn = self._btn('Aplicar al clip seleccionado', 'purple', self.window.apply_transition)
+        layout.addWidget(btn); layout.addStretch()
         return panel
 
     def _build_stage(self):
         stage = QFrame()
         stage.setObjectName('stage')
-        stage_v = QVBoxLayout(stage)
-        stage_v.setContentsMargins(12, 10, 12, 10)
-        stage_v.setSpacing(8)
+        layout = QVBoxLayout(stage)
+        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setSpacing(8)
 
-        stage_top = QHBoxLayout()
-        undo = QLabel('↶')
-        redo = QLabel('↷')
-        undo.setStyleSheet('font-size:16px; color:#6d688a;')
-        redo.setStyleSheet('font-size:16px; color:#6d688a;')
-        stage_top.addWidget(undo)
-        stage_top.addWidget(redo)
-        stage_top.addStretch()
+        # Top Bar Stage
+        top = QHBoxLayout()
+        for icon in ['↶', '↷']:
+            lbl = QLabel(icon)
+            lbl.setStyleSheet('font-size:16px; color:#6d688a;')
+            top.addWidget(lbl)
+        top.addStretch()
+        
+        # Botones simples sin estilos inline redundantes
+        top.addWidget(self._btn('Tamaño  ▾'))
+        top.addStretch()
+        top.addWidget(self._btn('Compartir  ▾'))
+        top.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))
+        layout.addLayout(top)
 
-        size_btn = QPushButton('Tamaño  ▾')
-        # Estilo inline específico
-        size_btn.setStyleSheet('background: #221e38; border: 1px solid #322d52; padding: 5px 10px; border-radius: 6px;')
-        stage_top.addWidget(size_btn)
-        stage_top.addStretch()
-
-        share_btn = QPushButton('Compartir  ▾')
-        share_btn.setStyleSheet('background: #221e38; border: 1px solid #322d52; padding: 5px 10px; border-radius: 6px;')
-        stage_top.addWidget(share_btn)
-
-        btn_export = QPushButton('Exportar')
-        btn_export.setObjectName('exportBtn')
-        btn_export.clicked.connect(self.window.export_video)
-        stage_top.addWidget(btn_export)
-
-        stage_v.addLayout(stage_top)
-
+        # Preview
         preview_row = QHBoxLayout()
         preview_row.addStretch()
-
         self.preview = QVideoWidget()
         self.preview.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatio)
-
-        self.image_preview = PreviewWidget()
-
+        self.image_preview = PreviewWidget(self.window.engine)
+        
         self.preview_stack = QStackedWidget()
         self.preview_stack.setMinimumSize(320, 180)
         self.preview_stack.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
-        # Estilo inline para el stack de preview
         self.preview_stack.setStyleSheet("background-color: #000000; border: 1px solid #262140; border-radius: 8px;")
-
         self.preview_stack.addWidget(self.preview)
         self.preview_stack.addWidget(self.image_preview)
         self.preview_stack.setCurrentWidget(self.preview)
-
+        
         preview_row.addWidget(self.preview_stack, 0, Qt.AlignmentFlag.AlignCenter)
         preview_row.addStretch()
-        stage_v.addLayout(preview_row, 1)
+        layout.addLayout(preview_row, 1)
 
-        # Progress Slider
+        # Slider Progreso
         self.progress_slider = QSlider(Qt.Orientation.Horizontal)
         self.progress_slider.setRange(0, 10000)
-        self.progress_slider.setValue(0)
         self.progress_slider.setTracking(False)
         self.progress_slider.setFixedHeight(18)
-        # Los estilos del slider ahora vienen del QSS global, pero si quieres mantener los específicos:
-        # self.progress_slider.setStyleSheet(...) 
-        # Como ya están en el QSS global, podemos dejar que Qt los aplique automáticamente.
-        
         self.progress_slider.sliderReleased.connect(self.window.seek_to_progress)
-        stage_v.addWidget(self.progress_slider)
+        layout.addWidget(self.progress_slider)
 
-        # Transport Controls
+        # Transport
         transport = QWidget()
         transport.setFixedHeight(48)
-        tr_layout = QHBoxLayout(transport)
-        tr_layout.setContentsMargins(8, 2, 8, 2)
-        tr_layout.setSpacing(12)
+        tr = QHBoxLayout(transport)
+        tr.setContentsMargins(8, 2, 8, 2)
+        tr.setSpacing(12)
 
         self.time_label = QLabel('0:00 / 0:00')
         self.time_label.setStyleSheet("color: #b9b4d0; font-size: 11px; font-weight: 600;")
-        tr_layout.addWidget(self.time_label)
-        tr_layout.addStretch()
+        tr.addWidget(self.time_label); tr.addStretch()
 
-        back5 = QPushButton('−5s')
-        back5.setFixedSize(42, 32)
-        back5.setToolTip('Retroceder 5 segundos')
-        back5.clicked.connect(lambda: self.window.seek_relative(-5.0))
-
-        play_btn = PlayButton()
-        play_btn.clicked.connect(self.window.toggle_play)
-        self.play_btn = play_btn
-
-        fwd5 = QPushButton('+5s')
-        fwd5.setFixedSize(42, 32)
-        fwd5.setToolTip('Avanzar 5 segundos')
-        fwd5.clicked.connect(lambda: self.window.seek_relative(5.0))
-
-        tr_layout.addWidget(back5)
-        tr_layout.addWidget(play_btn)
-        tr_layout.addWidget(fwd5)
-        tr_layout.addStretch()
-
-        vol_label = QLabel('🔊')
-        vol_label.setStyleSheet('font-size: 14px; color: #b9b4d0;')
-
-        self.volume_slider = QSlider(Qt.Orientation.Horizontal)
-        self.volume_slider.setRange(0, 100)
-        self.volume_slider.setValue(80)
-        self.volume_slider.setFixedWidth(100)
-        # Estilos del slider de volumen ya están en el QSS global
+        tr.addWidget(self._btn('−5s', click=lambda: self.window.seek_relative(-5.0), fixed_size=(42, 32)))
+        self.play_btn = PlayButton()
+        self.play_btn.clicked.connect(self.window.toggle_play)
+        tr.addWidget(self.play_btn)
+        tr.addWidget(self._btn('+5s', click=lambda: self.window.seek_relative(5.0), fixed_size=(42, 32)))
         
+        tr.addStretch()
+        tr.addWidget(QLabel('🔊'))
+        
+        self.volume_slider = QSlider(Qt.Orientation.Horizontal)
+        self.volume_slider.setRange(0, 100); self.volume_slider.setValue(80); self.volume_slider.setFixedWidth(100)
         self.volume_slider.valueChanged.connect(self.window._on_volume_changed)
-
-        tr_layout.addWidget(vol_label)
-        tr_layout.addWidget(self.volume_slider)
-        stage_v.addWidget(transport)
-
+        tr.addWidget(self.volume_slider)
+        
+        layout.addWidget(transport)
         return stage
 
     def _build_timeline_container(self):
         tl_container = QFrame()
         self.timeline_container = tl_container
         tl_container.setObjectName('timelineContainer')
-
         tl_v = QVBoxLayout(tl_container)
         tl_v.setContentsMargins(0, 0, 0, 0)
         tl_v.setSpacing(0)
@@ -630,112 +478,68 @@ class EditorUI:
         tool_bar = QFrame()
         tool_bar.setObjectName('timelineToolbar')
         tool_bar.setFixedHeight(42)
-        # El estilo de timelineToolbar ya está en el QSS global
-
         tool_layout = QHBoxLayout(tool_bar)
         tool_layout.setContentsMargins(12, 4, 12, 4)
         tool_layout.setSpacing(8)
 
-        edit_label = QLabel('EDIT')
-        edit_label.setStyleSheet('color: #8f89aa; font-size: 10px; font-weight: 700;')
-
-        split_btn = QPushButton('✂  Split')
-        split_btn.setObjectName('purple')
-        split_btn.setFixedHeight(30)
+        # Izquierda
+        edit_lbl = QLabel('EDIT')
+        edit_lbl.setStyleSheet('color: #8f89aa; font-size: 10px; font-weight: 700;')
+        tool_layout.addWidget(edit_lbl)
+        
+        split_btn = self._btn('✂  Split', 'purple', self.window.split_selected_clip, fixed_size=(None, 30))
         split_btn.setToolTip('Split selected clip at playhead (S)')
-        split_btn.clicked.connect(self.window.split_selected_clip)
-
-        shortcut_hint = QLabel('S')
-        shortcut_hint.setStyleSheet('color: #a9a3c2; background: #29243e; border: 1px solid #403958; border-radius: 4px; padding: 3px 8px;')
-
-        add_track_btn = QPushButton('＋ Pista')
-        add_track_btn.setFixedHeight(30)
-        add_track_btn.setToolTip('Añadir una pista de audio vacía')
-        add_track_btn.clicked.connect(self.window.add_audio_track)
-
-        del_track_btn = QPushButton('－ Pista')
-        del_track_btn.setFixedHeight(30)
-        del_track_btn.setToolTip('Eliminar la última pista de audio si está vacía')
-        del_track_btn.clicked.connect(self.window.remove_audio_track)
-
-        tool_layout.addWidget(edit_label)
         tool_layout.addWidget(split_btn)
-        tool_layout.addWidget(shortcut_hint)
-        tool_layout.addWidget(add_track_btn)
-        tool_layout.addWidget(del_track_btn)
+        
+        hint = QLabel('S')
+        hint.setStyleSheet('color: #a9a3c2; background: #29243e; border: 1px solid #403958; border-radius: 4px; padding: 3px 8px;')
+        tool_layout.addWidget(hint)
+        
+        tool_layout.addWidget(self._btn('＋ Pista', click=self.window.add_audio_track, fixed_size=(None, 30)))
+        tool_layout.addWidget(self._btn('－ Pista', click=self.window.remove_audio_track, fixed_size=(None, 30)))
+        
         tool_layout.addStretch()
+
+        # Derecha (Zoom)
+        zoom_out = self._btn("−", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(32, 26))
+        zoom_in = self._btn("+", click=lambda: self.window.timeline.zoom_in() if hasattr(self.window, 'timeline') else None, fixed_size=(32, 26))
+        zoom_fit = self._btn("Fit", click=lambda: self.window.timeline.zoom_fit() if hasattr(self.window, 'timeline') else None, fixed_size=(42, 26))
+        
+        tool_layout.addWidget(zoom_out)
+        tool_layout.addWidget(zoom_in)
+        tool_layout.addWidget(zoom_fit)
 
         tl_v.addWidget(tool_bar)
         self.timeline_layout = tl_v
-        
         return tl_container
 
     def finish_timeline(self):
-        """Completa la interfaz después de insertar el widget TimelineView."""
-        zoom_bar = QWidget()
-        zoom_bar.setFixedHeight(32)
-
-        zb = QHBoxLayout(zoom_bar)
-        zb.setContentsMargins(12, 2, 12, 2)
-        zb.addStretch()
-
-        zoom_out = QPushButton("−")
-        zoom_out.setFixedSize(32, 26)
-        zoom_out.setToolTip("Alejar la línea de tiempo")
-        zoom_out.clicked.connect(self.window.timeline.zoom_out)
-
-        zoom_in = QPushButton("+")
-        zoom_in.setFixedSize(32, 26)
-        zoom_in.setToolTip("Acercar la línea de tiempo")
-        zoom_in.clicked.connect(self.window.timeline.zoom_in)
-
-        zoom_fit = QPushButton("Fit")
-        zoom_fit.setFixedSize(42, 26)
-        zoom_fit.setToolTip("Ajustar todo el proyecto")
-        zoom_fit.clicked.connect(self.window.timeline.zoom_fit)
-
-        zb.addWidget(zoom_out)
-        zb.addWidget(zoom_in)
-        zb.addWidget(zoom_fit)
-        self.timeline_layout.addWidget(zoom_bar)
-        self.center_layout.addWidget(self.timeline_container, 0)
-        self.body_layout.addWidget(self.center_wrap, 1)
-
+        if self.timeline_container.parent() is None:
+             self.center_layout.addWidget(self.timeline_container, 0)
+        
         right_rail = QFrame()
         right_rail.setObjectName("rightRail")
         right_rail.setFixedWidth(64)
-
         rr_layout = QVBoxLayout(right_rail)
         rr_layout.setContentsMargins(4, 12, 4, 12)
-
+        
         sub_lbl = QLabel("CC\nSubtítulos")
         sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub_lbl.setStyleSheet("color: #b9b4d0; font-size: 11px;")
-
         rr_layout.addWidget(sub_lbl)
         rr_layout.addStretch()
-
+        
         self.body_layout.addWidget(right_rail)
 
     def select_rail(self, key):
         for k, button in self.rail_buttons.items():
             button.setChecked(k == key)
-
+        
         titles = {
-            "media": "Mi multimedia",
-            "library": "Biblioteca de contenido",
-            "templates": "Plantillas",
-            "text": "Texto",
-            "transitions": "Transiciones",
+            "media": "Mi multimedia", "library": "Biblioteca de contenido",
+            "templates": "Plantillas", "text": "Texto", "transitions": "Transiciones",
         }
-
-        indices = {
-            "media": 0,
-            "transitions": 1,
-            "library": 2,
-            "templates": 3,
-            "text": 4
-        }
-
+        indices = {"media": 0, "transitions": 1, "library": 2, "templates": 3, "text": 4}
+        
         self.drawer_title.setText(titles.get(key, ""))
         self.stack.setCurrentIndex(indices.get(key, 0)) 

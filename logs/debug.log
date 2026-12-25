@@ -200,3 +200,437 @@ AttributeError: function 'frame_create' not found
 [2026-12-25 06:54:48] [INFO] [ENGINE] Dimensions: 640x360
 [2026-12-25 06:54:48] [INFO] [ENGINE] Stride: 2560
 [2026-12-25 06:54:48] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 06:59:09] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 06:59:09] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 06:59:09] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 06:59:09] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:01:58] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:01:58] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:01:58] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:01:58] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:03:00] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:03:00] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:03:00] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:03:00] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:10:39] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:10:39] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:10:39] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:10:39] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:12:18] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:12:18] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:12:18] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:12:18] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:27:08] [INFO] ============================================================
+[2026-12-25 07:27:08] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:27:08] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:27:08] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:27:08] [INFO] ============================================================
+[2026-12-25 07:27:08] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 59, in <module>
+    @trace_call("PLAY_DIAGNOSTIC",
+     ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+                PlaybackController.toggle_play,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                pre_msg=lambda a, k: f"BEFORE | state={a[0].player.playbackState()} | status={a[0].player.mediaStatus()}",
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                post_msg=lambda r: f"AFTER | state={r.player.playbackState() if hasattr(r, 'player') else 'N/A'}")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 25, in wrapper
+    info(category, pre_msg(args, kwargs))
+                   ~~~~~~~^^^^^^^^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 61, in <lambda>
+    pre_msg=lambda a, k: f"BEFORE | state={a[0].player.playbackState()} | status={a[0].player.mediaStatus()}",
+                                           ^^^^^^^^^^^
+AttributeError: 'function' object has no attribute 'player'
+
+[2026-12-25 07:28:02] [INFO] ============================================================
+[2026-12-25 07:28:02] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:28:02] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:28:02] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:28:02] [INFO] ============================================================
+[2026-12-25 07:28:02] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:28:02] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:28:02] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:28:02] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:28:02] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:28:02] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:30:46] [INFO] ============================================================
+[2026-12-25 07:30:46] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:30:46] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:30:46] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:30:46] [INFO] ============================================================
+[2026-12-25 07:30:46] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:30:46] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:30:46] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:30:46] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:30:47] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:30:47] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:32:34] [INFO] ============================================================
+[2026-12-25 07:32:34] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:32:34] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:32:34] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:32:34] [INFO] ============================================================
+[2026-12-25 07:32:34] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:32:34] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:32:34] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:32:34] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:32:34] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:32:34] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:32:34] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:32:34] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:32:34] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:32:34] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:32:34] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:38:25] [INFO] ============================================================
+[2026-12-25 07:38:25] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:38:25] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:38:25] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:38:25] [INFO] ============================================================
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:38:26] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:38:26] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:38:26] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:38:26] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:38:26] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:38:26] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:38:26] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:38:38] [INFO] ============================================================
+[2026-12-25 07:38:38] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:38:38] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:38:38] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:38:38] [INFO] ============================================================
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:38:38] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:38:38] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:38:38] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:38:38] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:38:38] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:38:38] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:38:39] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:40:56] [INFO] ============================================================
+[2026-12-25 07:40:56] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:40:56] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:40:56] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:40:56] [INFO] ============================================================
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 07:40:56] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 07:40:56] [ERROR] [ENGINE_TEST] Native engine test failed
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 451, in <module>
+    test_alpha_blending(engine)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 434, in test_alpha_blending
+    raise RuntimeError(
+        f"Unexpected blending result: {list(pixel)}"
+    )
+RuntimeError: Unexpected blending result: [128, 0, 126, 255]
+[2026-12-25 07:40:56] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 451, in <module>
+    test_alpha_blending(engine)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 434, in test_alpha_blending
+    raise RuntimeError(
+        f"Unexpected blending result: {list(pixel)}"
+    )
+RuntimeError: Unexpected blending result: [128, 0, 126, 255]
+
+[2026-12-25 07:41:23] [INFO] ============================================================
+[2026-12-25 07:41:23] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:41:23] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:41:23] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:41:23] [INFO] ============================================================
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 07:41:23] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 07:41:23] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:41:23] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:41:23] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:41:23] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:41:23] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:41:23] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:44:53] [INFO] ============================================================
+[2026-12-25 07:44:53] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:44:53] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:44:53] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:44:53] [INFO] ============================================================
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 07:44:54] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 07:44:54] [ERROR] [ENGINE_TEST] Native engine test failed
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 432, in test_image_draw_scaled
+    engine.frame_fill(image, 255, 0, 0, 255)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+ctypes.ArgumentError: argument 1: TypeError: expected LP_Buffer instance instead of int
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 500, in <module>
+    test_image_draw_scaled(engine)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 452, in test_image_draw_scaled
+    engine.image_destroy(image)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+ctypes.ArgumentError: argument 1: TypeError: expected LP_Buffer instance instead of int
+[2026-12-25 07:44:54] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 432, in test_image_draw_scaled
+    engine.frame_fill(image, 255, 0, 0, 255)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+ctypes.ArgumentError: argument 1: TypeError: expected LP_Buffer instance instead of int
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 500, in <module>
+    test_image_draw_scaled(engine)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 452, in test_image_draw_scaled
+    engine.image_destroy(image)
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^
+ctypes.ArgumentError: argument 1: TypeError: expected LP_Buffer instance instead of int
+
+[2026-12-25 07:45:48] [INFO] ============================================================
+[2026-12-25 07:45:48] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:45:48] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:45:48] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:45:48] [INFO] ============================================================
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 07:45:48] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 07:45:48] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:45:48] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:45:48] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:45:48] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:45:48] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:45:48] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:54:31] [INFO] ============================================================
+[2026-12-25 07:54:31] [INFO] [SYSTEM] Debug session started
+[2026-12-25 07:54:31] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 07:54:31] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 07:54:31] [INFO] ============================================================
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 07:54:32] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 07:54:32] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 07:54:32] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 07:54:32] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 07:54:32] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 07:54:32] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 07:54:32] [INFO] [PLAYBACK] Initialized
+[2026-12-25 07:54:39] [INFO] [MEDIA_CLICK] CLICK | x=42 | item=None
+[2026-12-25 07:54:41] [INFO] [MEDIA_CLICK] CLICK | x=50 | item=None
+[2026-12-25 07:54:42] [INFO] [MEDIA_CLICK] CLICK | x=46 | item=None
+[2026-12-25 07:54:43] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 07:54:44] [INFO] [MOUSE_DEBUG] CLICK | x=255 | item=ClipItem
+[2026-12-25 07:54:44] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 07:54:45] [INFO] [MOUSE_DEBUG] CLICK | x=102 | item=ClipItem
+[2026-12-25 07:54:45] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 07:54:47] [INFO] [MOUSE_DEBUG] CLICK | x=65 | item=ClipItem
+[2026-12-25 07:54:47] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:00:05] [INFO] ============================================================
+[2026-12-25 08:00:05] [INFO] [SYSTEM] Debug session started
+[2026-12-25 08:00:05] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 08:00:05] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 08:00:05] [INFO] ============================================================
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 08:00:05] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 08:00:05] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 08:00:05] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 08:00:05] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 08:00:05] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 08:00:06] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 08:00:06] [INFO] [PLAYBACK] Initialized
+[2026-12-25 08:00:12] [INFO] [MEDIA_CLICK] CLICK | x=73 | item=None
+[2026-12-25 08:00:13] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:00:16] [INFO] [MOUSE_DEBUG] CLICK | x=200 | item=ClipItem
+[2026-12-25 08:00:16] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:05:40] [INFO] ============================================================
+[2026-12-25 08:05:40] [INFO] [SYSTEM] Debug session started
+[2026-12-25 08:05:40] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 08:05:40] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 08:05:40] [INFO] ============================================================
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 08:05:40] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 08:05:40] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 08:05:40] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 08:05:40] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 08:05:40] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 08:05:41] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 08:05:41] [INFO] [PLAYBACK] Initialized
+[2026-12-25 08:05:47] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 08:05:47] [INFO] [MEDIA_CLICK] CLICK | x=38 | item=None
+[2026-12-25 08:05:47] [INFO] [DRAG] Moving... Dist: 35 / Threshold: 10
+[2026-12-25 08:05:47] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 08:05:50] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 08:05:50] [INFO] [MEDIA_CLICK] CLICK | x=89 | item=None
+[2026-12-25 08:05:50] [INFO] [DRAG] Moving... Dist: 23 / Threshold: 10
+[2026-12-25 08:05:50] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 08:05:50] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:05:51] [INFO] [MOUSE_DEBUG] CLICK | x=223 | item=ClipItem
+[2026-12-25 08:05:51] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:07:02] [INFO] ============================================================
+[2026-12-25 08:07:02] [INFO] [SYSTEM] Debug session started
+[2026-12-25 08:07:02] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 08:07:02] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 08:07:02] [INFO] ============================================================
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 08:07:02] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 08:07:02] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 08:07:02] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 08:07:02] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 08:07:02] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 08:07:03] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 08:07:03] [INFO] [PLAYBACK] Initialized
+[2026-12-25 08:07:08] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 08:07:08] [INFO] [MEDIA_CLICK] CLICK | x=77 | item=None
+[2026-12-25 08:07:08] [INFO] [DRAG] Moving... Dist: 9 / Threshold: 10
+[2026-12-25 08:07:08] [INFO] [DRAG] Moving... Dist: 22 / Threshold: 10
+[2026-12-25 08:07:08] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 08:07:10] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 08:07:10] [INFO] [MEDIA_CLICK] CLICK | x=71 | item=None
+[2026-12-25 08:07:10] [INFO] [DRAG] Moving... Dist: 28 / Threshold: 10
+[2026-12-25 08:07:10] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 08:07:10] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:07:57] [INFO] ============================================================
+[2026-12-25 08:07:57] [INFO] [SYSTEM] Debug session started
+[2026-12-25 08:07:57] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 08:07:57] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 08:07:57] [INFO] ============================================================
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 08:07:57] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 08:07:57] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 08:07:57] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 08:07:57] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 08:07:57] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 08:07:57] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 08:07:57] [INFO] [PATCH] PreviewWidget now accepts drops!
+[2026-12-25 08:07:57] [INFO] [PLAYBACK] Initialized
+[2026-12-25 08:08:03] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 08:08:03] [INFO] [MEDIA_CLICK] CLICK | x=69 | item=None
+[2026-12-25 08:08:03] [INFO] [DRAG] Moving... Dist: 22 / Threshold: 10
+[2026-12-25 08:08:03] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 08:08:04] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 08:08:51] [INFO] ============================================================
+[2026-12-25 08:08:51] [INFO] [SYSTEM] Debug session started
+[2026-12-25 08:08:51] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 08:08:51] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 08:08:51] [INFO] ============================================================
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 08:08:52] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 08:08:52] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 08:08:52] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 08:08:52] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 08:08:52] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 08:08:52] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 08:08:52] [INFO] [PATCH] PreviewWidget now accepts drops!
+[2026-12-25 08:08:52] [INFO] [PATCH] StackedWidget is now listening for drops!
+[2026-12-25 08:08:52] [INFO] [PLAYBACK] Initialized
+[2026-12-25 08:08:57] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 08:08:57] [INFO] [MEDIA_CLICK] CLICK | x=70 | item=None
+[2026-12-25 08:08:57] [INFO] [DRAG] Moving... Dist: 56 / Threshold: 10
+[2026-12-25 08:08:57] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 08:08:57] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'

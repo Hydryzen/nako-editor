@@ -3,9 +3,7 @@ import subprocess
 import shutil
 import os
 
-
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
-
 
 def export_project(project, output_path: str):
 

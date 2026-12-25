@@ -10,13 +10,14 @@ from PySide6.QtCore import (
     QThreadPool,
     Signal
 )
-
+from debugger import info
 from PySide6.QtGui import QImage, QPixmap
 
 from PySide6.QtWidgets import (
     QLabel,
     QSizePolicy
 )
+from numpy import clip
 
 
 # ============================================================
@@ -275,9 +276,15 @@ def cache_thumbnail(key, image):
 
 class PreviewWidget(QLabel):
 
-    def __init__(self):
+    def __init__(self, engine=None):
         super().__init__()
+        self.engine = engine
+        self.current_clip = None
+        self.dragging = False
+        self.drag_start = None
+        self.clip_start = None
 
+        self.setMouseTracking(True)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         self.setMinimumSize(320, 180)
@@ -341,7 +348,54 @@ class PreviewWidget(QLabel):
 
         return self._cap
 
-    def show_frame(self, path: str, time: float):
+
+    def mousePressEvent(self, event):
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and self.current_clip is not None
+        ):
+            self.dragging = True
+            self.drag_start = event.position()
+            self.clip_start = (
+                self.current_clip.x,
+                self.current_clip.y
+            )
+
+        super().mousePressEvent(event)
+
+
+    def mouseMoveEvent(self, event):
+        if self.dragging and self.current_clip is not None:
+            delta = event.position() - self.drag_start
+
+            pixmap = self.pixmap()
+
+            if pixmap is None or pixmap.width() == 0:
+                return
+
+            scale_x = 1920 / pixmap.width()
+            scale_y = 1080 / pixmap.height()
+
+            self.current_clip.x = self.clip_start[0] + delta.x() * scale_x
+            self.current_clip.y = self.clip_start[1] + delta.y() * scale_y
+
+            self.show_frame(
+                self.current_clip.source,
+                0,
+                self.current_clip
+            )
+
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.dragging = False
+            self.drag_start = None
+            self.clip_start = None
+
+        super().mouseReleaseEvent(event)
+
+    def show_frame(self, path: str, time: float, clip=None):
+        self.current_clip = clip
 
         if is_image_file(path):
 
@@ -350,24 +404,57 @@ class PreviewWidget(QLabel):
                 self._cap = None
                 self._cap_path = None
 
-            img = QImage(path)
-
-            if img.isNull():
+            if self.engine is None:
                 return
 
-            pix = QPixmap.fromImage(img)
+            width, height = 1920, 1080
 
-            self.setPixmap(
-                pix.scaled(
-                    self.width() - 8,
-                    self.height() - 8,
-                    Qt.AspectRatioMode.KeepAspectRatio,
-                    Qt.TransformationMode.SmoothTransformation
+            frame = self.engine.frame_create(width, height)
+            image = self.engine.image_load(os.fsencode(path))
+
+            if not frame or not image:
+                if frame:
+                    self.engine.frame_destroy(frame)
+                if image:
+                    self.engine.image_destroy(image)
+                return
+
+            try:
+                self.engine.frame_fill(frame, 0, 0, 0, 255)
+
+                image_width = image.contents.width
+                image_height = image.contents.height
+
+                scale = min(
+                    width / image_width,
+                    height / image_height
                 )
-            )
+
+                draw_width = int(image_width * scale)
+                draw_height = int(image_height * scale)
+
+                x = (width - draw_width) // 2
+                y = (height - draw_height) // 2
+                if self.current_clip is not None:
+                    x += round(self.current_clip.x)
+                    y += round(self.current_clip.y)
+
+                self.engine.image_draw_scaled(
+                    frame,
+                    image,
+                    x,
+                    y,
+                    draw_width,
+                    draw_height
+                )
+
+                self.show_engine_frame(frame)
+
+            finally:
+                self.engine.image_destroy(image)
+                self.engine.frame_destroy(frame)
 
             return
-
         cap = self._get_cap(path)
 
         if not cap.isOpened():

@@ -1,643 +1,578 @@
-﻿
-import runpy
+﻿import runpy
 import functools
-from debugger import info, exception
-from debugger import (
-    install,
-    info,
-    exception,
-    logger,
-)
-
-install()
-
-from playback.controller import PlaybackController
-from timeline.timeline import TimelineView
-
-from ui.ui import MediaCard, EditorUI
 import ctypes
 import os
-
-from PySide6.QtCore import QTimer
-
-
+from debugger import install, info, exception, logger
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication
+install()
+from playback.controller import PlaybackController
+from timeline.timeline import TimelineView
+from ui.ui import MediaCard
+from ui.ui import MediaCard # O desde donde la estés importando
+from debugger import info
 # ============================================================
-# 1. INSTRUMENTACIÓN GENERAL
+# 1. HERRAMIENTAS DE INSTRUMENTACIÓN
 # ============================================================
 
-def trace_method(cls, method_name):
+def trace_call(category, method, pre_msg=None, post_msg=None):
+    """Decorador genérico para registrar entrada y salida."""
+
+    @functools.wraps(method)
+    def wrapper(*args, **kwargs):
+        if pre_msg:
+            info(category, pre_msg(args, kwargs))
+        else:
+            info(category, f"CALL {method.__name__}")
+
+        try:
+            result = method(*args, **kwargs)
+
+            if post_msg:
+                info(category, post_msg(result))
+            else:
+                info(category, f"RETURN {method.__name__}")
+
+            return result
+
+        except Exception:
+            exception(category, f"EXCEPTION in {method.__name__}")
+            raise
+
+    return wrapper
+
+
+def patch_method(cls, method_name, wrapper_func):
     original = getattr(cls, method_name)
+    setattr(cls, method_name, wrapper_func(original))
+
+
+# ============================================================
+# 2. APLICACIÓN DE DIAGNÓSTICOS
+# ============================================================
+
+# --- PlaybackController General ---
+
+simple_methods = ["seek_relative", "stop", "_advance_to_next_clip"]
+
+for method_name in simple_methods:
+    if hasattr(PlaybackController, method_name):
+        patch_method(
+            PlaybackController,
+            method_name,
+            lambda m: trace_call("PLAYBACK", m)
+        )
+
+
+# --- Diagnóstico de Play ---
+
+def make_play_diagnostic(original):
 
     @functools.wraps(original)
     def wrapper(self, *args, **kwargs):
+
         info(
-            "PLAYBACK",
-            f"{method_name} called | "
-            f"args={args!r} kwargs={kwargs!r}"
+            "PLAY_DIAGNOSTIC",
+            f"BEFORE | state={self.player.playbackState()} "
+            f"| status={self.player.mediaStatus()}"
         )
 
         try:
             result = original(self, *args, **kwargs)
 
             info(
-                "PLAYBACK",
-                f"{method_name} completed | "
-                f"result={result!r}"
+                "PLAY_DIAGNOSTIC",
+                f"AFTER | state={self.player.playbackState()}"
             )
 
             return result
 
         except Exception:
-            exception(
-                "PLAYBACK",
-                f"Exception in {method_name}"
-            )
+            exception("PLAY_DIAGNOSTIC", "Error en toggle_play")
             raise
 
-    setattr(cls, method_name, wrapper)
+    return wrapper
 
 
-for method_name in (
-    "preview_clip_at",
+patch_method(
+    PlaybackController,
     "toggle_play",
-    "seek_relative",
-    "stop",
-    "_advance_to_next_clip",
-):
-    trace_method(PlaybackController, method_name)
-
-
-# ============================================================
-# 2. DIAGNÓSTICO DE PLAY
-# ============================================================
-
-original_toggle = PlaybackController.toggle_play
-
-
-@functools.wraps(original_toggle)
-def debug_toggle(self, *args, **kwargs):
-
-    info(
-        "PLAY_DIAGNOSTIC",
-        f"BEFORE | "
-        f"state={self.player.playbackState()} | "
-        f"status={self.player.mediaStatus()} | "
-        f"position={self.player.position()} | "
-        f"source={self.player.source().toString()}"
-    )
-
-    result = original_toggle(self, *args, **kwargs)
-
-    info(
-        "PLAY_DIAGNOSTIC",
-        f"AFTER | "
-        f"state={self.player.playbackState()} | "
-        f"status={self.player.mediaStatus()} | "
-        f"position={self.player.position()}"
-    )
-
-    return result
-
-
-PlaybackController.toggle_play = debug_toggle
-
-
-# ============================================================
-# 3. DIAGNÓSTICO DE FUENTE Y CLIP
-# ============================================================
-
-original_preview = PlaybackController.preview_clip_at
-
-
-@functools.wraps(original_preview)
-def debug_preview(self, timeline_time, autoplay=False):
-
-    project = self.get_project()
-
-    for clip in project.clips:
-        clip_end = clip.timeline_start + clip.duration
-
-        if clip.timeline_start <= timeline_time < clip_end:
-
-            current_src = self.player.source().toLocalFile()
-
-            info(
-                "SOURCE_COMPARE",
-                f"current_src={current_src!r} | "
-                f"clip.source={clip.source!r} | "
-                f"equal={current_src == clip.source} | "
-                f"loading={self._loading_source} | "
-                f"autoplay={autoplay}"
-            )
-
-            break
-
-    return original_preview(
-        self,
-        timeline_time,
-        autoplay
-    )
-
-
-PlaybackController.preview_clip_at = debug_preview
-
-
-# ============================================================
-# 4. DIAGNÓSTICO DEL CURSOR AL PULSAR PLAY
-# ============================================================
-
-original_toggle_play = PlaybackController.toggle_play
-
-
-@functools.wraps(original_toggle_play)
-def debug_toggle_play(self, *args, **kwargs):
-
-    timeline = self.get_timeline()
-
-    if timeline is not None:
-
-        pps = timeline.pps
-        cursor_x = timeline.cursor_x
-
-        seconds = cursor_x / pps if pps else 0.0
-
-        info(
-            "CURSOR_DEBUG",
-            f"cursor_x={cursor_x:.2f} | "
-            f"pps={pps:.2f} | "
-            f"seconds={seconds:.3f}"
-        )
-
-    return original_toggle_play(
-        self,
-        *args,
-        **kwargs
-    )
-
-
-PlaybackController.toggle_play = debug_toggle_play
-
-
-# ============================================================
-# 5. DIAGNÓSTICO DE SEÑALES DEL REPRODUCTOR
-# ============================================================
-
-original_init = PlaybackController.__init__
-
-
-@functools.wraps(original_init)
-def debug_init(self, *args, **kwargs):
-
-    try:
-
-        original_init(self, *args, **kwargs)
-
-        player = self.player
-
-        player.errorOccurred.connect(
-            lambda err, msg: info(
-                "PLAYBACK_ERROR",
-                f"Error: {err} | Description: {msg}"
-            )
-        )
-
-        player.mediaStatusChanged.connect(
-            lambda status: info(
-                "PLAYBACK_STATE",
-                f"Media status: {status}"
-            )
-        )
-
-        player.playbackStateChanged.connect(
-            lambda state: info(
-                "PLAYBACK_STATE",
-                f"Playback state: {state}"
-            )
-        )
-
-        player.durationChanged.connect(
-            lambda duration: info(
-                "PLAYBACK_STATE",
-                f"Duration: {duration} ms"
-            )
-        )
-
-        player.sourceChanged.connect(
-            lambda source: info(
-                "PLAYBACK_STATE",
-                f"Source: {source.toString()}"
-            )
-        )
-
-        info(
-            "PLAYBACK",
-            "PlaybackController initialized"
-        )
-
-    except Exception:
-
-        exception(
-            "PLAYBACK",
-            "PlaybackController initialization failed"
-        )
-
-        raise
-
-
-PlaybackController.__init__ = debug_init
-
-
-# ============================================================
-# 6. DIAGNÓSTICO DE CLICS EN LA TIMELINE
-# ============================================================
-
-original_mouse_press = TimelineView.mousePressEvent
-
-
-@functools.wraps(original_mouse_press)
-def debug_mouse_press(self, event):
-
-    pos = event.position().toPoint()
-    scene_pos = self.mapToScene(pos)
-    item = self.itemAt(pos)
-
-    info(
-        "MOUSE_DEBUG",
-        f"ENTER | "
-        f"button={event.button()} | "
-        f"scene_x={scene_pos.x():.2f} | "
-        f"cursor_before={self.cursor_x:.2f} | "
-        f"item={type(item).__name__ if item else None}"
-    )
-
-    result = original_mouse_press(self, event)
-
-    info(
-        "MOUSE_DEBUG",
-        f"EXIT | cursor_after={self.cursor_x:.2f}"
-    )
-
-    return result
-
-
-TimelineView.mousePressEvent = debug_mouse_press
-
-
-# ============================================================
-# 7. DIAGNÓSTICO DE positionChanged
-# ============================================================
-
-original_position_changed = PlaybackController._on_position_changed
-
-
-@functools.wraps(original_position_changed)
-def debug_position_changed(self, position_ms):
-
-    timeline = self.get_timeline()
-    clip = self._active_clip
-
-    info(
-        "POSITION_DEBUG",
-        f"position_ms={position_ms} | "
-        f"loading={self._loading_source} | "
-        f"pending_seek={self._pending_seek} | "
-        f"player_position={self.player.position()} | "
-        f"active_clip_start={clip.timeline_start if clip else None} | "
-        f"active_clip_source_in={clip.source_in if clip else None} | "
-        f"cursor_before={timeline.cursor_x if timeline else None}"
-    )
-
-    result = original_position_changed(
-        self,
-        position_ms
-    )
-
-    info(
-        "POSITION_DEBUG",
-        f"cursor_after={timeline.cursor_x if timeline else None}"
-    )
-
-    return result
-
-
-PlaybackController._on_position_changed = debug_position_changed
-
-
-# ============================================================
-# 9. DIAGNÓSTICO INTERNO DE _on_media_status
-# ============================================================
-
-original_media_status = PlaybackController._on_media_status
-
-
-@functools.wraps(original_media_status)
-def debug_media_status(self, status):
-
-    info(
-        "MEDIA_STATUS_DEBUG",
-        f"BEFORE | "
-        f"status={status} | "
-        f"loading={self._loading_source} | "
-        f"pending_seek={self._pending_seek} | "
-        f"position={self.player.position()} | "
-        f"state={self.player.playbackState()} | "
-        f"source={self.player.source().toString()}"
-    )
-
-    result = original_media_status(self, status)
-
-    info(
-        "MEDIA_STATUS_DEBUG",
-        f"AFTER | "
-        f"status={status} | "
-        f"loading={self._loading_source} | "
-        f"pending_seek={self._pending_seek} | "
-        f"position={self.player.position()} | "
-        f"state={self.player.playbackState()}"
-    )
-
-    return result
-
-
-PlaybackController._on_media_status = debug_media_status
-
-
-# ============================================================
-# 10. DIAGNÓSTICO DE preview_clip_at
-# ============================================================
-
-previous_preview = PlaybackController.preview_clip_at
-
-
-@functools.wraps(previous_preview)
-def inspect_preview(self, timeline_time, autoplay=False):
-
-    source_before = self.player.source().toLocalFile()
-
-    info(
-        "PREVIEW_INTERNAL",
-        f"BEFORE | "
-        f"time={timeline_time:.3f} | "
-        f"autoplay={autoplay} | "
-        f"loading={self._loading_source} | "
-        f"pending={self._pending_seek} | "
-        f"source={source_before!r}"
-    )
-
-    result = previous_preview(
-        self,
-        timeline_time,
-        autoplay
-    )
-
-    source_after = self.player.source().toLocalFile()
-
-    info(
-        "PREVIEW_INTERNAL",
-        f"AFTER | "
-        f"loading={self._loading_source} | "
-        f"pending={self._pending_seek} | "
-        f"position={self.player.position()} | "
-        f"state={self.player.playbackState()} | "
-        f"source={source_after!r}"
-    )
-
-    return result
-
-
-PlaybackController.preview_clip_at = inspect_preview
-
-# ============================================================
-# 11. SEGUIMIENTO DE _active_clip
-# ============================================================
-
-original_preview_active = PlaybackController.preview_clip_at
-
-
-@functools.wraps(original_preview_active)
-def trace_active_clip(self, timeline_time, autoplay=False):
-
-    info(
-        "ACTIVE_CLIP",
-        f"BEFORE | "
-        f"active_clip={self._active_clip!r} | "
-        f"time={timeline_time}"
-    )
-
-    result = original_preview_active(
-        self,
-        timeline_time,
-        autoplay
-    )
-
-    info(
-        "ACTIVE_CLIP",
-        f"AFTER | "
-        f"active_clip={self._active_clip!r} | "
-        f"loading={self._loading_source}"
-    )
-
-    return result
-
-
-PlaybackController.preview_clip_at = trace_active_clip
-
-
-original_stop = PlaybackController.stop
-
-
-@functools.wraps(original_stop)
-def trace_stop(self, *args, **kwargs):
-
-    info(
-        "ACTIVE_CLIP",
-        f"STOP CALLED | active_clip={self._active_clip!r}"
-    )
-
-    return original_stop(self, *args, **kwargs)
-
-
-PlaybackController.stop = trace_stop
-
-# ============================================================
-# 10. DIAGNÓSTICO DE CLICS EN MEDIA CARD
-# ============================================================
-
-original_media_mouse_press = MediaCard.mousePressEvent
-
-
-@functools.wraps(original_media_mouse_press)
-def debug_media_mouse_press(self, event):
-
-    info(
-        "MEDIA_CLICK_DEBUG",
-        f"CLICK RECEIVED | "
-        f"button={event.button()} | "
-        f"path={self.path!r} | "
-        f"selected_before={self.selected}"
-    )
-
-    result = original_media_mouse_press(self, event)
-
-    info(
-        "MEDIA_CLICK_DEBUG",
-        f"CLICK PROCESSED | "
-        f"path={self.path!r} | "
-        f"selected_after={self.selected}"
-    )
-
-    return result
-
-
-MediaCard.mousePressEvent = debug_media_mouse_press
-
-# ============================================================
-# 12. PRUEBA DE FRAMEBUFFER NATIVO
-# ============================================================
-
-class Frame(ctypes.Structure):
-    _fields_ = [
-        ("pixels", ctypes.POINTER(ctypes.c_ubyte)),
-        ("width", ctypes.c_int),
-        ("height", ctypes.c_int),
-        ("stride", ctypes.c_int),
-    ]
-
-class Image(ctypes.Structure):
-    _fields_ = [
-        ("pixels", ctypes.POINTER(ctypes.c_ubyte)),
-        ("width", ctypes.c_int),
-        ("height", ctypes.c_int),
-        ("stride", ctypes.c_int),
-    ]
-
-engine_path = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "engine", "build", "engine.dll"
+    make_play_diagnostic
 )
 
-engine = ctypes.CDLL(engine_path)
+
+# --- Diagnóstico de Fuente ---
+
+def make_preview_debugger(original):
+
+    @functools.wraps(original)
+    def wrapper(self, timeline_time, autoplay=False):
+
+        project = self.get_project()
+
+        for clip in project.clips:
+            if clip.timeline_start <= timeline_time < clip.timeline_start + clip.duration:
+
+                current_src = self.player.source().toLocalFile()
+
+                info(
+                    "SOURCE_COMPARE",
+                    f"src={current_src!r} | clip={clip.source!r}"
+                )
+
+                break
+
+        return original(self, timeline_time, autoplay)
+
+    return wrapper
+
+
+patch_method(
+    PlaybackController,
+    "preview_clip_at",
+    make_preview_debugger
+)
+
+
+# --- Diagnóstico de Cursor al Play ---
+
+def make_cursor_debugger(original):
+
+    @functools.wraps(original)
+    def wrapper(self, *args, **kwargs):
+
+        timeline = self.get_timeline()
+
+        if timeline:
+            secs = timeline.cursor_x / timeline.pps if timeline.pps else 0
+
+            info(
+                "CURSOR_DEBUG",
+                f"x={timeline.cursor_x:.2f} | s={secs:.3f}"
+            )
+
+        return original(self, *args, **kwargs)
+
+    return wrapper
+
+
+patch_method(
+    PlaybackController,
+    "toggle_play",
+    make_cursor_debugger
+)
+
+
+# --- Señales del Player ---
+
+def make_init_debugger(original):
+
+    @functools.wraps(original)
+    def wrapper(self, *args, **kwargs):
+
+        original(self, *args, **kwargs)
+
+        p = self.player
+
+        p.errorOccurred.connect(
+            lambda e, m: info("PLAYBACK_ERROR", f"{e}: {m}")
+        )
+
+        p.mediaStatusChanged.connect(
+            lambda s: info("PLAYBACK_STATE", f"Media: {s}")
+        )
+
+        p.playbackStateChanged.connect(
+            lambda s: info("PLAYBACK_STATE", f"State: {s}")
+        )
+
+        info("PLAYBACK", "Initialized")
+
+    return wrapper
+
+
+patch_method(
+    PlaybackController,
+    "__init__",
+    make_init_debugger
+)
+
+
+# --- Mouse Events ---
+
+def make_mouse_debugger(category):
+
+    def decorator(original):
+
+        @functools.wraps(original)
+        def wrapper(self, event):
+
+            pos = event.position().toPoint()
+
+            item = self.itemAt(pos) if hasattr(self, "itemAt") else None
+
+            info(
+                category,
+                f"CLICK | x={pos.x()} "
+                f"| item={type(item).__name__ if item else 'None'}"
+            )
+
+            return original(self, event)
+
+        return wrapper
+
+    return decorator
+
+
+if hasattr(TimelineView, "mousePressEvent"):
+    patch_method(
+        TimelineView,
+        "mousePressEvent",
+        make_mouse_debugger("MOUSE_DEBUG")
+    )
+
+
+if hasattr(MediaCard, "mousePressEvent"):
+    patch_method(
+        MediaCard,
+        "mousePressEvent",
+        make_mouse_debugger("MEDIA_CLICK")
+    )
+
+
+# --- Position Changed ---
+
+def make_pos_changed_debugger(original):
+
+    @functools.wraps(original)
+    def wrapper(self, position_ms):
+
+        clip = self._active_clip
+
+        info(
+            "POSITION_DEBUG",
+            f"ms={position_ms} "
+            f"| clip_start={clip.timeline_start if clip else None}"
+        )
+
+        return original(self, position_ms)
+
+    return wrapper
+
+
+if hasattr(PlaybackController, "_on_position_changed"):
+    patch_method(
+        PlaybackController,
+        "_on_position_changed",
+        make_pos_changed_debugger
+    )
+
+
+# ============================================================
+# 3. MOTOR NATIVO
+# ============================================================
+
+# Una sola estructura para Frame e Image.
+class Buffer(ctypes.Structure):
+    _fields_ = [
+        ("pixels", ctypes.POINTER(ctypes.c_ubyte)),
+        ("width", ctypes.c_int),
+        ("height", ctypes.c_int),
+        ("stride", ctypes.c_int)
+    ]
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+ENGINE_PATH = os.path.join(
+    BASE_DIR, "engine", "build", "engine.dll"
+)
+
+IMAGE_PATH = os.path.join(BASE_DIR, "ruka.png")
+
+engine = ctypes.CDLL(ENGINE_PATH)
+
+
+# Declaraciones de funciones nativas
+
+engine.image_load.argtypes = [ctypes.c_char_p]
+engine.image_load.restype = ctypes.POINTER(Buffer)
+
+engine.image_destroy.argtypes = [ctypes.POINTER(Buffer)]
+engine.image_destroy.restype = None
 
 engine.frame_create.argtypes = [ctypes.c_int, ctypes.c_int]
-engine.frame_create.restype = ctypes.POINTER(Frame)
+engine.frame_create.restype = ctypes.POINTER(Buffer)
 
+engine.frame_destroy.argtypes = [ctypes.POINTER(Buffer)]
+engine.frame_destroy.restype = None
+
+engine.image_draw.argtypes = [
+    ctypes.POINTER(Buffer),
+    ctypes.POINTER(Buffer),
+    ctypes.c_int,
+    ctypes.c_int
+]
+engine.image_draw.restype = None
 engine.frame_fill.argtypes = [
-    ctypes.POINTER(Frame),
+    ctypes.POINTER(Buffer),
     ctypes.c_ubyte,
     ctypes.c_ubyte,
     ctypes.c_ubyte,
     ctypes.c_ubyte
 ]
+engine.frame_fill.restype = None
 
-engine.frame_destroy.argtypes = [ctypes.POINTER(Frame)]
-engine.frame_destroy.restype = None
+engine.image_draw_scaled.argtypes = [
+    ctypes.POINTER(Buffer),
+    ctypes.POINTER(Buffer),
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int
+]
+engine.image_draw_scaled.restype = None
 
 engine.image_create.argtypes = [ctypes.c_int, ctypes.c_int]
-engine.image_create.restype = ctypes.POINTER(Image)
-
-engine.image_destroy.argtypes = [ctypes.POINTER(Image)]
-engine.image_destroy.restype = None
-
-original_ui_init = EditorUI.__init__
-
-
-@functools.wraps(original_ui_init)
-def debug_ui_init(self, window):
-
-    original_ui_init(self, window)
-
-    def test_framebuffer():
-
-        frame = None
-
-        try:
-            info("ENGINE_TEST", "Creating framebuffer")
-
-            frame = engine.frame_create(640, 360)
-
-            if not frame:
-                raise RuntimeError("Framebuffer allocation failed")
-
-            engine.frame_fill(frame, 255, 0, 0, 255)
-
-            info("ENGINE_TEST", "Displaying native framebuffer")
-
-            self.preview_stack.setCurrentWidget(self.image_preview)
-            self.image_preview.show_engine_frame(frame)
-
-            info("ENGINE_TEST", "Framebuffer displayed successfully")
-
-        except Exception:
-            exception("ENGINE_TEST", "Framebuffer test failed")
-
-        finally:
-            if frame:
-                engine.frame_destroy(frame)
-                info("ENGINE_TEST", "Framebuffer memory released")
-        image = None
-
-        try:
-            info("ENGINE_TEST", "Creating native image")
-
-            image = engine.image_create(800, 600)
-
-            if not image:
-                raise RuntimeError("Image allocation failed")
-
-            info(
-                "ENGINE_TEST",
-                f"Image dimensions: {image.contents.width}x{image.contents.height}"
-            )
-
-            info(
-                "ENGINE_TEST",
-                f"Image stride: {image.contents.stride}"
-            )
-
-        except Exception:
-            exception("ENGINE_TEST", "Image test failed")
-            raise
-
-        finally:
-            if image:
-                engine.image_destroy(image)
-                info("ENGINE_TEST", "Image memory released")
-
-    QTimer.singleShot(0, test_framebuffer)
-
-
-EditorUI.__init__ = debug_ui_init
+engine.image_create.restype = ctypes.POINTER(Buffer)
 
 # ============================================================
-# 9. EJECUTAR LA APLICACIÓN
+# 4. PRUEBAS DEL MOTOR
+# ============================================================
+
+def test_image_loading(engine, path):
+
+    info("ENGINE_TEST", f"Loading image: {path}")
+
+    image = engine.image_load(os.fsencode(path))
+
+    if not image:
+        raise RuntimeError(f"Could not load image: {path}")
+
+    try:
+        width = image.contents.width
+        height = image.contents.height
+        stride = image.contents.stride
+
+        info("ENGINE_TEST", f"Dimensions: {width}x{height}")
+        info("ENGINE_TEST", f"Stride: {stride}")
+
+        if stride != width * 4:
+            raise RuntimeError("Unexpected RGBA stride")
+
+        info("ENGINE_TEST", "Image loaded successfully")
+
+    finally:
+        engine.image_destroy(image)
+        info("ENGINE_TEST", "Image memory released")
+
+
+def test_image_draw(engine, path):
+
+    info("ENGINE_TEST", "Testing image_draw")
+
+    frame = engine.frame_create(1920, 1080)
+    image = engine.image_load(os.fsencode(path))
+
+    try:
+        if not frame or not image:
+            raise RuntimeError("Could not create frame or load image")
+
+        src = image.contents
+        dst = frame.contents
+
+        if src.width > dst.width or src.height > dst.height:
+            raise RuntimeError("Image does not fit inside frame")
+
+        engine.image_draw(frame, image, 0, 0)
+
+        src_address = ctypes.cast(
+            src.pixels, ctypes.c_void_p
+        ).value
+
+        dst_address = ctypes.cast(
+            dst.pixels, ctypes.c_void_p
+        ).value
+
+        for y in range(src.height):
+
+            source_row = ctypes.string_at(
+                src_address + y * src.stride,
+                src.stride
+            )
+
+            frame_row = ctypes.string_at(
+                dst_address + y * dst.stride,
+                src.stride
+            )
+
+            if source_row != frame_row:
+                raise RuntimeError(f"Pixel mismatch on row {y}")
+
+        info("ENGINE_TEST", "image_draw pixel verification successful")
+
+    finally:
+        if image:
+            engine.image_destroy(image)
+
+        if frame:
+            engine.frame_destroy(frame)
+
+def test_image_draw_scaled(engine):
+    info("ENGINE_TEST", "Testing image_draw_scaled")
+
+    frame = engine.frame_create(4, 4)
+    image = engine.image_create(2, 2)
+
+    try:
+        if not frame or not image:
+            raise RuntimeError("Could not create frame or image")
+
+        # Imagen roja opaca de 2x2.
+        engine.frame_fill(image, 255, 0, 0, 255)
+
+        # Dibujarla escalada a 4x4.
+        engine.image_draw_scaled(frame, image, 0, 0, 4, 4)
+
+        pixels = ctypes.string_at(
+            frame.contents.pixels,
+            frame.contents.stride * frame.contents.height
+        )
+
+        for i in range(0, len(pixels), 4):
+            if list(pixels[i:i + 4]) != [255, 0, 0, 255]:
+                raise RuntimeError(
+                    f"Unexpected pixel at offset {i}: {list(pixels[i:i + 4])}"
+                )
+
+        info("ENGINE_TEST", "image_draw_scaled verification successful")
+
+    finally:
+        if image:
+            engine.image_destroy(image)
+
+        if frame:
+            engine.frame_destroy(frame)
+
+def test_alpha_blending(engine):
+
+    info("ENGINE_TEST", "Testing alpha blending")
+
+    frame = engine.frame_create(1, 1)
+    image = engine.frame_create(1, 1)
+
+    try:
+        # Fondo azul
+        engine.frame_fill(frame, 0, 0, 255, 255)
+
+        # Imagen roja semitransparente
+        engine.frame_fill(image, 255, 0, 0, 128)
+
+        engine.image_draw(frame, image, 0, 0)
+
+        pixel = bytes(frame.contents.pixels[:4])
+
+        info("ENGINE_TEST", f"Blended pixel: {list(pixel)}")
+
+        expected = [128, 0, 126, 255]
+
+        if list(pixel) != expected:
+            raise RuntimeError(
+                f"Unexpected blending result: {list(pixel)}"
+            )
+
+        info("ENGINE_TEST", "Alpha blending successful")
+
+    finally:
+        engine.frame_destroy(image)
+        engine.frame_destroy(frame)
+
+
+# ============================================================
+# DIAGNÓSTICO DE ARRASTRE EN MEDIA CARD
+# ============================================================
+
+original_mouse_press = MediaCard.mousePressEvent
+original_mouse_move = MediaCard.mouseMoveEvent
+
+@functools.wraps(original_mouse_press)
+def debug_media_press(self, event):
+    if event.button() == Qt.MouseButton.LeftButton:
+        info("DRAG", f"Mouse PRESSED on card: {self.path}")
+    return original_mouse_press(self, event)
+
+@functools.wraps(original_mouse_move)
+def debug_media_move(self, event):
+    # Solo logueamos si se está moviendo con el botón izquierdo pulsado
+    if event.buttons() & Qt.MouseButton.LeftButton:
+        current_pos = event.position().toPoint()
+        # Calculamos la distancia manualmente para el log
+        start = getattr(self, '_drag_start', None)
+        if start is not None:
+            dist = (current_pos - start).manhattanLength()
+            threshold = QApplication.startDragDistance()
+            info("DRAG", f"Moving... Dist: {dist:.0f} / Threshold: {threshold}")
+            
+            if dist >= threshold:
+                info("DRAG", ">>> DRAG TRIGGERED <<<")
+                
+    return original_mouse_move(self, event)
+
+# Aplicamos los parches
+MediaCard.mousePressEvent = debug_media_press
+MediaCard.mouseMoveEvent = debug_media_move
+
+
+# ============================================================
+# DIAGNÓSTICO DE RECEPCIÓN EN PREVIEW
+# ============================================================
+from ui.ui import PreviewWidget # Asegúrate de importar tu widget de preview
+
+original_drag_enter = PreviewWidget.dragEnterEvent if hasattr(PreviewWidget, 'dragEnterEvent') else None
+original_drop = PreviewWidget.dropEvent if hasattr(PreviewWidget, 'dropEvent') else None
+
+def debug_drag_enter(self, event):
+    info("DROP_ZONE", f"Something is hovering over me! Formats: {event.mimeData().formats()}")
+    event.acceptProposedAction() # ¡IMPORTANTE! Esto le dice a Qt "aquí se puede soltar"
+    if original_drag_enter:
+        original_drag_enter(self, event)
+
+def debug_drop(self, event):
+    info("DROP_ZONE", f"ITEM DROPPED! Data: {event.mimeData().text()}")
+    if original_drop:
+        original_drop(self, event)
+
+if hasattr(PreviewWidget, 'dragEnterEvent'):
+    PreviewWidget.dragEnterEvent = debug_drag_enter
+if hasattr(PreviewWidget, 'dropEvent'):
+    PreviewWidget.dropEvent = debug_drop
+
+# Ejecutar pruebas
+
+try:
+    test_image_loading(engine, IMAGE_PATH)
+    test_image_draw(engine, IMAGE_PATH)
+    test_alpha_blending(engine)
+    test_image_draw_scaled(engine)
+
+except Exception:
+    exception("ENGINE_TEST", "Native engine test failed")
+    raise
+
+
+# ============================================================
+# 5. EJECUCIÓN
 # ============================================================
 
 try:
-
-    runpy.run_path(
-        "editor.py",
-        run_name="__main__"
-    )
+    runpy.run_path("editor.py", run_name="__main__")
 
 except SystemExit:
-
-    raise
+    pass
 
 except Exception:
-
-    exception(
-        "SYSTEM",
-        "Application terminated"
-    )
-
-    raise
+    exception("SYSTEM", "App terminated")
 
 finally:
-
-    info(
-        "SYSTEM",
-        "Debug session finished"
-    )
-
     for handler in logger.handlers:
         handler.flush()

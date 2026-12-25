@@ -21,27 +21,47 @@ const char* engine_version(void)
     return "0.1.0";
 }
 
-Frame* frame_create(int width, int height)
+static unsigned char* allocate_pixels(
+    int width,
+    int height,
+    int* stride)
 {
-    if (width <= 0 || height <= 0)
+    if (!stride || width <= 0 || height <= 0)
         return nullptr;
 
     if (width > std::numeric_limits<int>::max() / 4)
         return nullptr;
 
-    size_t stride = static_cast<size_t>(width) * 4;
+    size_t row_stride = static_cast<size_t>(width) * 4;
 
     if (static_cast<size_t>(height) >
-        std::numeric_limits<size_t>::max() / stride)
+        std::numeric_limits<size_t>::max() / row_stride)
         return nullptr;
 
+    unsigned char* pixels = static_cast<unsigned char*>(
+        std::calloc(static_cast<size_t>(height), row_stride)
+    );
+
+    if (!pixels)
+        return nullptr;
+
+    *stride = static_cast<int>(row_stride);
+
+    return pixels;
+}
+
+
+Frame* frame_create(int width, int height)
+{
     Frame* frame = static_cast<Frame*>(std::malloc(sizeof(Frame)));
 
     if (!frame)
         return nullptr;
 
-    frame->pixels = static_cast<unsigned char*>(
-        std::calloc(static_cast<size_t>(height), stride)
+    frame->pixels = allocate_pixels(
+        width,
+        height,
+        &frame->stride
     );
 
     if (!frame->pixels)
@@ -52,11 +72,9 @@ Frame* frame_create(int width, int height)
 
     frame->width = width;
     frame->height = height;
-    frame->stride = static_cast<int>(stride);
 
     return frame;
 }
-
 void frame_destroy(Frame* frame)
 {
     if (!frame)
@@ -95,25 +113,15 @@ void frame_fill(
 
 Image* image_create(int width, int height)
 {
-    if (width <= 0 || height <= 0)
-        return nullptr;
-
-    if (width > std::numeric_limits<int>::max() / 4)
-        return nullptr;
-
-    size_t stride = static_cast<size_t>(width) * 4;
-
-    if (static_cast<size_t>(height) >
-        std::numeric_limits<size_t>::max() / stride)
-        return nullptr;
-
     Image* image = static_cast<Image*>(std::malloc(sizeof(Image)));
 
     if (!image)
         return nullptr;
 
-    image->pixels = static_cast<unsigned char*>(
-        std::calloc(static_cast<size_t>(height), stride)
+    image->pixels = allocate_pixels(
+        width,
+        height,
+        &image->stride
     );
 
     if (!image->pixels)
@@ -124,7 +132,6 @@ Image* image_create(int width, int height)
 
     image->width = width;
     image->height = height;
-    image->stride = static_cast<int>(stride);
 
     return image;
 }
@@ -167,6 +174,132 @@ Image* image_load(const char* path)
 
     return image;
 }
+
+
+
+void image_draw(
+    Frame* frame,
+    Image* image,
+    int x,
+    int y)
+{
+    if (!frame || !image || !frame->pixels || !image->pixels)
+        return;
+
+    for (int iy = 0; iy < image->height; iy++)
+    {
+        int dy = y + iy;
+
+        if (dy < 0 || dy >= frame->height)
+            continue;
+
+        for (int ix = 0; ix < image->width; ix++)
+        {
+            int dx = x + ix;
+
+            if (dx < 0 || dx >= frame->width)
+                continue;
+
+            unsigned char* src =
+                image->pixels +
+                static_cast<size_t>(iy) * image->stride +
+                static_cast<size_t>(ix) * 4;
+
+            unsigned char* dst =
+                frame->pixels +
+                static_cast<size_t>(dy) * frame->stride +
+                static_cast<size_t>(dx) * 4;
+
+            float alpha = src[3] / 255.0f;
+            float inverse_alpha = 1.0f - alpha;
+
+            dst[0] = static_cast<unsigned char>(
+                src[0] * alpha + dst[0] * inverse_alpha
+            );
+
+            dst[1] = static_cast<unsigned char>(
+                src[1] * alpha + dst[1] * inverse_alpha
+            );
+
+            dst[2] = static_cast<unsigned char>(
+                src[2] * alpha + dst[2] * inverse_alpha
+            );
+
+            dst[3] = static_cast<unsigned char>(
+                src[3] + dst[3] * inverse_alpha
+            );
+        }
+    }
+}
+
+void image_draw_scaled(
+    Frame* frame,
+    Image* image,
+    int x,
+    int y,
+    int width,
+    int height)
+{
+    if (!frame || !image || !frame->pixels || !image->pixels)
+        return;
+
+    if (width <= 0 || height <= 0)
+        return;
+
+    for (int iy = 0; iy < height; iy++)
+    {
+        int dy = y + iy;
+
+        if (dy < 0 || dy >= frame->height)
+            continue;
+
+        int sy = static_cast<int>(
+            static_cast<double>(iy) * image->height / height
+        );
+
+        for (int ix = 0; ix < width; ix++)
+        {
+            int dx = x + ix;
+
+            if (dx < 0 || dx >= frame->width)
+                continue;
+
+            int sx = static_cast<int>(
+                static_cast<double>(ix) * image->width / width
+            );
+
+            unsigned char* src =
+                image->pixels +
+                static_cast<size_t>(sy) * image->stride +
+                static_cast<size_t>(sx) * 4;
+
+            unsigned char* dst =
+                frame->pixels +
+                static_cast<size_t>(dy) * frame->stride +
+                static_cast<size_t>(dx) * 4;
+
+            float alpha = src[3] / 255.0f;
+            float inverse_alpha = 1.0f - alpha;
+
+            dst[0] = static_cast<unsigned char>(
+                src[0] * alpha + dst[0] * inverse_alpha
+            );
+
+            dst[1] = static_cast<unsigned char>(
+                src[1] * alpha + dst[1] * inverse_alpha
+            );
+
+            dst[2] = static_cast<unsigned char>(
+                src[2] * alpha + dst[2] * inverse_alpha
+            );
+
+            dst[3] = static_cast<unsigned char>(
+                src[3] + dst[3] * inverse_alpha
+            );
+        }
+    }
+}
+
 
 void image_destroy(Image* image)
 {

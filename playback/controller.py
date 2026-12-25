@@ -195,7 +195,8 @@ class PlaybackController(QObject):
 
         self.parent().ui.image_preview.show_frame(
             clip.source,
-            0
+            0,
+            clip
         )
         self._image_clock.start()
         self._image_timer.start()
