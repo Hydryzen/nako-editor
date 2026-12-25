@@ -574,38 +574,39 @@ def debug_ui_init(self, window):
             if frame:
                 engine.frame_destroy(frame)
                 info("ENGINE_TEST", "Framebuffer memory released")
+        image = None
+
+        try:
+            info("ENGINE_TEST", "Creating native image")
+
+            image = engine.image_create(800, 600)
+
+            if not image:
+                raise RuntimeError("Image allocation failed")
+
+            info(
+                "ENGINE_TEST",
+                f"Image dimensions: {image.contents.width}x{image.contents.height}"
+            )
+
+            info(
+                "ENGINE_TEST",
+                f"Image stride: {image.contents.stride}"
+            )
+
+        except Exception:
+            exception("ENGINE_TEST", "Image test failed")
+            raise
+
+        finally:
+            if image:
+                engine.image_destroy(image)
+                info("ENGINE_TEST", "Image memory released")
 
     QTimer.singleShot(0, test_framebuffer)
 
 
 EditorUI.__init__ = debug_ui_init
-
-
-def test_image():
-    image = None
-
-    try:
-        info("ENGINE_TEST", "Creating native image")
-
-        image = engine.image_create(800, 600)
-
-        if not image:
-            raise RuntimeError("Image allocation failed")
-
-        info("ENGINE_TEST", f"Dimensions: {image.contents.width}x{image.contents.height}")
-        info("ENGINE_TEST", f"Stride: {image.contents.stride}")
-
-    except Exception:
-        exception("ENGINE_TEST", "Image test failed")
-        raise
-
-    finally:
-        if image:
-            engine.image_destroy(image)
-            info("ENGINE_TEST", "Image memory released")
-
-
-QTimer.singleShot(100, test_image)
 
 # ============================================================
 # 9. EJECUTAR LA APLICACIÓN

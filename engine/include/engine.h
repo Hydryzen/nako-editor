@@ -36,6 +36,7 @@ __declspec(dllexport) void frame_fill(
 );
 
 __declspec(dllexport) Image* image_create(int width, int height);
+__declspec(dllexport) Image* image_load(const char* path);
 __declspec(dllexport) void image_destroy(Image* image);
 
 #ifdef __cplusplus

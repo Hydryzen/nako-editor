@@ -132,3 +132,23 @@ AttributeError: function 'frame_create' not found
 [2026-12-25 06:22:58] [INFO] [ENGINE_TEST] Framebuffer displayed successfully
 [2026-12-25 06:22:58] [INFO] [ENGINE_TEST] Framebuffer memory released
 [2026-12-25 06:23:00] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 06:25:21] [INFO] ============================================================
+[2026-12-25 06:25:21] [INFO] [SYSTEM] Debug session started
+[2026-12-25 06:25:21] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 06:25:21] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 06:25:21] [INFO] ============================================================
+[2026-12-25 06:25:21] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 06:25:21] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 06:25:21] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 06:25:21] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 06:25:22] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 06:25:22] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Creating framebuffer
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Displaying native framebuffer
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Framebuffer displayed successfully
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Framebuffer memory released
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Creating native image
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Image dimensions: 800x600
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Image stride: 3200
+[2026-12-25 06:25:22] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 06:25:24] [INFO] [SYSTEM] Debug session finished

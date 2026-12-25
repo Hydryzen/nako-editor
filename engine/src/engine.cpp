@@ -3,6 +3,9 @@
 #include <cstdlib>
 #include <cstdint>
 #include <limits>
+#define STB_IMAGE_IMPLEMENTATION
+#include "../libraries/stb_image.h"
+#include <cstring>
 
 int engine_init(void)
 {
@@ -122,6 +125,45 @@ Image* image_create(int width, int height)
     image->width = width;
     image->height = height;
     image->stride = static_cast<int>(stride);
+
+    return image;
+}
+
+Image* image_load(const char* path)
+{
+    if (!path || path[0] == '\0')
+        return nullptr;
+
+    int width;
+    int height;
+    int channels;
+
+    unsigned char* decoded = stbi_load(
+        path,
+        &width,
+        &height,
+        &channels,
+        STBI_rgb_alpha
+    );
+
+    if (!decoded)
+        return nullptr;
+
+    Image* image = image_create(width, height);
+
+    if (!image)
+    {
+        stbi_image_free(decoded);
+        return nullptr;
+    }
+
+    std::memcpy(
+        image->pixels,
+        decoded,
+        static_cast<size_t>(image->stride) * image->height
+    );
+
+    stbi_image_free(decoded);
 
     return image;
 }

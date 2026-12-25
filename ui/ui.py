@@ -1,5 +1,4 @@
 import os
-
 from PySide6.QtCore import Qt, QRectF, QPointF, QMimeData
 from PySide6.QtGui import QDrag
 from PySide6.QtGui import (
