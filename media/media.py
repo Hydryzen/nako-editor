@@ -2,7 +2,7 @@ import subprocess
 import shutil
 import os
 import cv2
-
+import ctypes
 from PySide6.QtCore import (
     Qt,
     QObject,
@@ -295,6 +295,39 @@ class PreviewWidget(QLabel):
 
         self._cap = None
         self._cap_path = None
+
+
+    def show_engine_frame(self, frame):
+        if not frame:
+            return
+
+        width = frame.contents.width
+        height = frame.contents.height
+        stride = frame.contents.stride
+
+        data = ctypes.string_at(
+            frame.contents.pixels,
+            stride * height
+        )
+
+        img = QImage(
+            data,
+            width,
+            height,
+            stride,
+            QImage.Format.Format_RGBA8888
+        ).copy()
+
+        pix = QPixmap.fromImage(img)
+
+        self.setPixmap(
+            pix.scaled(
+                self.width() - 8,
+                self.height() - 8,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            )
+        )
 
     def _get_cap(self, path: str):
         if self._cap is not None and self._cap_path == path:

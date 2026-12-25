@@ -1,7 +1,7 @@
 ﻿
 import runpy
 import functools
-
+from debugger import info, exception
 from debugger import (
     install,
     info,
@@ -15,6 +15,11 @@ from playback.controller import PlaybackController
 from timeline.timeline import TimelineView
 
 from ui.ui import MediaCard, EditorUI
+import ctypes
+import os
+
+from PySide6.QtCore import QTimer
+
 
 # ============================================================
 # 1. INSTRUMENTACIÓN GENERAL
@@ -485,6 +490,123 @@ def debug_media_mouse_press(self, event):
 
 
 MediaCard.mousePressEvent = debug_media_mouse_press
+
+# ============================================================
+# 12. PRUEBA DE FRAMEBUFFER NATIVO
+# ============================================================
+
+class Frame(ctypes.Structure):
+    _fields_ = [
+        ("pixels", ctypes.POINTER(ctypes.c_ubyte)),
+        ("width", ctypes.c_int),
+        ("height", ctypes.c_int),
+        ("stride", ctypes.c_int),
+    ]
+
+class Image(ctypes.Structure):
+    _fields_ = [
+        ("pixels", ctypes.POINTER(ctypes.c_ubyte)),
+        ("width", ctypes.c_int),
+        ("height", ctypes.c_int),
+        ("stride", ctypes.c_int),
+    ]
+
+engine_path = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)),
+    "engine", "build", "engine.dll"
+)
+
+engine = ctypes.CDLL(engine_path)
+
+engine.frame_create.argtypes = [ctypes.c_int, ctypes.c_int]
+engine.frame_create.restype = ctypes.POINTER(Frame)
+
+engine.frame_fill.argtypes = [
+    ctypes.POINTER(Frame),
+    ctypes.c_ubyte,
+    ctypes.c_ubyte,
+    ctypes.c_ubyte,
+    ctypes.c_ubyte
+]
+
+engine.frame_destroy.argtypes = [ctypes.POINTER(Frame)]
+engine.frame_destroy.restype = None
+
+engine.image_create.argtypes = [ctypes.c_int, ctypes.c_int]
+engine.image_create.restype = ctypes.POINTER(Image)
+
+engine.image_destroy.argtypes = [ctypes.POINTER(Image)]
+engine.image_destroy.restype = None
+
+original_ui_init = EditorUI.__init__
+
+
+@functools.wraps(original_ui_init)
+def debug_ui_init(self, window):
+
+    original_ui_init(self, window)
+
+    def test_framebuffer():
+
+        frame = None
+
+        try:
+            info("ENGINE_TEST", "Creating framebuffer")
+
+            frame = engine.frame_create(640, 360)
+
+            if not frame:
+                raise RuntimeError("Framebuffer allocation failed")
+
+            engine.frame_fill(frame, 255, 0, 0, 255)
+
+            info("ENGINE_TEST", "Displaying native framebuffer")
+
+            self.preview_stack.setCurrentWidget(self.image_preview)
+            self.image_preview.show_engine_frame(frame)
+
+            info("ENGINE_TEST", "Framebuffer displayed successfully")
+
+        except Exception:
+            exception("ENGINE_TEST", "Framebuffer test failed")
+
+        finally:
+            if frame:
+                engine.frame_destroy(frame)
+                info("ENGINE_TEST", "Framebuffer memory released")
+
+    QTimer.singleShot(0, test_framebuffer)
+
+
+EditorUI.__init__ = debug_ui_init
+
+
+def test_image():
+    image = None
+
+    try:
+        info("ENGINE_TEST", "Creating native image")
+
+        image = engine.image_create(800, 600)
+
+        if not image:
+            raise RuntimeError("Image allocation failed")
+
+        info("ENGINE_TEST", f"Dimensions: {image.contents.width}x{image.contents.height}")
+        info("ENGINE_TEST", f"Stride: {image.contents.stride}")
+
+    except Exception:
+        exception("ENGINE_TEST", "Image test failed")
+        raise
+
+    finally:
+        if image:
+            engine.image_destroy(image)
+            info("ENGINE_TEST", "Image memory released")
+
+
+QTimer.singleShot(100, test_image)
+
 # ============================================================
 # 9. EJECUTAR LA APLICACIÓN
 # ============================================================

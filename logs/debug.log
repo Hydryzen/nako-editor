@@ -1,181 +1,134 @@
-[2026-12-24 10:16:13] [INFO] ============================================================
-[2026-12-24 10:16:13] [INFO] [SYSTEM] Debug session started
-[2026-12-24 10:16:13] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
-[2026-12-24 10:16:13] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
-[2026-12-24 10:16:13] [INFO] ============================================================
-[2026-12-24 10:16:14] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
-[2026-12-24 10:16:14] [INFO] [PLAYBACK] PlaybackController initialized
-[2026-12-24 10:16:18] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | selected_before=False
-[2026-12-24 10:16:18] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | selected_after=True
-[2026-12-24 10:16:20] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | selected_before=False
-[2026-12-24 10:16:20] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Downloads\\Video Project 4.mp4' | selected_after=True
-[2026-12-24 10:16:25] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:25] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:26] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:26] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:29] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:29] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:30] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=164.00 | cursor_before=0.00 | item=None
-[2026-12-24 10:16:30] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=3.28
-[2026-12-24 10:16:30] [INFO] [PREVIEW_INTERNAL] BEFORE | time=3.280 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:30] [INFO] [PLAYBACK] preview_clip_at called | args=(3.28, False) kwargs={}
-[2026-12-24 10:16:30] [INFO] [ACTIVE_CLIP] STOP CALLED | active_clip=None
-[2026-12-24 10:16:30] [INFO] [PLAYBACK] stop called | args=() kwargs={}
-[2026-12-24 10:16:30] [INFO] [PLAYBACK] stop completed | result=None
-[2026-12-24 10:16:30] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:30] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:30] [INFO] [ACTIVE_CLIP] AFTER | active_clip=None | loading=False
-[2026-12-24 10:16:30] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=164.00
-[2026-12-24 10:16:33] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:33] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:34] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:34] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:37] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:37] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:40] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=False
-[2026-12-24 10:16:40] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:44] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=True
-[2026-12-24 10:16:44] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:44] [INFO] [MEDIA_CLICK_DEBUG] CLICK RECEIVED | button=MouseButton.LeftButton | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_before=True
-[2026-12-24 10:16:44] [INFO] [MEDIA_CLICK_DEBUG] CLICK PROCESSED | path='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | selected_after=True
-[2026-12-24 10:16:45] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=None | time=1.0
-[2026-12-24 10:16:45] [INFO] [PREVIEW_INTERNAL] BEFORE | time=1.000 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:45] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:45] [INFO] [PLAYBACK] preview_clip_at called | args=(1.0, False) kwargs={}
-[2026-12-24 10:16:45] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:45] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:45] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=1.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:46] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=177.00 | cursor_before=50.00 | item=ClipItem
-[2026-12-24 10:16:46] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=1.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=3.54
-[2026-12-24 10:16:46] [INFO] [PREVIEW_INTERNAL] BEFORE | time=3.540 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:46] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:46] [INFO] [PLAYBACK] preview_clip_at called | args=(3.54, False) kwargs={}
-[2026-12-24 10:16:46] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:46] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:46] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=1.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:46] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=177.00
-[2026-12-24 10:16:48] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=79.00 | cursor_before=177.00 | item=ClipItem
-[2026-12-24 10:16:48] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=1.58
-[2026-12-24 10:16:48] [INFO] [PREVIEW_INTERNAL] BEFORE | time=1.580 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:48] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:48] [INFO] [PLAYBACK] preview_clip_at called | args=(1.58, False) kwargs={}
-[2026-12-24 10:16:48] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:48] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:48] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:48] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=79.00
-[2026-12-24 10:16:49] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=38.00 | cursor_before=79.00 | item=ClipItem
-[2026-12-24 10:16:49] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.76
-[2026-12-24 10:16:49] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.760 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:49] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:49] [INFO] [PLAYBACK] preview_clip_at called | args=(0.76, False) kwargs={}
-[2026-12-24 10:16:49] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:49] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:49] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:49] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=38.00
-[2026-12-24 10:16:51] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=40.00 | cursor_before=38.00 | item=QGraphicsRectItem
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.8
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.800 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:51] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at called | args=(0.8, False) kwargs={}
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:51] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=40.00
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.72
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.720 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:51] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at called | args=(0.72, False) kwargs={}
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.44
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.440 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:51] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at called | args=(0.44, False) kwargs={}
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.34
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.340 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:51] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at called | args=(0.34, False) kwargs={}
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.32
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.320 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:51] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at called | args=(0.32, False) kwargs={}
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:51] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.3
-[2026-12-24 10:16:51] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.300 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:51] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:51] [INFO] [PLAYBACK] preview_clip_at called | args=(0.3, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.3
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.300 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(0.3, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=15.00 | cursor_before=15.00 | item=QGraphicsRectItem
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.3
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.300 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(0.3, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=15.00
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.26
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.260 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(0.26, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.12
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.120 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(0.12, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=0.0
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=0.000 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(0.0, False) kwargs={}
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:52] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=102.00 | cursor_before=0.00 | item=ClipItem
-[2026-12-24 10:16:52] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=2.04
-[2026-12-24 10:16:52] [INFO] [PREVIEW_INTERNAL] BEFORE | time=2.040 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:52] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:52] [INFO] [PLAYBACK] preview_clip_at called | args=(2.04, False) kwargs={}
-[2026-12-24 10:16:53] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:53] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:53] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:53] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=102.00
-[2026-12-24 10:16:53] [INFO] [MOUSE_DEBUG] ENTER | button=MouseButton.LeftButton | scene_x=59.00 | cursor_before=102.00 | item=ClipItem
-[2026-12-24 10:16:53] [INFO] [ACTIVE_CLIP] BEFORE | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | time=1.18
-[2026-12-24 10:16:53] [INFO] [PREVIEW_INTERNAL] BEFORE | time=1.180 | autoplay=False | loading=False | pending=None | source=''
-[2026-12-24 10:16:53] [INFO] [SOURCE_COMPARE] current_src='' | clip.source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png' | equal=False | loading=False | autoplay=False
-[2026-12-24 10:16:53] [INFO] [PLAYBACK] preview_clip_at called | args=(1.18, False) kwargs={}
-[2026-12-24 10:16:53] [INFO] [PLAYBACK] preview_clip_at completed | result=None
-[2026-12-24 10:16:53] [INFO] [PREVIEW_INTERNAL] AFTER | loading=False | pending=None | position=0 | state=PlaybackState.StoppedState | source=''
-[2026-12-24 10:16:53] [INFO] [ACTIVE_CLIP] AFTER | active_clip=Clip(id='539f938e-2782-44e6-8755-cf807b9dc001', source='C:\\Users\\user\\Desktop\\Gemini_Generated_Image_qilhyfqilhyfqilh.png', timeline_start=0.0, source_in=0.0, source_out=5.0, track=0, transition_after=None, audio_detached=False, volume=1.0, muted=False) | loading=False
-[2026-12-24 10:16:53] [INFO] [MOUSE_DEBUG] EXIT | cursor_after=59.00
-[2026-12-24 10:16:57] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 05:54:22] [INFO] ============================================================
+[2026-12-25 05:54:22] [INFO] [SYSTEM] Debug session started
+[2026-12-25 05:54:22] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 05:54:22] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 05:54:22] [INFO] ============================================================
+[2026-12-25 05:54:27] [ERROR] [SYSTEM] Application terminated
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 494, in <module>
+    runpy.run_path(
+    ~~~~~~~~~~~~~~^
+        "editor.py",
+        ^^^^^^^^^^^^
+        run_name="__main__"
+        ^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "editor.py", line 324, in <module>
+    engine.frame_create.argtypes = [
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python314\Lib\ctypes\__init__.py", line 486, in __getattr__
+    func = self.__getitem__(name)
+  File "C:\Users\user\AppData\Local\Programs\Python\Python314\Lib\ctypes\__init__.py", line 491, in __getitem__
+    func = self._FuncPtr((name_or_ordinal, self))
+AttributeError: function 'frame_create' not found
+[2026-12-25 05:54:27] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 05:54:27] [CRITICAL] [PYTHON] Unhandled exception
+Traceback (most recent call last):
+  File "c:\Users\user\Desktop\PROGRAMACION\python\editor video\debug_editor.py", line 494, in <module>
+    runpy.run_path(
+    ~~~~~~~~~~~~~~^
+        "editor.py",
+        ^^^^^^^^^^^^
+        run_name="__main__"
+        ^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "<frozen runpy>", line 294, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "editor.py", line 324, in <module>
+    engine.frame_create.argtypes = [
+    ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python314\Lib\ctypes\__init__.py", line 486, in __getattr__
+    func = self.__getitem__(name)
+  File "C:\Users\user\AppData\Local\Programs\Python\Python314\Lib\ctypes\__init__.py", line 491, in __getitem__
+    func = self._FuncPtr((name_or_ordinal, self))
+AttributeError: function 'frame_create' not found
+
+[2026-12-25 05:58:55] [INFO] ============================================================
+[2026-12-25 05:58:55] [INFO] [SYSTEM] Debug session started
+[2026-12-25 05:58:55] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 05:58:55] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 05:58:55] [INFO] ============================================================
+[2026-12-25 05:58:55] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 05:58:55] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 05:58:55] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 05:58:55] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 05:58:58] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 05:58:58] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-25 05:59:08] [INFO] [CURSOR_DEBUG] cursor_x=0.00 | pps=50.00 | seconds=0.000
+[2026-12-25 05:59:08] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.StoppedState | status=MediaStatus.NoMedia | position=0 | source=
+[2026-12-25 05:59:08] [INFO] [PLAYBACK] toggle_play called | args=() kwargs={}
+[2026-12-25 05:59:08] [INFO] [PLAYBACK] toggle_play completed | result=None
+[2026-12-25 05:59:08] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.StoppedState | status=MediaStatus.NoMedia | position=0
+[2026-12-25 05:59:09] [INFO] [CURSOR_DEBUG] cursor_x=0.00 | pps=50.00 | seconds=0.000
+[2026-12-25 05:59:09] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.StoppedState | status=MediaStatus.NoMedia | position=0 | source=
+[2026-12-25 05:59:09] [INFO] [PLAYBACK] toggle_play called | args=() kwargs={}
+[2026-12-25 05:59:09] [INFO] [PLAYBACK] toggle_play completed | result=None
+[2026-12-25 05:59:09] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.StoppedState | status=MediaStatus.NoMedia | position=0
+[2026-12-25 05:59:09] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 06:07:34] [INFO] ============================================================
+[2026-12-25 06:07:34] [INFO] [SYSTEM] Debug session started
+[2026-12-25 06:07:34] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 06:07:34] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 06:07:34] [INFO] ============================================================
+[2026-12-25 06:07:34] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 06:07:34] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 06:07:34] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 06:07:34] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 06:07:34] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 06:07:34] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-25 06:07:36] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 06:11:21] [INFO] ============================================================
+[2026-12-25 06:11:21] [INFO] [SYSTEM] Debug session started
+[2026-12-25 06:11:21] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 06:11:21] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 06:11:21] [INFO] ============================================================
+[2026-12-25 06:11:21] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 06:11:21] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 06:11:21] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 06:11:21] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 06:11:21] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 06:11:21] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-25 06:11:21] [INFO] [ENGINE_TEST] Creating framebuffer
+[2026-12-25 06:11:21] [INFO] [ENGINE_TEST] Displaying native framebuffer
+[2026-12-25 06:11:21] [INFO] [ENGINE_TEST] Framebuffer displayed successfully
+[2026-12-25 06:11:21] [INFO] [ENGINE_TEST] Framebuffer memory released
+[2026-12-25 06:11:25] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 06:12:57] [INFO] ============================================================
+[2026-12-25 06:12:57] [INFO] [SYSTEM] Debug session started
+[2026-12-25 06:12:57] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 06:12:57] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 06:12:57] [INFO] ============================================================
+[2026-12-25 06:12:57] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 06:12:57] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 06:12:57] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 06:12:57] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 06:12:58] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 06:12:58] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-25 06:12:59] [INFO] [ENGINE_TEST] Creating framebuffer
+[2026-12-25 06:12:59] [INFO] [ENGINE_TEST] Displaying native framebuffer
+[2026-12-25 06:12:59] [INFO] [ENGINE_TEST] Framebuffer displayed successfully
+[2026-12-25 06:12:59] [INFO] [ENGINE_TEST] Framebuffer memory released
+[2026-12-25 06:13:00] [INFO] [SYSTEM] Debug session finished
+[2026-12-25 06:22:57] [INFO] ============================================================
+[2026-12-25 06:22:57] [INFO] [SYSTEM] Debug session started
+[2026-12-25 06:22:57] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 06:22:57] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 06:22:57] [INFO] ============================================================
+[2026-12-25 06:22:58] [WARNING] [QT] [default] QObject::startTimer: current thread's event dispatcher has already been destroyed
+[2026-12-25 06:22:58] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 06:22:58] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 06:22:58] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 06:22:58] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 06:22:58] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 06:22:58] [INFO] [PLAYBACK] PlaybackController initialized
+[2026-12-25 06:22:58] [INFO] [ENGINE_TEST] Creating framebuffer
+[2026-12-25 06:22:58] [INFO] [ENGINE_TEST] Displaying native framebuffer
+[2026-12-25 06:22:58] [INFO] [ENGINE_TEST] Framebuffer displayed successfully
+[2026-12-25 06:22:58] [INFO] [ENGINE_TEST] Framebuffer memory released
+[2026-12-25 06:23:00] [INFO] [SYSTEM] Debug session finished

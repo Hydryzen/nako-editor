@@ -19,6 +19,16 @@ from PySide6.QtCore import Qt, QRectF, QPointF, QTimer, QObject, QRunnable, QThr
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider
+import ctypes
+from debugger import info, exception
+
+class Frame(ctypes.Structure):
+    _fields_ = [
+        ("pixels", ctypes.POINTER(ctypes.c_ubyte)),
+        ("width", ctypes.c_int),
+        ("height", ctypes.c_int),
+        ("stride", ctypes.c_int),
+    ]
 
 class MainWindow(QMainWindow):
 
@@ -301,7 +311,64 @@ class MainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, 'Error al exportar', str(e))
 if __name__ == '__main__':
+    engine_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)),
+        'engine', 'build', 'engine.dll'
+    )
+
+    engine = ctypes.CDLL(engine_path)
+
+    engine.engine_init.restype = ctypes.c_int
+    engine.engine_shutdown.restype = None
+    engine.engine_version.restype = ctypes.c_char_p
+    engine.frame_create.argtypes = [
+        ctypes.c_int,
+        ctypes.c_int
+    ]
+    engine.frame_create.restype = ctypes.POINTER(Frame)
+
+    engine.frame_destroy.argtypes = [
+        ctypes.POINTER(Frame)
+    ]
+    engine.frame_destroy.restype = None
+
+    engine.frame_fill.argtypes = [
+        ctypes.POINTER(Frame),
+        ctypes.c_ubyte,
+        ctypes.c_ubyte,
+        ctypes.c_ubyte,
+        ctypes.c_ubyte
+    ]
+    engine.frame_fill.restype = None
+
+    if engine.engine_init() != 0:
+        raise RuntimeError("No se pudo inicializar el motor C++")
+
+    info("ENGINE", f"Version: {engine.engine_version().decode('utf-8')}")
+
+    try:
+        frame = engine.frame_create(640, 360)
+
+        if not frame:
+            raise RuntimeError("Framebuffer allocation failed")
+
+        engine.frame_fill(frame, 255, 0, 0, 255)
+
+        info("ENGINE", f"Dimensions: {frame.contents.width}x{frame.contents.height}")
+        info("ENGINE", f"Stride: {frame.contents.stride}")
+        info("ENGINE", f"First pixel: {list(frame.contents.pixels[:4])}")
+
+        engine.frame_destroy(frame)
+
+    except Exception:
+        exception("ENGINE", "Framebuffer test failed")
+        raise
+
     app = QApplication(sys.argv)
-    win = MainWindow()
-    win.show()
-    sys.exit(app.exec())
+
+    try:
+        win = MainWindow()
+        win.show()
+        sys.exit(app.exec())
+    finally:
+        engine.engine_shutdown()
