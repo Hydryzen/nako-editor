@@ -1720,3 +1720,260 @@ Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.githu
 [2026-12-25 13:11:10] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.PlayingState | status=MediaStatus.BufferedMedia
 [2026-12-25 13:11:10] [INFO] [PLAYBACK_STATE] State: PlaybackState.PausedState
 [2026-12-25 13:11:10] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.PausedState
+[2026-12-25 13:44:02] [INFO] ============================================================
+[2026-12-25 13:44:02] [INFO] [SYSTEM] Debug session started
+[2026-12-25 13:44:02] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 13:44:02] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 13:44:02] [INFO] ============================================================
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 13:44:02] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 13:44:02] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 13:44:02] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 13:44:02] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 13:44:02] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 13:44:02] [WARNING] [QT] [default] QFontDatabase: Cannot find font directory C:/Users/user/AppData/Local/Programs/Python/Python314/Lib/site-packages/PySide6/lib/fonts.
+Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.github.io/ for example) or switch to fontconfig.
+[2026-12-25 13:44:02] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 13:44:02] [INFO] [PLAYBACK] Initialized
+[2026-12-25 13:44:02] [WARNING] [QT] [default] This plugin does not support propagateSizeHints()
+[2026-12-25 13:44:10] [INFO] ============================================================
+[2026-12-25 13:44:10] [INFO] [SYSTEM] Debug session started
+[2026-12-25 13:44:10] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 13:44:10] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 13:44:10] [INFO] ============================================================
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 13:44:11] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 13:44:11] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 13:44:11] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 13:44:11] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 13:44:11] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 13:44:11] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 13:44:11] [INFO] [PLAYBACK] Initialized
+[2026-12-25 13:44:16] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Downloads\Video Project 4.mp4
+[2026-12-25 13:44:16] [INFO] [MEDIA_CLICK] CLICK | x=56 | item=None
+[2026-12-25 13:44:17] [INFO] [DRAG] Moving... Dist: 21 / Threshold: 10
+[2026-12-25 13:44:17] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 13:44:17] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:44:17] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadingMedia
+[2026-12-25 13:44:17] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadedMedia
+[2026-12-25 13:44:18] [INFO] [MOUSE_DEBUG] CLICK | x=131 | item=ClipItem
+[2026-12-25 13:44:18] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:44:19] [INFO] [POSITION_DEBUG] ms=880 | clip_start=1.74
+[2026-12-25 13:44:19] [INFO] [MOUSE_DEBUG] CLICK | x=97 | item=ClipItem
+[2026-12-25 13:44:19] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:44:20] [INFO] [POSITION_DEBUG] ms=1279 | clip_start=0.66
+[2026-12-25 13:44:20] [INFO] [MOUSE_DEBUG] CLICK | x=52 | item=ClipItem
+[2026-12-25 13:44:20] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:44:20] [INFO] [POSITION_DEBUG] ms=1040 | clip_start=0.0
+[2026-12-25 13:44:27] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 13:44:27] [INFO] [MEDIA_CLICK] CLICK | x=80 | item=None
+[2026-12-25 13:44:27] [INFO] [DRAG] Moving... Dist: 22 / Threshold: 10
+[2026-12-25 13:44:27] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 13:44:28] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:44:28] [INFO] [POSITION_DEBUG] ms=1940 | clip_start=0.0
+[2026-12-25 13:44:29] [INFO] [MOUSE_DEBUG] CLICK | x=171 | item=ClipItem
+[2026-12-25 13:44:29] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:44:29] [INFO] [POSITION_DEBUG] ms=3420 | clip_start=0.0
+[2026-12-25 13:47:22] [INFO] [MOUSE_DEBUG] CLICK | x=271 | item=ClipItem
+[2026-12-25 13:47:22] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:22] [INFO] [POSITION_DEBUG] ms=5420 | clip_start=0.0
+[2026-12-25 13:47:23] [INFO] [MOUSE_DEBUG] CLICK | x=278 | item=ClipItem
+[2026-12-25 13:47:23] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:23] [INFO] [POSITION_DEBUG] ms=5560 | clip_start=0.0
+[2026-12-25 13:47:24] [INFO] [MOUSE_DEBUG] CLICK | x=187 | item=ClipItem
+[2026-12-25 13:47:24] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:24] [INFO] [POSITION_DEBUG] ms=3740 | clip_start=0.0
+[2026-12-25 13:47:28] [INFO] [MOUSE_DEBUG] CLICK | x=231 | item=ClipItem
+[2026-12-25 13:47:28] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:28] [INFO] [POSITION_DEBUG] ms=4620 | clip_start=0.0
+[2026-12-25 13:47:36] [INFO] [MOUSE_DEBUG] CLICK | x=7 | item=ClipItem
+[2026-12-25 13:47:36] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:36] [INFO] [POSITION_DEBUG] ms=140 | clip_start=0.0
+[2026-12-25 13:47:37] [INFO] [MOUSE_DEBUG] CLICK | x=9 | item=QGraphicsRectItem
+[2026-12-25 13:47:37] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:37] [INFO] [POSITION_DEBUG] ms=180 | clip_start=0.0
+[2026-12-25 13:47:38] [INFO] [MOUSE_DEBUG] CLICK | x=1 | item=ClipItem
+[2026-12-25 13:47:38] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:38] [INFO] [POSITION_DEBUG] ms=20 | clip_start=0.0
+[2026-12-25 13:47:39] [INFO] [CURSOR_DEBUG] x=1.00 | s=0.020
+[2026-12-25 13:47:39] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.StoppedState | status=MediaStatus.LoadedMedia
+[2026-12-25 13:47:39] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 13:47:39] [INFO] [PLAYBACK_STATE] State: PlaybackState.PlayingState
+[2026-12-25 13:47:39] [INFO] [PLAYBACK_STATE] Media: MediaStatus.BufferingMedia
+[2026-12-25 13:47:39] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.PlayingState
+[2026-12-25 13:47:39] [INFO] [PLAYBACK_STATE] Media: MediaStatus.BufferedMedia
+[2026-12-25 13:47:39] [INFO] [POSITION_DEBUG] ms=100 | clip_start=-0.08
+[2026-12-25 13:47:39] [INFO] [POSITION_DEBUG] ms=233 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=333 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=533 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=666 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=800 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=933 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=1066 | clip_start=-0.08
+[2026-12-25 13:47:40] [INFO] [POSITION_DEBUG] ms=1200 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=1333 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=1433 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=1566 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=1666 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=1800 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=1900 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=2000 | clip_start=-0.08
+[2026-12-25 13:47:41] [INFO] [POSITION_DEBUG] ms=2066 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2166 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2266 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2333 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2433 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2533 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2566 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2633 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2700 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2766 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2833 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2900 | clip_start=-0.08
+[2026-12-25 13:47:42] [INFO] [POSITION_DEBUG] ms=2966 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3033 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3100 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3166 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3200 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3233 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3300 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3366 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3433 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3466 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3533 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3600 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3633 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3700 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3733 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3800 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3833 | clip_start=-0.08
+[2026-12-25 13:47:43] [INFO] [POSITION_DEBUG] ms=3866 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=3933 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=3966 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4000 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4066 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4100 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4133 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4233 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4309 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4416 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4522 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4608 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4714 | clip_start=-0.08
+[2026-12-25 13:47:44] [INFO] [POSITION_DEBUG] ms=4833 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=4933 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5034 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5100 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5133 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5141 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5205 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5248 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5312 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5354 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5400 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5461 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5504 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5546 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5610 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5653 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5700 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5760 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5802 | clip_start=-0.08
+[2026-12-25 13:47:45] [INFO] [POSITION_DEBUG] ms=5845 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=5909 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=5952 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6000 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6058 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6101 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6144 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6208 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6250 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6314 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6357 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6400 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6442 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6506 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6549 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6613 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6656 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6700 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6741 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6805 | clip_start=-0.08
+[2026-12-25 13:47:46] [INFO] [POSITION_DEBUG] ms=6848 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=6912 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=6954 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7000 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7061 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7104 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7146 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7210 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7253 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7317 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7360 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7402 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7445 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7509 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7552 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7616 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7658 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7701 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7744 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7808 | clip_start=-0.08
+[2026-12-25 13:47:47] [INFO] [POSITION_DEBUG] ms=7850 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=7914 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=7957 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8000 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8042 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8106 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8149 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8213 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8256 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8300 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8341 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8405 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8448 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8512 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8554 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8600 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8661 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8704 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8746 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8810 | clip_start=-0.08
+[2026-12-25 13:47:48] [INFO] [POSITION_DEBUG] ms=8853 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=8900 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=8960 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9002 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9045 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9109 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9152 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9200 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9258 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9301 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9344 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9408 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9450 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9500 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9557 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9600 | clip_start=-0.08
+[2026-12-25 13:47:49] [INFO] [POSITION_DEBUG] ms=9856 | clip_start=-0.08
+[2026-12-25 13:47:50] [INFO] [POSITION_DEBUG] ms=10000 | clip_start=-0.08

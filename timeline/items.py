@@ -390,9 +390,11 @@ class ClipItem(QGraphicsRectItem):
             if abs(self.pos().y() - locked_y) > 0.5:
                 self.setPos(self.pos().x(), locked_y)
             self._drag_target_track = None
+            self.timeline_view.set_drag_preview_track(None)
             target_track = self.timeline_view.clip_track(self.clip)
         else:
             snapped_track = self.timeline_view.track_for_y(self.pos().y())
+            self.timeline_view.set_drag_preview_track(snapped_track)
             snapped_y = self.timeline_view.track_y(snapped_track)
             if abs(self.pos().y() - snapped_y) > 0.5:
                 self.setPos(self.pos().x(), snapped_y)
@@ -449,6 +451,7 @@ class ClipItem(QGraphicsRectItem):
             self.clip.track = new_track
 
         self._drag_target_track = None
+        self.timeline_view.set_drag_preview_track(None)
         self.timeline_view.end_ripple()
 
         if not was_ripple:

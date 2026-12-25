@@ -3,13 +3,13 @@ import copy
 import uuid
 import os
 from typing import Optional
-from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtCore import Qt, QRectF, QPointF, QEvent
 from PySide6.QtGui import (
     QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
 )
 from PySide6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsLineItem,
-    QGraphicsRectItem, QMenu
+    QGraphicsRectItem, QMenu, QWidget
 )
 from project.models import Clip, AudioClip
 from timeline.items import (
@@ -24,6 +24,7 @@ from media.media import probe_info, cache_thumbnail
 
 PPS_DEFAULT = 50
 RULER_H = 24
+TRACK_HEADER_WIDTH = 96
 def fmt_time(sec: float) -> str:
     sec = max(0, int(sec))
     return f"{sec // 60}:{sec % 60:02d}"
@@ -93,6 +94,91 @@ class _RulerItem(QGraphicsRectItem):
             ]))
 
 
+class _TrackHeaderWidget(QWidget):
+    def __init__(self, timeline_view: "TimelineView"):
+        super().__init__(timeline_view)
+        self.timeline_view = timeline_view
+        self.setFixedWidth(TRACK_HEADER_WIDTH)
+        self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+
+    def paintEvent(self, event):
+        tv = self.timeline_view
+        w = self.width()
+        h = self.height()
+
+        painter = QPainter(self)
+        painter.fillRect(0, 0, w, h, QColor("#161326"))
+
+        ruler_y = tv.mapFromScene(QPointF(0.0, 0.0)).y()
+        if ruler_y + RULER_H >= 0 and ruler_y <= h:
+            corner_rect = QRectF(0, ruler_y, w - 1, RULER_H)
+            painter.fillRect(corner_rect, QColor("#1b1730"))
+            painter.setPen(QColor("#8e86b0"))
+            font = QFont()
+            font.setPointSize(8)
+            font.setBold(True)
+            painter.setFont(font)
+            painter.drawText(
+                corner_rect.adjusted(10, 0, -6, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                "PISTAS",
+            )
+            painter.setPen(QPen(QColor("#2e274b"), 1))
+            painter.drawLine(0, int(ruler_y + RULER_H), w - 1, int(ruler_y + RULER_H))
+
+        video_font = QFont()
+        video_font.setPointSize(9)
+        video_font.setBold(True)
+        base_video_count = tv.base_video_lane_count()
+
+        for i in range(tv.video_lane_count()):
+            vy = tv.mapFromScene(QPointF(0.0, tv.track_y(i))).y()
+            if vy + CLIP_H < 0 or vy > h:
+                continue
+            row = QRectF(0, vy, w - 1, CLIP_H)
+            is_preview = (
+                tv._drag_preview_track is not None
+                and i == tv._drag_preview_track
+                and i >= base_video_count
+            )
+            bg = QColor("#28204a") if is_preview else QColor("#1f1a36")
+            painter.fillRect(row, bg)
+            painter.fillRect(QRectF(0, vy, 3, CLIP_H), QColor("#8b5cf6"))
+            painter.setPen(QPen(QColor("#2e274b"), 1))
+            painter.drawLine(0, int(vy + CLIP_H), w - 1, int(vy + CLIP_H))
+            painter.setFont(video_font)
+            painter.setPen(QColor("#ede9fe"))
+            painter.drawText(
+                row.adjusted(10, 0, -6, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                f"Pista {i + 1}",
+            )
+
+        audio_font = QFont()
+        audio_font.setPointSize(8)
+        audio_base = tv.audio_base_y()
+        for j_idx in range(tv.lane_count()):
+            vy = tv.mapFromScene(QPointF(0.0, audio_base + j_idx * AUDIO_LANE_HEIGHT)).y()
+            if vy + AUDIO_H < 0 or vy > h:
+                continue
+            row = QRectF(0, vy, w - 1, AUDIO_H)
+            painter.fillRect(row, QColor("#141e2e"))
+            painter.fillRect(QRectF(0, vy, 3, AUDIO_H), QColor("#2dd4bf"))
+            painter.setPen(QPen(QColor("#223247"), 1))
+            painter.drawLine(0, int(vy + AUDIO_H), w - 1, int(vy + AUDIO_H))
+            painter.setFont(audio_font)
+            painter.setPen(QColor("#cbd5e1"))
+            painter.drawText(
+                row.adjusted(10, 0, -6, 0),
+                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+                f"Audio {j_idx + 1}",
+            )
+
+        painter.setPen(QPen(QColor("#2e274b"), 1))
+        painter.drawLine(w - 1, 0, w - 1, h)
+        painter.end()
+
+
 class TimelineView(QGraphicsView):
     def __init__(self, project, preview, on_cursor_moved, preview_clip_at):
         super().__init__()
@@ -107,6 +193,7 @@ class TimelineView(QGraphicsView):
         self.cursor_x = 0.0
         self._scrubbing = False
         self._dragged_clip_id: Optional[str] = None
+        self._drag_preview_track: Optional[int] = None
 
         self._magnetic_tracks: dict[int, bool] = {}
 
@@ -125,6 +212,14 @@ class TimelineView(QGraphicsView):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setBackgroundBrush(QBrush(QColor("#121020")))
         self.setFrameShape(QGraphicsView.Shape.NoFrame)
+        self.setViewportMargins(TRACK_HEADER_WIDTH, 0, 0, 0)
+        self._track_header = _TrackHeaderWidget(self)
+        self._track_header.show()
+        self.verticalScrollBar().valueChanged.connect(self._track_header.update)
+        self.verticalScrollBar().rangeChanged.connect(
+            lambda _min, _max: self._track_header.update()
+        )
+        self._update_track_header_geometry()
         self.setDragMode(QGraphicsView.DragMode.RubberBandDrag)
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
@@ -242,18 +337,65 @@ class TimelineView(QGraphicsView):
         track = getattr(clip, "track", 0)
         return 0 if track is None else max(0, int(track))
 
-    def video_lane_count(self) -> int:
+    def base_video_lane_count(self) -> int:
         max_track = max(
             (self.clip_track(c) for c in self.project.clips),
             default=0,
         )
         return max(1, max_track + 1)
 
+    def video_lane_count(self) -> int:
+        count = self.base_video_lane_count()
+        if self._drag_preview_track is not None:
+            count = max(count, self._drag_preview_track + 1)
+        return count
+
     def track_y(self, track_index: int) -> float:
         return TRACK_Y + max(0, int(track_index)) * VIDEO_LANE_HEIGHT
 
     def track_for_y(self, y: float) -> int:
-        return max(0, round((y - TRACK_Y) / VIDEO_LANE_HEIGHT))
+        raw = max(0, round((y - TRACK_Y) / VIDEO_LANE_HEIGHT))
+        return min(raw, self.base_video_lane_count())
+
+    def set_drag_preview_track(self, track: Optional[int]):
+        normalized = (
+            None
+            if track is None
+            else max(0, min(int(track), self.base_video_lane_count()))
+        )
+        if normalized == self._drag_preview_track:
+            return
+        prev_count = self.video_lane_count()
+        self._drag_preview_track = normalized
+        if self.video_lane_count() != prev_count:
+            self._update_track_layout()
+        elif hasattr(self, "_track_header"):
+            self._track_header.update()
+
+    def _update_track_layout(self):
+        audio_base_y = self.audio_base_y()
+        for item in self._items_by_audio_id.values():
+            lane = item.track_index if item.track_index is not None else 0
+            new_y = audio_base_y + lane * AUDIO_LANE_HEIGHT
+            if abs(item.pos().y() - new_y) > 0.5:
+                item.setPos(item.pos().x(), new_y)
+
+        scene_w = self.scene.sceneRect().width()
+        scene_h = max(
+            400.0,
+            audio_base_y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0,
+        )
+        if abs(self.scene.sceneRect().height() - scene_h) > 0.5:
+            self.scene.setSceneRect(0, 0, scene_w, scene_h)
+
+        self.refresh_cursor()
+        self.viewport().update()
+        if hasattr(self, "_track_header"):
+            self._track_header.update()
+
+    def _update_track_header_geometry(self):
+        vp = self.viewport()
+        self._track_header.setGeometry(0, vp.y(), TRACK_HEADER_WIDTH, vp.height())
 
     def audio_base_y(self) -> float:
         last_video_bottom = self.track_y(self.video_lane_count() - 1) + CLIP_H
@@ -410,6 +552,7 @@ class TimelineView(QGraphicsView):
                     self._magnetize_track(t)
 
             self._dragged_clip_id = None
+            self._drag_preview_track = None
 
         self._sync_dicts_from_scene()
 
@@ -539,6 +682,9 @@ class TimelineView(QGraphicsView):
         self._ruler.setPos(0, 0)
 
         self.refresh_cursor()
+        self.viewport().update()
+        if hasattr(self, "_track_header"):
+            self._track_header.update()
 
     def refresh_cursor(self):
         scene_h = self.scene.sceneRect().height()
@@ -814,7 +960,10 @@ class TimelineView(QGraphicsView):
                         else self.track_for_y(item.pos().y())
                     )
                     item._drag_target_track = None
+            self.set_drag_preview_track(None)
             self.refresh()
+        else:
+            self.set_drag_preview_track(None)
 
     def keyPressEvent(self, event):
         if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
@@ -926,8 +1075,47 @@ class TimelineView(QGraphicsView):
             return
         super().wheelEvent(event)
 
+    def drawBackground(self, painter, rect):
+        super().drawBackground(painter, rect)
+        scene_w = self.scene.sceneRect().width()
+        x0 = max(0.0, rect.left())
+        x1 = min(scene_w, rect.right())
+        if x1 <= x0:
+            return
+        w = x1 - x0
+
+        for i in range(self.video_lane_count()):
+            sy = self.track_y(i)
+            if sy + CLIP_H < rect.top() or sy > rect.bottom():
+                continue
+            painter.fillRect(QRectF(x0, sy, w, CLIP_H), QColor("#171429"))
+            painter.setPen(QPen(QColor("#272142"), 1))
+            painter.drawLine(QPointF(x0, sy + CLIP_H), QPointF(x1, sy + CLIP_H))
+
+        audio_base = self.audio_base_y()
+        for j_idx in range(self.lane_count()):
+            sy = audio_base + j_idx * AUDIO_LANE_HEIGHT
+            if sy + AUDIO_H < rect.top() or sy > rect.bottom():
+                continue
+            painter.fillRect(QRectF(x0, sy, w, AUDIO_H), QColor("#131a27"))
+            painter.setPen(QPen(QColor("#203044"), 1))
+            painter.drawLine(QPointF(x0, sy + AUDIO_H), QPointF(x1, sy + AUDIO_H))
+
+    def scrollContentsBy(self, dx: int, dy: int):
+        super().scrollContentsBy(dx, dy)
+        if dy != 0 and hasattr(self, "_track_header"):
+            self._track_header.update()
+
+    def viewportEvent(self, event):
+        res = super().viewportEvent(event)
+        if event.type() == QEvent.Type.Resize and hasattr(self, "_track_header"):
+            self._update_track_header_geometry()
+        return res
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        if hasattr(self, "_track_header"):
+            self._update_track_header_geometry()
         self.refresh_cursor()
 
 
