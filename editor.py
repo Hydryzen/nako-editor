@@ -424,7 +424,11 @@ class MainWindow(QMainWindow):
 if __name__ == '__main__':
     engine_path = os.path.join(
         os.path.dirname(os.path.abspath(__file__)),
-        'engine', 'build', 'engine.dll'
+        "engine", "out", "engine.dll"
+    )
+
+    _engine_dll_directory = os.add_dll_directory(
+    os.path.dirname(engine_path)
     )
 
     engine = ctypes.CDLL(engine_path)

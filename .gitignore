@@ -32,3 +32,8 @@ deactivate_conan*.bat
 build/
 out/
 ```
+
+# Nako Engine dependencies and generated files
+engine/deps/
+engine/build/
+engine/out/

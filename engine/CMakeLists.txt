@@ -1,4 +1,4 @@
-﻿cmake_minimum_required(VERSION 3.20)
+cmake_minimum_required(VERSION 3.20)
 project(nako_engine LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -6,7 +6,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(NOT DEFINED FFMPEG_ROOT)
-  message(FATAL_ERROR "FFMPEG_ROOT no definido")
+  set(FFMPEG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/deps/ffmpeg")
+endif()
+if(NOT EXISTS "${FFMPEG_ROOT}/include/libswscale/swscale.h")
+  message(FATAL_ERROR "FFmpeg no encontrado en ${FFMPEG_ROOT}")
 endif()
 set(FFMPEG_INCLUDE "${FFMPEG_ROOT}/include")
 set(FFMPEG_LIBDIR  "${FFMPEG_ROOT}/lib")
@@ -16,6 +19,7 @@ add_library(engine SHARED
   src/engine.cpp
   src/ffmpeg_info.cpp
   src/audio.cpp
+  src/video.cpp
 )
 target_include_directories(engine PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -24,11 +28,11 @@ target_include_directories(engine PRIVATE
 )
 # Estrategia probada con este LLVM-MinGW: enlace estático del runtime C++.
 target_link_options(engine PRIVATE -static)
-# Solo avutil tiene justificación en esta etapa (av_version_info en ffmpeg_info.cpp).
 target_link_libraries(engine PRIVATE
   "${FFMPEG_LIBDIR}/libavformat.dll.a"
   "${FFMPEG_LIBDIR}/libavcodec.dll.a"
   "${FFMPEG_LIBDIR}/libswresample.dll.a"
+  "${FFMPEG_LIBDIR}/libswscale.dll.a"
   "${FFMPEG_LIBDIR}/libavutil.dll.a"
 )
 set_target_properties(engine PROPERTIES
@@ -38,8 +42,13 @@ set_target_properties(engine PROPERTIES
   LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/out"
   ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/out"
 )
-add_custom_command(TARGET engine POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_if_different
-    "${FFMPEG_BINDIR}/avutil-61.dll" "${CMAKE_CURRENT_SOURCE_DIR}/out/"
+file(GLOB FFMPEG_DLLS
+  "${FFMPEG_BINDIR}/avutil-*.dll"
+  "${FFMPEG_BINDIR}/avformat-*.dll"
+  "${FFMPEG_BINDIR}/avcodec-*.dll"
+  "${FFMPEG_BINDIR}/swresample-*.dll"
+  "${FFMPEG_BINDIR}/swscale-*.dll"
 )
-
+add_custom_command(TARGET engine POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${FFMPEG_DLLS} "${CMAKE_CURRENT_SOURCE_DIR}/out/"
+)

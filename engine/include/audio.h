@@ -1,4 +1,4 @@
-﻿#ifndef NAKO_AUDIO_H
+#ifndef NAKO_AUDIO_H
 #define NAKO_AUDIO_H
 
 #ifdef __cplusplus
@@ -48,13 +48,24 @@ __declspec(dllexport) void        nako_player_destroy(NakoPlayer* p);
 
 /* Timeline. Asynchronous: copies sources, returns immediately.
    The worker opens decoders and reports per-source errors via
-   nako_player_pop_error. Replaces any previous timeline. */
+   nako_player_pop_error. Replaces any previous timeline;
+   keeps position and transport state. */
 __declspec(dllexport) int nako_player_set_timeline(
     NakoPlayer* p,
     const NakoSource* sources,
     int32_t count);
 
-/* Transport. */
+/* Per-source gain/mute, live. source_index = position in the set_timeline array. */
+__declspec(dllexport) int nako_player_set_source_gain(
+    NakoPlayer* p, int32_t source_index, float volume, int32_t muted);
+
+/* Minimum timeline duration (e.g. video longer than audio). Playback continues
+   in silence until max(this, last audio clip end). 0 disables. */
+__declspec(dllexport) int nako_player_set_min_duration_us(
+    NakoPlayer* p, int64_t duration_us);
+
+/* Transport. play() starts at the current position (from 0 after ENDED);
+   stop() rewinds to 0. */
 __declspec(dllexport) int nako_player_play(NakoPlayer* p);
 __declspec(dllexport) int nako_player_pause(NakoPlayer* p);
 __declspec(dllexport) int nako_player_resume(NakoPlayer* p);
