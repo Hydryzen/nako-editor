@@ -307,3 +307,113 @@
 [2026-12-26 10:23:15] [INFO] [MOUSE_DEBUG] CLICK | x=309 | item=None
 [2026-12-26 10:23:15] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
 [2026-12-26 10:23:15] [INFO] [POSITION_DEBUG] ms=179 | clip_start=6.0
+[2026-12-26 10:31:40] [INFO] ============================================================
+[2026-12-26 10:31:40] [INFO] [SYSTEM] Debug session started
+[2026-12-26 10:31:40] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-26 10:31:40] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-26 10:31:40] [INFO] ============================================================
+[2026-12-26 10:31:40] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-26 10:31:41] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-26 10:31:41] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-26 10:31:41] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-26 10:31:41] [INFO] [ENGINE] Stride: 2560
+[2026-12-26 10:31:41] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-26 10:31:41] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-26 10:31:41] [INFO] [PLAYBACK] Initialized
+[2026-12-26 10:31:46] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Downloads\Video Project 4.mp4
+[2026-12-26 10:31:46] [INFO] [MEDIA_CLICK] CLICK | x=67 | item=None
+[2026-12-26 10:31:48] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Downloads\Video Project 4.mp4
+[2026-12-26 10:31:48] [INFO] [MEDIA_CLICK] CLICK | x=70 | item=None
+[2026-12-26 10:31:48] [INFO] [DRAG] Moving... Dist: 21 / Threshold: 10
+[2026-12-26 10:31:48] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-26 10:31:48] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-26 10:31:48] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadingMedia
+[2026-12-26 10:31:48] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadedMedia
+[2026-12-26 10:31:49] [INFO] [MOUSE_DEBUG] CLICK | x=143 | item=ClipItem
+[2026-12-26 10:31:49] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-26 10:31:49] [INFO] [POSITION_DEBUG] ms=980 | clip_start=1.88
+[2026-12-26 10:31:54] [INFO] [MOUSE_DEBUG] CLICK | x=212 | item=None
+[2026-12-26 10:31:54] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-26 10:31:54] [INFO] [POSITION_DEBUG] ms=1120 | clip_start=3.12
+[2026-12-26 10:31:55] [INFO] [MOUSE_DEBUG] CLICK | x=178 | item=ClipItem
+[2026-12-26 10:31:56] [INFO] [MOUSE_DEBUG] CLICK | x=294 | item=AudioBlockItem
+[2026-12-26 10:31:58] [INFO] [MOUSE_DEBUG] CLICK | x=56 | item=None
+[2026-12-26 10:31:58] [INFO] [POSITION_DEBUG] ms=0 | clip_start=None
+[2026-12-26 10:31:59] [INFO] [MOUSE_DEBUG] CLICK | x=20 | item=None
+[2026-12-26 10:31:59] [INFO] [CURSOR_DEBUG] x=20.00 | s=0.400
+[2026-12-26 10:31:59] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.StoppedState | status=MediaStatus.LoadedMedia
+[2026-12-26 10:31:59] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.StoppedState
+[2026-12-26 10:32:02] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-26 10:32:02] [INFO] [PLAYBACK_STATE] State: PlaybackState.PlayingState
+[2026-12-26 10:32:02] [INFO] [PLAYBACK_STATE] Media: MediaStatus.BufferingMedia
+[2026-12-26 10:32:02] [INFO] [PLAYBACK_STATE] Media: MediaStatus.BufferedMedia
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=33 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=100 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=133 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=166 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=233 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=266 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=333 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=366 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=433 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=466 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=533 | clip_start=3.12
+[2026-12-26 10:32:02] [INFO] [POSITION_DEBUG] ms=566 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=600 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=666 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=700 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=733 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=800 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=833 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=866 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=933 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=966 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1000 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1033 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1100 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1133 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1166 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1233 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1266 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1300 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=1366 | clip_start=3.12
+[2026-12-26 10:32:03] [INFO] [MOUSE_DEBUG] CLICK | x=20 | item=None
+[2026-12-26 10:32:03] [INFO] [POSITION_DEBUG] ms=0 | clip_start=None
+[2026-12-26 10:32:03] [INFO] [PLAYBACK_STATE] State: PlaybackState.StoppedState
+[2026-12-26 10:32:03] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadedMedia
+[2026-12-26 10:32:04] [INFO] [MOUSE_DEBUG] CLICK | x=14 | item=None
+[2026-12-26 10:32:04] [INFO] [CURSOR_DEBUG] x=14.00 | s=0.280
+[2026-12-26 10:32:04] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.StoppedState | status=MediaStatus.LoadedMedia
+[2026-12-26 10:32:04] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.StoppedState
+[2026-12-26 10:32:07] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-26 10:32:07] [INFO] [PLAYBACK_STATE] State: PlaybackState.PlayingState
+[2026-12-26 10:32:07] [INFO] [PLAYBACK_STATE] Media: MediaStatus.BufferingMedia
+[2026-12-26 10:32:07] [INFO] [PLAYBACK_STATE] Media: MediaStatus.BufferedMedia
+[2026-12-26 10:32:07] [INFO] [POSITION_DEBUG] ms=66 | clip_start=3.12
+[2026-12-26 10:32:07] [INFO] [POSITION_DEBUG] ms=100 | clip_start=3.12
+[2026-12-26 10:32:07] [INFO] [POSITION_DEBUG] ms=166 | clip_start=3.12
+[2026-12-26 10:32:07] [INFO] [POSITION_DEBUG] ms=200 | clip_start=3.12
+[2026-12-26 10:32:07] [INFO] [POSITION_DEBUG] ms=266 | clip_start=3.12
+[2026-12-26 10:32:07] [INFO] [POSITION_DEBUG] ms=300 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=366 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=400 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=466 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=500 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=566 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=600 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=633 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [POSITION_DEBUG] ms=700 | clip_start=3.12
+[2026-12-26 10:32:08] [INFO] [CURSOR_DEBUG] x=191.00 | s=3.820
+[2026-12-26 10:32:08] [INFO] [PLAY_DIAGNOSTIC] BEFORE | state=PlaybackState.PlayingState | status=MediaStatus.BufferedMedia
+[2026-12-26 10:32:08] [INFO] [PLAYBACK_STATE] State: PlaybackState.PausedState
+[2026-12-26 10:32:08] [INFO] [PLAY_DIAGNOSTIC] AFTER | state=PlaybackState.PausedState

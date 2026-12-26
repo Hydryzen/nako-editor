@@ -935,11 +935,40 @@ class TimelineView(QGraphicsView):
             return
         super().mouseMoveEvent(event)
 
+    def _commit_audio_drag(self) -> bool:
+        if self.pps <= 0:
+            return False
+        audio_by_id = {a.id: a for a in self.project.audio_clips}
+        base_y = self.audio_base_y()
+        changed = False
+        for item in self.scene.selectedItems():
+            if not isinstance(item, AudioBlockItem):
+                continue
+            audio = audio_by_id.get(item.audio_clip_id)
+            if audio is None:
+                continue
+            x = item.pos().x()
+            lane = max(0, round((item.pos().y() - base_y) / AUDIO_LANE_HEIGHT))
+            if (abs(x - audio.timeline_start * self.pps) <= 0.5
+                    and lane == (audio.track or 0)):
+                continue
+            audio.timeline_start = max(0.0, x / self.pps)
+            audio.track = lane
+            self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
+            changed = True
+        return changed
+
     def mouseReleaseEvent(self, event):
         if self._scrubbing and event.button() == Qt.MouseButton.LeftButton:
             self._scrubbing = False
             event.accept()
             return
+
+        # Antes de super(): las posiciones aún corresponden al diseño actual.
+        audio_moved = (
+            event.button() == Qt.MouseButton.LeftButton
+            and self._commit_audio_drag()
+        )
 
         super().mouseReleaseEvent(event)
 
@@ -964,6 +993,8 @@ class TimelineView(QGraphicsView):
             self.refresh()
         else:
             self.set_drag_preview_track(None)
+            if audio_moved:
+                self.refresh()
 
     def keyPressEvent(self, event):
         if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
