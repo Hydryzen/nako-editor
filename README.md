@@ -59,6 +59,5 @@ FFmpeg and other external dependencies are subject to their own licenses and ter
 
 ## License
 
-No general license is currently specified for Nako Editor.
-
-Third-party components retain their respective licenses. See their source files for the full license texts.
+This project is licensed under the MIT License.
+Third-party components retain their respective licenses.
