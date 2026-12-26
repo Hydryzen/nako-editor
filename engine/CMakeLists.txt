@@ -15,6 +15,7 @@ set(FFMPEG_BINDIR  "${FFMPEG_ROOT}/bin")
 add_library(engine SHARED
   src/engine.cpp
   src/ffmpeg_info.cpp
+  src/audio.cpp
 )
 target_include_directories(engine PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
@@ -25,6 +26,9 @@ target_include_directories(engine PRIVATE
 target_link_options(engine PRIVATE -static)
 # Solo avutil tiene justificación en esta etapa (av_version_info en ffmpeg_info.cpp).
 target_link_libraries(engine PRIVATE
+  "${FFMPEG_LIBDIR}/libavformat.dll.a"
+  "${FFMPEG_LIBDIR}/libavcodec.dll.a"
+  "${FFMPEG_LIBDIR}/libswresample.dll.a"
   "${FFMPEG_LIBDIR}/libavutil.dll.a"
 )
 set_target_properties(engine PROPERTIES
@@ -38,3 +42,4 @@ add_custom_command(TARGET engine POST_BUILD
   COMMAND ${CMAKE_COMMAND} -E copy_if_different
     "${FFMPEG_BINDIR}/avutil-61.dll" "${CMAKE_CURRENT_SOURCE_DIR}/out/"
 )
+
