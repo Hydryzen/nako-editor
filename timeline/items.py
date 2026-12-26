@@ -29,6 +29,10 @@ AUDIO_LANE_HEIGHT = AUDIO_H + AUDIO_LANE_GAP
 # VIDEO CLIP ITEM
 # ────────────────────────────────────────────────────────────
 
+from PySide6.QtCore import QPointF as _QPointF
+from timeline.editing import resolve_move_start
+
+
 class ClipItem(QGraphicsRectItem):
 
     def __init__(self, clip: Clip, timeline_view, pps: float):
@@ -50,7 +54,10 @@ class ClipItem(QGraphicsRectItem):
         self._trim_original_width = 0.0
         self._thumb_anchor_in = clip.source_in
         self._thumb_anchor_out = clip.source_out
+        self._trim_max_source_out: Optional[float] = None
         self._drag_target_track: Optional[int] = None
+        self._drag_ref_start: Optional[float] = None
+        self._drag_ref_track: Optional[int] = None
         self.setAcceptHoverEvents(True)
 
         w = max(36.0, clip.duration * pps)
@@ -70,6 +77,11 @@ class ClipItem(QGraphicsRectItem):
 
         self.setFlag(
             QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable,
+            True
+        )
+
+        self.setFlag(
+            QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges,
             True
         )
 
@@ -255,6 +267,58 @@ class ClipItem(QGraphicsRectItem):
         super().hoverLeaveEvent(event)
 
     # Mouse press
+    def itemChange(self, change, value):
+        if (
+            change == QGraphicsRectItem.GraphicsItemChange.ItemPositionChange
+            and not getattr(self.timeline_view, "_updating_items", False)
+            and self._trim_mode is None
+            and not self._dragging_volume
+            and self.timeline_view.pps > 0
+        ):
+            pos = _QPointF(value)
+            pps = self.timeline_view.pps
+
+            if getattr(self.timeline_view, "_ripple_active", False):
+                track = self.timeline_view.clip_track(self.clip)
+                snapped_y = self.timeline_view.track_y(track)
+                min_start = getattr(
+                    self.timeline_view,
+                    "_ripple_min_start",
+                    None,
+                )
+                if min_start is None:
+                    min_start, _ = self.timeline_view.editing.trim_bounds(self.clip)
+                valid_start = max(min_start, pos.x() / pps)
+                return _QPointF(valid_start * pps, snapped_y)
+
+            track = self.timeline_view.track_for_y(pos.y())
+            snapped_y = self.timeline_view.track_y(track)
+            ref_track = (
+                self._drag_ref_track
+                if self._drag_ref_track is not None
+                else self.timeline_view.clip_track(self.clip)
+            )
+            ref_start = (
+                self._drag_ref_start
+                if (self._drag_ref_start is not None and track == ref_track)
+                else (self.clip.timeline_start if track == ref_track else None)
+            )
+            intervals = self.timeline_view.editing.clip_intervals(
+                track, exclude_ids={self.clip.id}
+            )
+            target_start = max(0.0, pos.x() / pps)
+            valid_start = resolve_move_start(
+                intervals,
+                target_start,
+                self.clip.duration,
+                ref_start=ref_start,
+            )
+            self._drag_ref_start = valid_start
+            self._drag_ref_track = track
+            return _QPointF(valid_start * pps, snapped_y)
+
+        return super().itemChange(change, value)
+
     def mousePressEvent(self, event):
         edge = self._edge_at(event.pos().x())
 
@@ -266,6 +330,9 @@ class ClipItem(QGraphicsRectItem):
             self._trim_original_in = self.clip.source_in
             self._trim_original_out = self.clip.source_out
             self._trim_original_width = self.rect().width()
+            self._trim_max_source_out = self.timeline_view.clip_max_source_out(
+                self.clip
+            )
 
             event.accept()
             return
@@ -278,10 +345,16 @@ class ClipItem(QGraphicsRectItem):
             event.accept()
             return
 
+        self._drag_ref_start = self.clip.timeline_start
+        self._drag_ref_track = self.timeline_view.clip_track(self.clip)
+        self.timeline_view._dragged_clip_id = self.clip.id
+
         super().mousePressEvent(event)
 
         if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
             self.timeline_view.begin_ripple(self)
+        else:
+            self.timeline_view.begin_group_drag(self)
 
     # Mouse move
     def mouseMoveEvent(self, event):
@@ -292,73 +365,27 @@ class ClipItem(QGraphicsRectItem):
                 event.scenePos().x() - self._trim_start_x
             ) / self.pps
 
-            min_duration = 0.1
+            self.timeline_view.editing.trim_clip(
+                self.clip,
+                self._trim_mode,
+                delta,
+                self._trim_original_start,
+                self._trim_original_in,
+                self._trim_original_out,
+                min_duration=0.1,
+                max_source_out=self._trim_max_source_out,
+            )
 
             if self._trim_mode == "left":
-
-                max_trim = min(
-                    self._trim_original_in,
-                    self._trim_original_start
-                )
-
-                max_trim = max(
-                    0.0,
-                    self._trim_original_out
-                    - self._trim_original_in
-                    - min_duration
-                    + max_trim
-                )
-
-                delta = max(-max_trim, delta)
-
-                delta = min(
-                    delta,
-                    self._trim_original_out
-                    - self._trim_original_in
-                    - min_duration
-                )
-
-                self.clip.timeline_start = (
-                    self._trim_original_start + delta
-                )
-
-                self.clip.source_in = (
-                    self._trim_original_in + delta
-                )
-
                 self.setPos(
                     self.clip.timeline_start * self.pps,
                     self.pos().y()
                 )
 
-                new_width = (
-                    self._trim_original_width - delta * self.pps
-                )
-
-            else:
-
-                max_delta = (
-                    self._trim_original_out
-                    - self._trim_original_in
-                    - min_duration
-                )
-
-                delta = max(-max_delta, delta)
-
-                delta = min(0.0, delta)
-
-                self.clip.source_out = (
-                    self._trim_original_out + delta
-                )
-
-                new_width = (
-                    self._trim_original_width + delta * self.pps
-                )
-
             self.setRect(
                 0,
                 0,
-                max(1.0, new_width),
+                max(1.0, self.clip.duration * self.pps),
                 CLIP_H
             )
 
@@ -379,6 +406,22 @@ class ClipItem(QGraphicsRectItem):
 
             self.update()
             event.accept()
+            return
+
+        is_group = (
+            not getattr(self.timeline_view, "_ripple_active", False)
+            and self.timeline_view.has_group_drag(self.clip.id)
+        )
+        if is_group:
+            prev_updating = self.timeline_view._updating_items
+            self.timeline_view._updating_items = True
+            try:
+                super().mouseMoveEvent(event)
+            finally:
+                self.timeline_view._updating_items = prev_updating
+            target_track = self.timeline_view.apply_group_drag(self)
+            self.timeline_view.snap_clip(self, track_index=target_track)
+            self.timeline_view.refresh_cursor()
             return
 
         super().mouseMoveEvent(event)
@@ -414,6 +457,7 @@ class ClipItem(QGraphicsRectItem):
         if self._trim_mode:
 
             self._trim_mode = None
+            self._trim_max_source_out = None
 
             self.timeline_view.refresh()
 
@@ -428,11 +472,6 @@ class ClipItem(QGraphicsRectItem):
 
         super().mouseReleaseEvent(event)
 
-        self.clip.timeline_start = max(
-            0.0,
-            self.pos().x() / self.pps
-        )
-
         if self.timeline_view.snap_line is not None:
             self.timeline_view.snap_line.setVisible(False)
 
@@ -442,15 +481,46 @@ class ClipItem(QGraphicsRectItem):
             False
         )
 
+        if not was_ripple and self.timeline_view.has_group_drag(self.clip.id):
+            self.timeline_view.commit_group_drag()
+            self._drag_target_track = None
+            self._drag_ref_start = None
+            self._drag_ref_track = None
+            self.timeline_view.set_drag_preview_track(None)
+            self.timeline_view.refresh()
+            return
+
+        target_start = (
+            max(0.0, self.pos().x() / self.pps)
+            if self.pps > 0
+            else self.clip.timeline_start
+        )
+
         if not was_ripple:
             new_track = (
                 self._drag_target_track
                 if self._drag_target_track is not None
                 else self.timeline_view.track_for_y(self.pos().y())
             )
-            self.clip.track = new_track
+            self.timeline_view.editing.move_clip(
+                self.clip,
+                target_start,
+                target_track=new_track,
+                ref_start=self._drag_ref_start,
+            )
+        else:
+            exclude = set(getattr(self.timeline_view, "_ripple_snapshot", {}).keys())
+            self.timeline_view.editing.move_clip(
+                self.clip,
+                target_start,
+                target_track=self.timeline_view.clip_track(self.clip),
+                ref_start=self._drag_ref_start,
+                exclude_ids=exclude,
+            )
 
         self._drag_target_track = None
+        self._drag_ref_start = None
+        self._drag_ref_track = None
         self.timeline_view.set_drag_preview_track(None)
         self.timeline_view.end_ripple()
 

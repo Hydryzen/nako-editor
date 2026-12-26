@@ -246,7 +246,9 @@ class MainWindow(QMainWindow):
             source_in=0.0,
             source_out=duration
         )
-        self.project.clips.append(clip)
+        if not self.timeline.editing.insert_clip(clip, track_index=0, allow_shift=True):
+            return
+        start = clip.timeline_start
         self.timeline.refresh()
         self.preview_clip_at(start)
         self.update_time_label(start, self.timeline.total_duration())

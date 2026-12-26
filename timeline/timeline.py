@@ -18,9 +18,9 @@ from timeline.items import (
     AUDIO_Y, AUDIO_H,
     AUDIO_LANE_HEIGHT, AUDIO_LANE_GAP,
 )
-from timeline.editing import TimelineEditing
+from timeline.editing import TimelineEditing, EPS, has_overlap, same_track_bounds
 from timeline.timecode import fmt_time
-from media.media import probe_info, cache_thumbnail
+from media.media import probe_info, cache_thumbnail, is_image_file
 
 PPS_DEFAULT = 50
 RULER_H = 24
@@ -192,6 +192,8 @@ class TimelineView(QGraphicsView):
         self._pps = float(PPS_DEFAULT)
         self.cursor_x = 0.0
         self._scrubbing = False
+        self._updating_items = False
+        self._media_duration_cache: dict[str, Optional[float]] = {}
         self._dragged_clip_id: Optional[str] = None
         self._drag_preview_track: Optional[int] = None
 
@@ -204,6 +206,12 @@ class TimelineView(QGraphicsView):
         self._ripple_active = False
         self._ripple_snapshot: dict[str, float] = {}
         self._ripple_base_x = 0.0
+        self._ripple_moved_orig_start = 0.0
+        self._ripple_min_start = 0.0
+        self._group_drag: Optional[dict[str, tuple[float, int]]] = None
+        self._group_drag_lead_id: Optional[str] = None
+        self._group_drag_ref_dt = 0.0
+        self._group_drag_ref_dtrack = 0
 
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
@@ -429,17 +437,202 @@ class TimelineView(QGraphicsView):
             self._magnetize_track(track_index)
         self.refresh()
 
+    def clip_max_source_out(self, clip: Clip) -> Optional[float]:
+        src = getattr(clip, "source", "")
+        if not src:
+            return None
+        if src in self._media_duration_cache:
+            cached = self._media_duration_cache[src]
+            return max(cached, clip.source_out) if cached is not None else None
+        if not os.path.isfile(src) or is_image_file(src):
+            return None
+        try:
+            dur, _ = probe_info(src)
+            self._media_duration_cache[src] = dur if dur and dur > 0 else None
+        except Exception:
+            self._media_duration_cache[src] = None
+        cached = self._media_duration_cache[src]
+        if cached is None:
+            return None
+        return max(cached, clip.source_out)
+
     def _magnetize_track(self, track_index: int = 0):
         self.editing.magnetize_track(
             track_index,
             self._dragged_clip_id,
         )
+
+    def has_group_drag(self, clip_id: str) -> bool:
+        return (
+            self._group_drag is not None
+            and len(self._group_drag) > 1
+            and clip_id in self._group_drag
+        )
+
+    def begin_group_drag(self, lead_item: ClipItem):
+        selected = [
+            it for it in self.scene.selectedItems()
+            if isinstance(it, ClipItem)
+        ]
+        if len(selected) <= 1 or lead_item not in selected:
+            self._group_drag = None
+            self._group_drag_lead_id = None
+            self._group_drag_ref_dt = 0.0
+            self._group_drag_ref_dtrack = 0
+            return
+        self._sync_dicts_from_scene()
+        self._group_drag = {
+            it.clip.id: (it.clip.timeline_start, self.clip_track(it.clip))
+            for it in selected
+        }
+        self._group_drag_lead_id = lead_item.clip.id
+        self._group_drag_ref_dt = 0.0
+        self._group_drag_ref_dtrack = 0
+
+    def _resolve_group_delta(
+        self,
+        req_dt: float,
+        req_dtrack: int,
+    ) -> tuple[float, int]:
+        if not self._group_drag:
+            return req_dt, req_dtrack
+
+        group_ids = set(self._group_drag.keys())
+        clips_by_id = {c.id: c for c in self.project.clips}
+        min_orig_start = min(s for s, _ in self._group_drag.values())
+        min_orig_track = min(tr for _, tr in self._group_drag.values())
+        max_orig_track = max(tr for _, tr in self._group_drag.values())
+        max_lane = self.base_video_lane_count()
+
+        dtrack = max(-min_orig_track, min(req_dtrack, max_lane - max_orig_track))
+
+        def group_bounds_for_dtrack(cand_dtrack: int) -> Optional[tuple[float, float]]:
+            lo_dt = -min_orig_start
+            hi_dt = float("inf")
+            if cand_dtrack == self._group_drag_ref_dtrack:
+                for cid, (orig_s, orig_tr) in self._group_drag.items():
+                    clip = clips_by_id.get(cid)
+                    if clip is None:
+                        continue
+                    tr = orig_tr + cand_dtrack
+                    ref_s = orig_s + self._group_drag_ref_dt
+                    intervals = self.editing.clip_intervals(tr, exclude_ids=group_ids)
+                    lo_s, hi_s = same_track_bounds(intervals, ref_s, clip.duration)
+                    lo_dt = max(lo_dt, lo_s - orig_s)
+                    if hi_s != float("inf"):
+                        hi_dt = min(hi_dt, hi_s - orig_s)
+                if lo_dt > hi_dt + EPS:
+                    return None
+                return lo_dt, hi_dt
+            return None
+
+        bounds = group_bounds_for_dtrack(dtrack)
+        if bounds is not None:
+            dt = max(bounds[0], min(bounds[1], req_dt))
+            return dt, dtrack
+
+        # Cambio de pista grupal: solo permitir si todo el grupo cabe sin solapar externos
+        dt_cand = max(-min_orig_start, req_dt)
+        fits = True
+        for cid, (orig_s, orig_tr) in self._group_drag.items():
+            clip = clips_by_id.get(cid)
+            if clip is None:
+                continue
+            intervals = self.editing.clip_intervals(orig_tr + dtrack, exclude_ids=group_ids)
+            if has_overlap(intervals, orig_s + dt_cand, clip.duration):
+                fits = False
+                break
+        if fits:
+            return dt_cand, dtrack
+
+        fallback_bounds = group_bounds_for_dtrack(self._group_drag_ref_dtrack)
+        if fallback_bounds is not None:
+            dt = max(fallback_bounds[0], min(fallback_bounds[1], req_dt))
+            return dt, self._group_drag_ref_dtrack
+        return self._group_drag_ref_dt, self._group_drag_ref_dtrack
+
+    def _set_group_positions(self, dt: float, dtrack: int):
+        if not self._group_drag or self.pps <= 0:
+            return
+        prev_updating = self._updating_items
+        self._updating_items = True
+        try:
+            for cid, (orig_s, orig_tr) in self._group_drag.items():
+                it = self._items_by_clip_id.get(cid)
+                if it is None:
+                    continue
+                target_track = max(0, orig_tr + dtrack)
+                it.setPos((orig_s + dt) * self.pps, self.track_y(target_track))
+                it._drag_target_track = target_track
+        finally:
+            self._updating_items = prev_updating
+        self._group_drag_ref_dt = dt
+        self._group_drag_ref_dtrack = dtrack
+
+    def apply_group_drag(self, lead_item: ClipItem) -> int:
+        if not self._group_drag or lead_item.clip.id not in self._group_drag or self.pps <= 0:
+            return self.clip_track(lead_item.clip)
+        orig_s, orig_tr = self._group_drag[lead_item.clip.id]
+        req_dt = (lead_item.pos().x() / self.pps) - orig_s
+        req_track = self.track_for_y(lead_item.pos().y())
+        req_dtrack = req_track - orig_tr
+        dt, dtrack = self._resolve_group_delta(req_dt, req_dtrack)
+        self._set_group_positions(dt, dtrack)
+        lead_track = max(0, orig_tr + dtrack)
+        self.set_drag_preview_track(lead_track)
+        return lead_track
+
+    def commit_group_drag(self) -> bool:
+        if not self._group_drag or self.pps <= 0:
+            return False
+        dt, dtrack = self._resolve_group_delta(
+            self._group_drag_ref_dt,
+            self._group_drag_ref_dtrack,
+        )
+        clips_by_id = {c.id: c for c in self.project.clips}
+        group_ids = set(self._group_drag.keys())
+        changed = False
+        for cid, (orig_s, orig_tr) in self._group_drag.items():
+            clip = clips_by_id.get(cid)
+            if clip is None:
+                continue
+            target_track = max(0, orig_tr + dtrack)
+            target_start = max(0.0, orig_s + dt)
+            self.editing.move_clip(
+                clip,
+                target_start,
+                target_track=target_track,
+                ref_start=None,
+                exclude_ids=group_ids,
+            )
+            it = self._items_by_clip_id.get(cid)
+            if it is not None:
+                it._drag_target_track = None
+                it._drag_ref_start = None
+                it._drag_ref_track = None
+            changed = True
+
+        self._group_drag = None
+        self._group_drag_lead_id = None
+        self._group_drag_ref_dt = 0.0
+        self._group_drag_ref_dtrack = 0
+
+        if changed:
+            tracks = {self.clip_track(c) for c in self.project.clips}
+            for tr in tracks:
+                if self.is_magnetic(tr):
+                    self._magnetize_track(tr)
+        return changed
+
     def begin_ripple(self, clip_item: ClipItem):
         self._sync_dicts_from_scene()
         self._ripple_active = True
         self._ripple_base_x = clip_item.pos().x()
         self._ripple_snapshot = {}
         moved = clip_item.clip
+        self._ripple_moved_orig_start = moved.timeline_start
+        prev_end, _ = self.editing.trim_bounds(moved)
+        self._ripple_min_start = prev_end
         track = self.clip_track(moved)
         for other in self.project.clips:
             if other is moved or self.clip_track(other) != track:
@@ -450,23 +643,31 @@ class TimelineView(QGraphicsView):
     def update_ripple(self, clip_item: ClipItem):
         if not self._ripple_active:
             return
-        delta_t = (clip_item.pos().x() - self._ripple_base_x) / self.pps
-        for clip_id, orig_start in self._ripple_snapshot.items():
-            clip = next((c for c in self.project.clips if c.id == clip_id), None)
-            if clip is None:
-                continue
-            clip.timeline_start = max(0.0, orig_start + delta_t)
-            item = self._items_by_clip_id.get(clip_id)
-            if item is not None:
-                item.setPos(clip.timeline_start * self.pps, item.pos().y())
-                audio = self._clip_audio_by_id.get(clip_id)
-                if audio is not None:
-                    audio.setPos(clip.timeline_start * self.pps, audio.pos().y())
+        min_delta = self._ripple_min_start - self._ripple_moved_orig_start
+        delta_t = max(min_delta, (clip_item.pos().x() - self._ripple_base_x) / self.pps)
+        prev_updating = self._updating_items
+        self._updating_items = True
+        try:
+            for clip_id, orig_start in self._ripple_snapshot.items():
+                clip = next((c for c in self.project.clips if c.id == clip_id), None)
+                if clip is None:
+                    continue
+                clip.timeline_start = max(0.0, orig_start + delta_t)
+                item = self._items_by_clip_id.get(clip_id)
+                if item is not None:
+                    item.setPos(clip.timeline_start * self.pps, item.pos().y())
+                    audio = self._clip_audio_by_id.get(clip_id)
+                    if audio is not None:
+                        audio.setPos(clip.timeline_start * self.pps, audio.pos().y())
+        finally:
+            self._updating_items = prev_updating
 
     def end_ripple(self):
         self._ripple_active = False
         self._ripple_snapshot = {}
         self._ripple_base_x = 0.0
+        self._ripple_moved_orig_start = 0.0
+        self._ripple_min_start = 0.0
 
     def split_clip(self, clip: Clip, sec: float):
         return self.editing.split_clip(clip, sec)
@@ -575,27 +776,32 @@ class TimelineView(QGraphicsView):
                     self.scene.removeItem(item)
                     self._clip_audio_by_id.pop(item.clip_id, None)
 
-        # Video clips and their embedded audio
-        for clip in self.project.clips:
-            ty = self.track_y(self.clip_track(clip))
-            item = self._items_by_clip_id.get(clip.id)
+        prev_updating = self._updating_items
+        self._updating_items = True
+        try:
+            # Video clips and their embedded audio
+            for clip in self.project.clips:
+                ty = self.track_y(self.clip_track(clip))
+                item = self._items_by_clip_id.get(clip.id)
 
-            if item is None:
-                item = ClipItem(clip, self, self.pps)
-                self.scene.addItem(item)
-                self._items_by_clip_id[clip.id] = item
+                if item is None:
+                    item = ClipItem(clip, self, self.pps)
+                    self.scene.addItem(item)
+                    self._items_by_clip_id[clip.id] = item
 
-            else:
-                item.pps = self.pps
-                tx = clip.timeline_start * self.pps
-                tw = max(36.0, clip.duration * self.pps)
+                else:
+                    item.pps = self.pps
+                    tx = clip.timeline_start * self.pps
+                    tw = max(36.0, clip.duration * self.pps)
 
-                if item.pos().x() != tx or item.pos().y() != ty:
-                    item.setPos(tx, ty)
+                    if item.pos().x() != tx or item.pos().y() != ty:
+                        item.setPos(tx, ty)
 
-                if abs(item.rect().width() - tw) > 0.5:
-                    item.setRect(0, 0, tw, CLIP_H)
-            item.audio_item = None
+                    if abs(item.rect().width() - tw) > 0.5:
+                        item.setRect(0, 0, tw, CLIP_H)
+                item.audio_item = None
+        finally:
+            self._updating_items = prev_updating
         # Independent audio clips
         audio_base_y = self.audio_base_y()
         for ac in self.project.audio_clips:
@@ -738,7 +944,17 @@ class TimelineView(QGraphicsView):
         threshold = (self._snap_threshold_scene()
                      if threshold_px is None else threshold_px)
 
-        exclude = [clip_item]
+        is_group = not self._ripple_active and self.has_group_drag(clip_item.clip.id)
+        selected_items = [
+            it for it in self.scene.selectedItems()
+            if isinstance(it, ClipItem)
+        ]
+        selected_ids = (
+            set(self._group_drag.keys())
+            if is_group and self._group_drag is not None
+            else {clip_item.clip.id}
+        )
+        exclude = [clip_item] + [it for it in selected_items if it is not clip_item]
         if getattr(clip_item, "audio_item", None) is not None:
             exclude.append(clip_item.audio_item)
         candidates = self._snap_candidates_x(
@@ -751,20 +967,46 @@ class TimelineView(QGraphicsView):
         new_x: Optional[float] = None
 
         left = clip_item.pos().x()
-        w = clip_item.rect().width()
+        w = max(0.0, clip_item.clip.duration * self.pps) if self.pps > 0 else clip_item.rect().width()
         right = left + w
         center = left + w / 2.0
+
+        if self._ripple_active:
+            ripple_ex = set(self._ripple_snapshot.keys()) | {clip_item.clip.id}
+            intervals = self.editing.clip_intervals(target_track, exclude_ids=ripple_ex)
+        else:
+            intervals = self.editing.clip_intervals(target_track, exclude_ids=selected_ids)
 
         for cx in candidates:
             for edge, offset in ((left, 0.0), (right, w), (center, w / 2.0)):
                 d = abs(edge - cx)
+                cand_x = cx - offset
+                if cand_x < -1e-6:
+                    continue
+                if self.pps > 0:
+                    cand_start = max(0.0, cand_x) / self.pps
+                    if is_group and self._group_drag is not None:
+                        orig_s, _ = self._group_drag[clip_item.clip.id]
+                        cand_dt = cand_start - orig_s
+                        res_dt, res_dtrack = self._resolve_group_delta(
+                            cand_dt, self._group_drag_ref_dtrack
+                        )
+                        if res_dtrack != self._group_drag_ref_dtrack or abs(res_dt - cand_dt) > EPS:
+                            continue
+                    elif has_overlap(intervals, cand_start, clip_item.clip.duration):
+                        continue
                 if d < best_delta:
                     best_delta = d
                     snap_x = cx
-                    new_x = cx - offset
+                    new_x = cand_x
 
         if new_x is not None and new_x >= -1e-6:
-            clip_item.setPos(max(0.0, new_x), clip_item.pos().y())
+            if is_group and self._group_drag is not None and self.pps > 0:
+                orig_s, _ = self._group_drag[clip_item.clip.id]
+                cand_dt = max(0.0, new_x) / self.pps - orig_s
+                self._set_group_positions(cand_dt, self._group_drag_ref_dtrack)
+            else:
+                clip_item.setPos(max(0.0, new_x), clip_item.pos().y())
 
         if snap_x is not None:
             self.snap_line.setLine(snap_x, RULER_H, snap_x,
@@ -881,15 +1123,19 @@ class TimelineView(QGraphicsView):
             track=track,
         )
 
-        self.project.clips.append(clip)
+        if not self.editing.insert_clip(clip, track_index=track, allow_shift=True):
+            event.ignore()
+            return
+
+        placed_start = clip.timeline_start
         self.refresh()
 
         # Situar el cursor al inicio del clip insertado.
-        self.cursor_x = start * self.pps
+        self.cursor_x = placed_start * self.pps
         self.refresh_cursor()
 
         if callable(self.preview_clip_at):
-            self.preview_clip_at(start)
+            self.preview_clip_at(placed_start)
 
         event.setDropAction(Qt.DropAction.CopyAction)
         event.accept()
@@ -965,6 +1211,12 @@ class TimelineView(QGraphicsView):
             return
 
         # Antes de super(): las posiciones aún corresponden al diseño actual.
+        group_moved = (
+            event.button() == Qt.MouseButton.LeftButton
+            and not self._ripple_active
+            and self._group_drag is not None
+            and self.commit_group_drag()
+        )
         audio_moved = (
             event.button() == Qt.MouseButton.LeftButton
             and self._commit_audio_drag()
@@ -977,23 +1229,44 @@ class TimelineView(QGraphicsView):
         self._ruler.update()
         was_ripple = self._ripple_active
         self.end_ripple()
+        self._group_drag = None
+        self._group_drag_lead_id = None
 
         if self._dragged_clip_id is not None:
             item = self._items_by_clip_id.get(self._dragged_clip_id)
-            if item is not None:
-                item.clip.timeline_start = max(0.0, item.pos().x() / self.pps)
+            if item is not None and not group_moved:
+                target_start = (
+                    max(0.0, item.pos().x() / self.pps)
+                    if self.pps > 0
+                    else item.clip.timeline_start
+                )
                 if not was_ripple:
-                    item.clip.track = (
+                    target_track = (
                         item._drag_target_track
                         if item._drag_target_track is not None
                         else self.track_for_y(item.pos().y())
                     )
+                    self.editing.move_clip(
+                        item.clip,
+                        target_start,
+                        target_track=target_track,
+                        ref_start=item._drag_ref_start,
+                    )
                     item._drag_target_track = None
+                else:
+                    exclude = set(self._ripple_snapshot.keys())
+                    self.editing.move_clip(
+                        item.clip,
+                        target_start,
+                        target_track=self.clip_track(item.clip),
+                        ref_start=item._drag_ref_start,
+                        exclude_ids=exclude,
+                    )
             self.set_drag_preview_track(None)
             self.refresh()
         else:
             self.set_drag_preview_track(None)
-            if audio_moved:
+            if group_moved or audio_moved or was_ripple:
                 self.refresh()
 
     def keyPressEvent(self, event):
