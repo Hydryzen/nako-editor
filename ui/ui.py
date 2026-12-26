@@ -2,16 +2,25 @@ import os
 from PySide6.QtCore import Qt, QRectF, QPointF, QMimeData
 from PySide6.QtGui import QDrag
 from PySide6.QtGui import (
-    QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF
+    QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF, QAction
 )
 from PySide6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QFrame, QStackedWidget, QToolButton, QCheckBox,
     QScrollArea, QGridLayout, QComboBox, QDoubleSpinBox,
-    QSlider, QSizePolicy
+    QSlider, QSizePolicy, QMenu
 )
 from media.media import get_thumb, PreviewWidget
 from timeline.timecode import fmt_time
+
+RESOLUTION_PRESETS = [
+    ('360p', (640, 360)),
+    ('480p', (854, 480)),
+    ('720p', (1280, 720)),
+    ('1080p', (1920, 1080)),
+    ('1440p', (2560, 1440)),
+    ('2160p (4K)', (3840, 2160)),
+]
 
 # --- Helpers de Dibujo ---
 
@@ -388,6 +397,19 @@ class EditorUI:
         layout.addWidget(btn); layout.addStretch()
         return panel
 
+    def _show_resolution_menu(self):
+        menu = QMenu(self.size_btn)
+        current_res = tuple(self.window.project.resolution)
+        for label, res in RESOLUTION_PRESETS:
+            action = QAction(f'{label}  ({res[0]} × {res[1]})', menu)
+            action.setCheckable(True)
+            action.setChecked(current_res == res)
+            action.triggered.connect(
+                lambda checked=False, w=res[0], h=res[1]: self.window.set_project_resolution(w, h)
+            )
+            menu.addAction(action)
+        menu.exec(self.size_btn.mapToGlobal(self.size_btn.rect().bottomLeft()))
+
     def _build_stage(self):
         stage = QFrame()
         stage.setObjectName('stage')
@@ -404,7 +426,8 @@ class EditorUI:
         top.addStretch()
         
         # Botones simples sin estilos inline redundantes
-        top.addWidget(self._btn('Tamaño  ▾'))
+        self.size_btn = self._btn('Tamaño  ▾', click=self._show_resolution_menu)
+        top.addWidget(self.size_btn)
         top.addStretch()
         top.addWidget(self._btn('Compartir  ▾'))
         top.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))

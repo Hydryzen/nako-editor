@@ -296,6 +296,38 @@ class MainWindow(QMainWindow):
             split_time,
             self.timeline.total_duration()
         )
+
+    def set_project_resolution(self, width: int, height: int):
+        new_w, new_h = int(width), int(height)
+        if new_w <= 0 or new_h <= 0:
+            return
+
+        old_w, old_h = self.project.resolution
+        if (new_w, new_h) == (int(old_w), int(old_h)):
+            return
+
+        if old_w > 0 and old_h > 0:
+            scale_x = new_w / old_w
+            scale_y = new_h / old_h
+            for clip in self.project.clips:
+                clip.x *= scale_x
+                clip.y *= scale_y
+                if clip.width is not None:
+                    clip.width *= scale_x
+                if clip.height is not None:
+                    clip.height *= scale_y
+
+        self.project.resolution = (new_w, new_h)
+
+        if self.ui.preview._active_clips:
+            self.ui.preview.show_layers(list(self.ui.preview._active_clips))
+        elif self.project.clips:
+            current_time = (
+                self.timeline.cursor_x / self.timeline.pps
+                if self.timeline.pps > 0 else 0.0
+            )
+            self.preview_clip_at(current_time, autoplay=self.playback.is_playing)
+
     def export_video(self):
         if not self.project.clips:
             QMessageBox.warning(self, 'Sin clips', 'Agrega al menos un clip primero.')
