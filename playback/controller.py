@@ -154,12 +154,38 @@ class PlaybackController(QObject):
         self.preview.clear_frame()
         self.on_playing_changed(False)
 
-    def _start_gap_playback(self, start, end):
-        self.player.stop()
-        self.preview.clear_frame()
+    def _start_gap_playback(self, start, end, autoplay=True):
+        self._image_timer.stop()
+        self._image_playing = False
+        self._image_paused = False
+        self._image_elapsed = 0.0
 
+        self._gap_timer.stop()
+        self._gap_start = start
+        self._gap_end = end
+        self._gap_elapsed = 0.0
+        self._gap_playing = autoplay
+        self._gap_paused = not autoplay
+
+        self._pending_seek = None
+        self._loading_source = False
         self._active_clip = None
         self._active_clips = []
+
+        self.player.stop()
+        self.preview.clear_frame()
+        self.preview.update()
+
+        timeline = self.get_timeline()
+        timeline.cursor_x = start * timeline.pps
+        timeline.refresh_cursor()
+        self.on_time_changed(start, timeline.total_duration())
+
+        if autoplay:
+            self._gap_clock.start()
+            self._gap_timer.start()
+
+        self.on_playing_changed(autoplay)
 
     def _update_gap_playback(self):
         if not self._gap_playing:
@@ -176,6 +202,11 @@ class PlaybackController(QObject):
             self._gap_timer.stop()
             self._gap_playing = False
             self._gap_paused = False
+
+            timeline = self.get_timeline()
+            timeline.cursor_x = self._gap_end * timeline.pps
+            timeline.refresh_cursor()
+            self.on_time_changed(self._gap_end, timeline.total_duration())
 
             self.preview_clip_at(self._gap_end, autoplay=True)
             return
@@ -372,10 +403,8 @@ class PlaybackController(QObject):
                     )
                 elif layers_changed:
                     self.preview.show_layers(self._active_clips)
-            elif (
-                autoplay
-                and prev_clip is not None
-                and prev_clip is not clip
+            elif prev_clip is None or (
+                prev_clip is not clip
                 and is_image_file(prev_clip.source)
             ):
                 self.preview.show_layers(self._active_clips)
@@ -416,22 +445,20 @@ class PlaybackController(QObject):
             return
 
         # No clip at the current timeline position.
-        ordered = sorted(
-            project.clips,
-            key=lambda c: c.timeline_start
-        )
-        next_clip = next(
-            (c for c in ordered if c.timeline_start > timeline_time),
-            None
-        )
+        total = self.get_timeline().total_duration()
 
-        if autoplay and next_clip is not None:
-            self._start_gap_playback(
-                timeline_time,
-                next_clip.timeline_start
+        if timeline_time < total:
+            gap_end = min(
+                (c.timeline_start for c in project.clips
+                 if c.timeline_start > timeline_time),
+                default=total,
             )
+            self._start_gap_playback(timeline_time, gap_end, autoplay)
         else:
             self.stop()
+            self.preview.clear_frame()
+            self.preview.update()
+            self.on_playing_changed(False)
 
     def toggle_play(self):
         project = self.get_project()
@@ -555,52 +582,16 @@ class PlaybackController(QObject):
 
         clip_end = clip.timeline_start + clip.duration
 
-        ordered = sorted(
-            project.clips,
-            key=lambda c: c.timeline_start
-        )
+        timeline.cursor_x = clip_end * timeline.pps
+        timeline.refresh_cursor()
+        self.on_time_changed(clip_end, timeline.total_duration())
 
-        next_clip = next(
-            (
-                c for c in ordered
-                if c.timeline_start >= clip_end - 0.02
-                and c.id != clip.id
-            ),
-            None
-        )
-
-        if next_clip:
-            if next_clip.timeline_start > clip_end + 0.02:
-                self._start_gap_playback(
-                    clip_end,
-                    next_clip.timeline_start
-                )
-            else:
-                timeline.cursor_x = (
-                    next_clip.timeline_start * timeline.pps
-                )
-                timeline.refresh_cursor()
-
-                self.preview_clip_at(
-                    next_clip.timeline_start,
-                    autoplay=True
-                )
-
-        else:
-            timeline.cursor_x = clip_end * timeline.pps
-            timeline.refresh_cursor()
-
-            self._active_clip = None
-            self.player.stop()
-            self.preview.clear_frame()
-
-            self.on_time_changed(
-                clip_end,
-                timeline.total_duration()
-            )
+        self.preview_clip_at(clip_end, autoplay=True)
 
     def _on_position_changed(self, position_ms):
         if self._image_playing or self._image_paused:
+            return
+        if self._gap_playing or self._gap_paused:
             return
         if self._loading_source or self._pending_seek is not None:
             return
