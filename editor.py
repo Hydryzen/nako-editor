@@ -18,7 +18,7 @@ import cv2
 from PySide6.QtCore import Qt, QRectF, QPointF, QTimer, QObject, QRunnable, QThreadPool, Signal, Slot
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
 import ctypes
 from debugger import info, exception
 
@@ -29,6 +29,78 @@ class Frame(ctypes.Structure):
         ("height", ctypes.c_int),
         ("stride", ctypes.c_int),
     ]
+
+
+class ExportResolutionDialog(QDialog):
+
+    OPTIONS = [
+        ("Original", None),
+        ("360p (640 x 360)", (640, 360)),
+        ("480p (854 x 480)", (854, 480)),
+        ("720p (1280 x 720)", (1280, 720)),
+        ("1080p (1920 x 1080)", (1920, 1080)),
+        ("1440p (2560 x 1440)", (2560, 1440)),
+        ("4K (3840 x 2160)", (3840, 2160)),
+    ]
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle("Resolucion de exportacion")
+        self.setModal(True)
+        self.setMinimumWidth(360)
+
+        self.setStyleSheet("""
+            QDialog {
+                background: #141224;
+            }
+            QLabel {
+                color: #e6e2f5;
+            }
+            QComboBox {
+                background: #201c36;
+                border: 1px solid #322d52;
+                border-radius: 5px;
+                padding: 6px;
+                color: #e6e2f5;
+            }
+            QPushButton {
+                background: #221e38;
+                border: 1px solid #343052;
+                border-radius: 6px;
+                padding: 6px 12px;
+                color: #e6e2f5;
+            }
+            QPushButton:hover {
+                background: #2d2850;
+            }
+        """)
+
+        layout = QVBoxLayout(self)
+
+        label = QLabel("Selecciona la resolucion de salida:")
+        layout.addWidget(label)
+
+        self.combo = QComboBox(self)
+
+        for name, resolution in self.OPTIONS:
+            self.combo.addItem(name, resolution)
+
+        layout.addWidget(self.combo)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+
+        layout.addWidget(buttons)
+
+    def selected_resolution(self):
+        return self.combo.currentData()
+
 
 class MainWindow(QMainWindow):
 
@@ -335,11 +407,17 @@ class MainWindow(QMainWindow):
         if not shutil.which('ffmpeg'):
             QMessageBox.critical(self, 'FFmpeg faltante', 'Instala FFmpeg: winget install Gyan.FFmpeg')
             return
+        resolution_dialog = ExportResolutionDialog(self)
+        if resolution_dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        selected_res = resolution_dialog.selected_resolution()
+
         path, _ = QFileDialog.getSaveFileName(self, 'Exportar MP4', 'output.mp4', 'MP4 (*.mp4)')
         if not path:
             return
         try:
-            export_project(self.project, path)
+            export_project(self.project, path, output_res=selected_res)
             QMessageBox.information(self, 'Listo', f'Exportado a:\n{path}')
         except Exception as e:
             QMessageBox.critical(self, 'Error al exportar', str(e))

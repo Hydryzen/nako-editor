@@ -2810,3 +2810,29 @@ Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.githu
 [2026-12-25 20:20:34] [INFO] [MOUSE_DEBUG] CLICK | x=25 | item=ClipItem
 [2026-12-25 20:20:34] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
 [2026-12-25 20:20:34] [INFO] [POSITION_DEBUG] ms=2000 | clip_start=0.0
+[2026-12-25 21:49:19] [INFO] ============================================================
+[2026-12-25 21:49:19] [INFO] [SYSTEM] Debug session started
+[2026-12-25 21:49:19] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 21:49:19] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 21:49:19] [INFO] ============================================================
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 21:49:19] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 21:49:19] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 21:49:19] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 21:49:19] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 21:49:19] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 21:49:20] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 21:49:20] [INFO] [PLAYBACK] Initialized
+[2026-12-25 21:49:40] [INFO] [PLAYBACK] CALL stop
+[2026-12-25 21:49:40] [INFO] [PLAYBACK] RETURN stop
+[2026-12-25 21:49:40] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'

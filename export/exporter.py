@@ -68,7 +68,7 @@ def _compute_fade_maps(clips):
     return fade_out_by_idx, fade_in_by_idx
 
 
-def export_project(project, output_path: str):
+def export_project(project, output_path: str, output_res: tuple = None):
     if not shutil.which("ffmpeg"):
         raise RuntimeError(
             "FFmpeg not found in PATH. Install: winget install Gyan.FFmpeg"
@@ -268,7 +268,26 @@ def export_project(project, output_path: str):
         audio_labels.append(f"[{a_label}]")
 
     # Conversión final a yuv420p (única, al terminar la composición)
-    filters.append(f"[{current_v}]format=yuv420p[vout]")
+    if output_res is not None:
+        if not isinstance(output_res, (tuple, list)) or len(output_res) != 2:
+            raise ValueError("output_res debe contener ancho y alto.")
+
+        out_w, out_h = output_res
+
+        if (
+            isinstance(out_w, bool) or isinstance(out_h, bool)
+            or not isinstance(out_w, int) or not isinstance(out_h, int)
+            or out_w <= 0 or out_h <= 0
+        ):
+            raise ValueError("Resolución de salida inválida.")
+
+        filters.append(
+            f"[{current_v}]scale={out_w}:{out_h},format=yuv420p[vout]"
+        )
+    else:
+        filters.append(
+            f"[{current_v}]format=yuv420p[vout]"
+        )
 
     # Base de silencio de duración exacta + mezcla sin normalización
     filters.append(
