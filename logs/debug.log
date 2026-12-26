@@ -2701,3 +2701,112 @@ Note that Qt no longer ships fonts. Deploy some (from https://dejavu-fonts.githu
 [2026-12-25 20:00:04] [INFO] [MOUSE_DEBUG] CLICK | x=73 | item=None
 [2026-12-25 20:00:04] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
 [2026-12-25 20:00:04] [INFO] [POSITION_DEBUG] ms=2320 | clip_start=3.52
+[2026-12-25 20:04:44] [INFO] ============================================================
+[2026-12-25 20:04:44] [INFO] [SYSTEM] Debug session started
+[2026-12-25 20:04:44] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 20:04:44] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 20:04:44] [INFO] ============================================================
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 20:04:44] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 20:04:44] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 20:04:44] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 20:04:44] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 20:04:44] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 20:04:45] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 20:04:45] [INFO] [PLAYBACK] Initialized
+[2026-12-25 20:04:49] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Downloads\Video Project 4.mp4
+[2026-12-25 20:04:49] [INFO] [MEDIA_CLICK] CLICK | x=52 | item=None
+[2026-12-25 20:04:49] [INFO] [DRAG] Moving... Dist: 29 / Threshold: 10
+[2026-12-25 20:04:49] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 20:04:50] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:04:50] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadingMedia
+[2026-12-25 20:04:50] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadedMedia
+[2026-12-25 20:05:02] [INFO] [MOUSE_DEBUG] CLICK | x=343 | item=ClipItem
+[2026-12-25 20:05:02] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:05:02] [INFO] [POSITION_DEBUG] ms=5480 | clip_start=1.38
+[2026-12-25 20:05:02] [INFO] [PLAYBACK] CALL stop
+[2026-12-25 20:05:02] [INFO] [POSITION_DEBUG] ms=0 | clip_start=None
+[2026-12-25 20:05:02] [INFO] [PLAYBACK] RETURN stop
+[2026-12-25 20:05:08] [INFO] [DRAG] Mouse PRESSED on card: C:\Users\user\Desktop\ruka.png
+[2026-12-25 20:05:08] [INFO] [MEDIA_CLICK] CLICK | x=33 | item=None
+[2026-12-25 20:05:08] [INFO] [DRAG] Moving... Dist: 12 / Threshold: 10
+[2026-12-25 20:05:08] [INFO] [DRAG] >>> DRAG TRIGGERED <<<
+[2026-12-25 20:05:08] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:05:11] [INFO] [MOUSE_DEBUG] CLICK | x=257 | item=None
+[2026-12-25 20:05:11] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:05:12] [INFO] [MOUSE_DEBUG] CLICK | x=261 | item=None
+[2026-12-25 20:05:12] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:05:12] [INFO] [MOUSE_DEBUG] CLICK | x=284 | item=ClipItem
+[2026-12-25 20:05:12] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:05:13] [INFO] [PLAYBACK] CALL stop
+[2026-12-25 20:05:13] [INFO] [PLAYBACK] RETURN stop
+[2026-12-25 20:20:05] [INFO] ============================================================
+[2026-12-25 20:20:05] [INFO] [SYSTEM] Debug session started
+[2026-12-25 20:20:05] [INFO] [SYSTEM] Python: 3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]
+[2026-12-25 20:20:05] [INFO] [SYSTEM] Log file: C:\Users\user\Desktop\PROGRAMACION\python\editor video\logs\debug.log
+[2026-12-25 20:20:05] [INFO] ============================================================
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Loading image: c:\Users\user\Desktop\PROGRAMACION\python\editor video\ruka.png
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Dimensions: 1365x768
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Stride: 5460
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Image loaded successfully
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Image memory released
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Testing image_draw
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] image_draw pixel verification successful
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Testing alpha blending
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Blended pixel: [128, 0, 126, 255]
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Alpha blending successful
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] Testing image_draw_scaled
+[2026-12-25 20:20:06] [INFO] [ENGINE_TEST] image_draw_scaled verification successful
+[2026-12-25 20:20:06] [INFO] [ENGINE] Version: 0.1.0
+[2026-12-25 20:20:06] [INFO] [ENGINE] Dimensions: 640x360
+[2026-12-25 20:20:06] [INFO] [ENGINE] Stride: 2560
+[2026-12-25 20:20:06] [INFO] [ENGINE] First pixel: [255, 0, 0, 255]
+[2026-12-25 20:20:06] [INFO] [QT] [qt.multimedia.ffmpeg] Using Qt multimedia with FFmpeg version 9.0.2 LGPL version 2.1 or later
+[2026-12-25 20:20:06] [INFO] [PLAYBACK] Initialized
+[2026-12-25 20:20:14] [INFO] [PLAYBACK] CALL stop
+[2026-12-25 20:20:14] [INFO] [PLAYBACK] RETURN stop
+[2026-12-25 20:20:14] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:20:20] [INFO] [MOUSE_DEBUG] CLICK | x=607 | item=ClipItem
+[2026-12-25 20:20:20] [INFO] [SOURCE_COMPARE] src='' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:21] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadingMedia
+[2026-12-25 20:20:22] [INFO] [MOUSE_DEBUG] CLICK | x=584 | item=ClipItem
+[2026-12-25 20:20:22] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:22] [INFO] [MOUSE_DEBUG] CLICK | x=599 | item=None
+[2026-12-25 20:20:22] [INFO] [PLAYBACK] CALL stop
+[2026-12-25 20:20:22] [INFO] [PLAYBACK] RETURN stop
+[2026-12-25 20:20:22] [INFO] [MOUSE_DEBUG] CLICK | x=543 | item=ClipItem
+[2026-12-25 20:20:22] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:23] [INFO] [MOUSE_DEBUG] CLICK | x=466 | item=ClipItem
+[2026-12-25 20:20:23] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:25] [INFO] [MOUSE_DEBUG] CLICK | x=534 | item=ClipItem
+[2026-12-25 20:20:25] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:25] [INFO] [PLAYBACK_STATE] Media: MediaStatus.LoadedMedia
+[2026-12-25 20:20:27] [INFO] [MOUSE_DEBUG] CLICK | x=584 | item=ClipItem
+[2026-12-25 20:20:27] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:27] [INFO] [POSITION_DEBUG] ms=43199 | clip_start=3.52
+[2026-12-25 20:20:28] [INFO] [MOUSE_DEBUG] CLICK | x=21 | item=ClipItem
+[2026-12-25 20:20:28] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:20:29] [INFO] [MOUSE_DEBUG] CLICK | x=76 | item=ClipItem
+[2026-12-25 20:20:29] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:29] [INFO] [POSITION_DEBUG] ms=2560 | clip_start=3.52
+[2026-12-25 20:20:31] [INFO] [MOUSE_DEBUG] CLICK | x=39 | item=ClipItem
+[2026-12-25 20:20:31] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Desktop\\ruka.png'
+[2026-12-25 20:20:31] [INFO] [MOUSE_DEBUG] CLICK | x=85 | item=ClipItem
+[2026-12-25 20:20:31] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:32] [INFO] [POSITION_DEBUG] ms=3280 | clip_start=3.52
+[2026-12-25 20:20:33] [INFO] [MOUSE_DEBUG] CLICK | x=75 | item=ClipItem
+[2026-12-25 20:20:33] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:33] [INFO] [POSITION_DEBUG] ms=2480 | clip_start=3.52
+[2026-12-25 20:20:34] [INFO] [MOUSE_DEBUG] CLICK | x=25 | item=ClipItem
+[2026-12-25 20:20:34] [INFO] [SOURCE_COMPARE] src='C:/Users/user/Downloads/Video Project 4.mp4' | clip='C:\\Users\\user\\Downloads\\Video Project 4.mp4'
+[2026-12-25 20:20:34] [INFO] [POSITION_DEBUG] ms=2000 | clip_start=0.0
