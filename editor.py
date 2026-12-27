@@ -350,7 +350,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, 'Sin corte adyacente', 'El clip de audio debe ser consecutivo a otro en la misma pista.')
                 return
             left, right, _ = pair
-            self.timeline.editing.add_transition('audio', left.id, right.id, trans_type='crossfade', duration=dur)
+            added = self.timeline.editing.add_transition('audio', left.id, right.id, trans_type='crossfade', duration=dur)
         else:
             clip = item.clip
             track = self.timeline.clip_track(clip)
@@ -360,8 +360,12 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, 'Sin corte adyacente', 'El clip debe ser consecutivo a otro en la misma pista.')
                 return
             left, right, _ = pair
-            self.timeline.editing.add_transition('video', left.id, right.id, trans_type='cross_dissolve', duration=dur)
+            added = self.timeline.editing.add_transition('video', left.id, right.id, trans_type='cross_dissolve', duration=dur)
+        if added is None:
+            QMessageBox.warning(self, 'Sin espacio', 'No hay margen para otra transición en este corte.')
+            return
         self.timeline.refresh()
+        self.timeline._preview_at_cursor()
 
     @recorded("Dividir")
     def split_selected_clip(self):
@@ -638,4 +642,4 @@ if __name__ == '__main__':
         win.show()
         sys.exit(app.exec())
     finally:
-        engine.engine_shutdown()
+        engine.engine_shutdown()

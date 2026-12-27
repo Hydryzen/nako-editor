@@ -60,13 +60,14 @@ class AudioClip:
 @dataclass
 class Transition:
     id: str
-    type: str              # "cross_dissolve" | "crossfade"
+    type: str              # "cross_dissolve" | "crossfade" | "fade" (a negro)
     media_type: str        # "video" | "audio"
     from_clip_id: str
     to_clip_id: str
     timeline_start: float
     duration: float
     params: dict = field(default_factory=dict)
+    lead: Optional[float] = None   # segundos antes del corte
 
 
 @dataclass
@@ -113,6 +114,9 @@ class Project:
                 filtered["params"] = {}
             try:
                 tr = Transition(**filtered)
+                # Proyectos ya migrados como cross_dissolve: recuperar el fundido a negro.
+                if tr.type == "cross_dissolve" and (tr.params or {}).get("migrated_from") == "fade":
+                    tr.type = "fade"
                 if tr.duration > 0:
                     transitions.append(tr)
             except TypeError as e:
@@ -150,25 +154,21 @@ class Project:
             if neighbor is not None:
                 pair_key = ("video", clip.id, neighbor.id)
                 if pair_key not in existing_pairs:
-                    other_dur = float(neighbor.duration)
-                    max_dur = max(0.0, clip_dur + other_dur)
-                    eff_d = min(d, max_dur)
-                    left = min(eff_d * 0.5, clip_dur)
-                    right = min(eff_d - left, other_dur)
-                    if left + right < eff_d:
-                        left = min(eff_d - right, clip_dur)
+                    # El "fade" antiguo duraba d a cada lado: a negro y desde negro.
+                    left = min(d, clip_dur)
+                    right = min(d, float(neighbor.duration))
                     if left + right > 0:
-                        legacy_type = str(legacy.get("type", "fade"))
                         transitions.append(
                             Transition(
                                 id=str(uuid.uuid4()),
-                                type="cross_dissolve",
+                                type="fade",
                                 media_type="video",
                                 from_clip_id=clip.id,
                                 to_clip_id=neighbor.id,
                                 timeline_start=clip_end - left,
                                 duration=left + right,
-                                params={"migrated_from": legacy_type},
+                                params={"migrated_from": str(legacy.get("type", "fade"))},
+                                lead=left,
                             )
                         )
                         existing_pairs.add(pair_key)

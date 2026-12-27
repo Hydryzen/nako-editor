@@ -2,12 +2,14 @@
 import uuid
 from typing import Optional
 from project.models import Clip, AudioClip, Transition
+from transitions.timing import (
+    MIN_TRANSITION_DURATION, cut_time, fit_sides, is_image_source,
+    side_limits, transition_sides,
+)
 
 
 EPS = 1e-6
 CUT_TOL = 0.05
-MIN_TRANSITION_DURATION = 0.05
-
 
 def overlaps(start_a: float, end_a: float, start_b: float, end_b: float) -> bool:
     return start_a < end_b - EPS and start_b < end_a - EPS
@@ -83,6 +85,7 @@ class TimelineEditing:
 
     def __init__(self, project):
         self.project = project
+        self.max_out_fn = None   # item -> duración real del medio (s) o None
 
     def split_clip(self, clip: Clip, sec: float):
         duration = clip.duration
@@ -428,14 +431,22 @@ class TimelineEditing:
             return None
         return best[1], best[2], best[3]
 
-    def transition_handle_limits(self, from_clip, to_clip, max_out_fn=None) -> tuple[float, Optional[float]]:
-        left_handle = max(0.0, float(to_clip.source_in))
-        if max_out_fn is None:
-            right_handle = None
-        else:
-            max_out = max_out_fn(from_clip)
-            right_handle = None if max_out is None else max(0.0, float(max_out) - float(from_clip.source_out))
-        return left_handle, right_handle
+    def _max_out(self, item) -> Optional[float]:
+        if self.max_out_fn is None or is_image_source(item.source):
+            return None
+        return self.max_out_fn(item)
+
+    def transition_handle_limits(self, from_clip, to_clip, trans_type="cross_dissolve", media_type="video",
+                                 exclude_id: Optional[str] = None) -> tuple[float, float]:
+        """Máximo antes y después del corte: handles reales y transiciones vecinas."""
+        min_start, max_end, cut = self._transition_cut_bounds(
+            from_clip, to_clip, exclude_id=exclude_id, media_type=media_type
+        )
+        left_max, right_max, _mix = side_limits(trans_type, from_clip, to_clip, self._max_out(from_clip))
+        return (
+            max(0.0, min(left_max, cut - min_start)),
+            max(0.0, min(right_max, max_end - cut)),
+        )
 
     def _transition_cut_bounds(self, from_clip, to_clip, exclude_id: Optional[str] = None, media_type: str = "video"):
         left_dur = max(0.0, float(from_clip.duration))
@@ -494,33 +505,26 @@ class TimelineEditing:
             None,
         )
         exclude_id = existing.id if existing is not None else None
-        min_start, max_end, cut = self._transition_cut_bounds(
-            from_clip, to_clip, exclude_id=exclude_id, media_type=media_type
+        eff_type = trans_type or ("crossfade" if media_type == "audio" else "cross_dissolve")
+        left_max, right_max = self.transition_handle_limits(
+            from_clip, to_clip, eff_type, media_type, exclude_id=exclude_id
         )
-        avail_left = max(0.0, cut - min_start)
-        avail_right = max(0.0, max_end - cut)
-        max_total = avail_left + avail_right
-        if max_total <= EPS:
+        if left_max + right_max < MIN_TRANSITION_DURATION - EPS:
             return None
 
         req_d = max(MIN_TRANSITION_DURATION, float(duration or 1.0))
-        eff_d = min(req_d, max_total)
-        left = min(eff_d * 0.5, avail_left)
-        right = min(eff_d - left, avail_right)
-        if left + right < eff_d:
-            left = min(eff_d - right, avail_left)
-        start = cut - left
-        total_d = left + right
+        left, right = fit_sides(req_d * 0.5, req_d * 0.5, left_max, right_max)
+        cut = cut_time(from_clip)
 
-        eff_type = trans_type or ("crossfade" if media_type == "audio" else "cross_dissolve")
+        if media_type == "video":
+            from_clip.transition_after = None
         if existing is not None:
             existing.type = eff_type
-            existing.timeline_start = start
-            existing.duration = total_d
+            existing.timeline_start = cut - left
+            existing.duration = left + right
+            existing.lead = left
             if params is not None:
                 existing.params = dict(params)
-            if media_type == "video":
-                from_clip.transition_after = None
             return existing
 
         tr = Transition(
@@ -529,13 +533,12 @@ class TimelineEditing:
             media_type=media_type,
             from_clip_id=from_clip_id,
             to_clip_id=to_clip_id,
-            timeline_start=start,
-            duration=total_d,
+            timeline_start=cut - left,
+            duration=left + right,
             params=dict(params) if params else {},
+            lead=left,
         )
         self.project.transitions.append(tr)
-        if media_type == "video":
-            from_clip.transition_after = None
         return tr
 
     def resize_transition(
@@ -552,27 +555,26 @@ class TimelineEditing:
         if from_clip is None or to_clip is None:
             return transition.timeline_start, transition.duration
 
-        min_start, max_end, cut = self._transition_cut_bounds(
-            from_clip, to_clip, exclude_id=transition.id, media_type=transition.media_type
+        left_max, right_max = self.transition_handle_limits(
+            from_clip, to_clip, transition.type, transition.media_type, exclude_id=transition.id
         )
-        max_total = max(EPS, max_end - min_start)
-        min_eff = min(min_duration, max_total)
-        orig_end = orig_start + orig_duration
+        cut = cut_time(from_clip)
+        left = max(0.0, min(orig_duration, cut - orig_start))
+        right = max(0.0, orig_duration - left)
+        left, right = min(left, left_max), min(right, right_max)
 
         if edge == "left":
-            max_start = min(cut, orig_end - min_eff)
-            low_start = min(min_start, max_start)
-            new_start = max(low_start, min(max_start, orig_start + delta))
-            new_end = max(cut, orig_end)
-            new_end = min(max_end, new_end)
+            low = max(0.0, min_duration - right)
+            left = max(min(low, left_max), min(left_max, left - delta))
         else:
-            new_start = max(min_start, min(cut, orig_start))
-            min_end = max(cut, new_start + min_eff)
-            high_end = max(max_end, min_end)
-            new_end = max(min_end, min(high_end, orig_end + delta))
+            low = max(0.0, min_duration - left)
+            right = max(min(low, right_max), min(right_max, right + delta))
 
-        transition.timeline_start = new_start
-        transition.duration = max(EPS, new_end - new_start)
+        if left + right <= EPS:
+            return transition.timeline_start, transition.duration
+        transition.timeline_start = cut - left
+        transition.duration = left + right
+        transition.lead = left
         return transition.timeline_start, transition.duration
 
     def delete_transitions(self, transition_ids):
@@ -585,12 +587,13 @@ class TimelineEditing:
         ]
 
     def sync_transitions(self, tol: float = CUT_TOL):
+        """Descarta transiciones huérfanas y ajusta las demás a los clips actuales."""
         transitions = list(getattr(self.project, "transitions", []) or [])
         if not transitions:
             return
-        kept = []
+        valid = []
         seen_pairs = set()
-        for tr in transitions:
+        for order, tr in enumerate(transitions):
             if tr.media_type not in ("video", "audio") or tr.duration <= EPS:
                 continue
             from_clip = self._find_media_item(tr.from_clip_id, tr.media_type)
@@ -599,32 +602,33 @@ class TimelineEditing:
                 continue
             if _clip_track(from_clip) != _clip_track(to_clip):
                 continue
-            cut = float(from_clip.timeline_start) + float(from_clip.duration)
+            cut = cut_time(from_clip)
             if abs(float(to_clip.timeline_start) - cut) > tol:
                 continue
             pair_key = (tr.media_type, tr.from_clip_id, tr.to_clip_id)
             if pair_key in seen_pairs:
                 continue
             seen_pairs.add(pair_key)
+            valid.append((cut, order, tr, from_clip, to_clip))
 
-            min_start = max(0.0, float(from_clip.timeline_start))
-            max_end = float(to_clip.timeline_start) + float(to_clip.duration)
-            avail_left = max(0.0, cut - min_start)
-            avail_right = max(0.0, max_end - cut)
-            if avail_left + avail_right <= EPS:
+        used_head = {}   # (tipo, clip) -> segundos ya ocupados al inicio del clip
+        kept = []
+        # Por orden de corte, para que dos transiciones de un clip no se pisen.
+        for cut, order, tr, from_clip, to_clip in sorted(valid, key=lambda v: (v[0], v[1])):
+            max_out = self._max_out(from_clip)
+            if (max_out is None and tr.type != "fade"
+                    and not is_image_source(from_clip.source)):
+                # Medio ausente o sin duración conocida: no recortar lo guardado.
+                max_out = float(from_clip.source_out) + float(tr.duration)
+            left_max, right_max, _mix = side_limits(tr.type, from_clip, to_clip, max_out)
+            left_max = min(left_max, from_clip.duration - used_head.get((tr.media_type, from_clip.id), 0.0))
+            left, right = transition_sides(tr, cut)
+            left, right = fit_sides(left, right, left_max, right_max)
+            if left + right <= EPS:
                 continue
-
-            cur_left = max(0.0, cut - float(tr.timeline_start))
-            cur_right = max(0.0, float(tr.timeline_start) + float(tr.duration) - cut)
-            new_left = min(cur_left, avail_left)
-            new_right = min(cur_right, avail_right)
-            if new_left + new_right < MIN_TRANSITION_DURATION and (avail_left + avail_right) >= MIN_TRANSITION_DURATION:
-                need = MIN_TRANSITION_DURATION - (new_left + new_right)
-                add_l = min(need * 0.5, avail_left - new_left)
-                add_r = min(need - add_l, avail_right - new_right)
-                new_left += add_l
-                new_right += add_r
-            tr.timeline_start = cut - new_left
-            tr.duration = max(EPS, new_left + new_right)
-            kept.append(tr)
-        self.project.transitions = kept
+            used_head[(tr.media_type, to_clip.id)] = right
+            tr.timeline_start = cut - left
+            tr.duration = left + right
+            tr.lead = left
+            kept.append((order, tr))
+        self.project.transitions = [tr for _order, tr in sorted(kept, key=lambda k: k[0])]

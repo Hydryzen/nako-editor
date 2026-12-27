@@ -113,7 +113,7 @@ class TransitionItem(QGraphicsRectItem):
 
         # Etiqueta si hay espacio
         if r.width() >= 54:
-            label = "Crossfade" if is_audio else "Dissolve"
+            label = "Fade" if self.transition.type == "fade" else ("Crossfade" if is_audio else "Dissolve")
             font = QFont("Segoe UI", 8)
             font.setBold(True)
             painter.setFont(font)

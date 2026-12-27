@@ -1,9 +1,10 @@
+import json
 import math
 import os
 import shutil
 import subprocess
 
-from transitions.timing import compute_transition_plan, extended_clip_window
+from transitions.timing import build_plans, extended_clip_window
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
@@ -66,92 +67,42 @@ def _has_audio_stream(path: str) -> bool:
     return _probe_media_meta(path, {})[0]
 
 
-def _collect_transitions(project):
-    """Usa Project.transitions como única fuente de verdad (fallback solo para proyectos en memoria legados)."""
-    transitions = list(getattr(project, "transitions", []) or [])
-    if transitions:
-        return transitions
-
-    # Fallback de solo lectura si algún clip aún tiene transition_after sin pasar por Project.load()
-    from project.models import Transition
-    fallback = []
-    clips = list(getattr(project, "clips", []) or [])
-    for clip in clips:
-        legacy = getattr(clip, "transition_after", None)
-        if not isinstance(legacy, dict):
-            continue
-        d = float(legacy.get("duration", 0.5) or 0.0)
-        if d <= 0:
-            continue
-        clip_dur = float(clip.source_out) - float(clip.source_in)
-        clip_end = max(0.0, float(clip.timeline_start)) + clip_dur
-        ct = _track_value(clip)
-        for other in clips:
-            if other.id == clip.id or _track_value(other) != ct:
-                continue
-            if abs(max(0.0, float(other.timeline_start)) - clip_end) <= 0.05:
-                other_dur = float(other.source_out) - float(other.source_in)
-                eff_d = min(d, clip_dur + other_dur)
-                left = min(eff_d * 0.5, clip_dur)
-                right = min(eff_d - left, other_dur)
-                if left + right > 0:
-                    fallback.append(
-                        Transition(
-                            id=f"legacy-{clip.id}",
-                            type="cross_dissolve",
-                            media_type="video",
-                            from_clip_id=clip.id,
-                            to_clip_id=other.id,
-                            timeline_start=clip_end - left,
-                            duration=left + right,
-                        )
-                    )
-                break
-    return fallback
+def _probe_size(path: str) -> tuple[int, int]:
+    """Tamaño de presentación (ffmpeg aplica la rotación al decodificar)."""
+    try:
+        r = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=width,height:stream_side_data=rotation",
+                "-of", "json", path,
+            ],
+            capture_output=True, text=True, check=True, timeout=15,
+        )
+        stream = json.loads(r.stdout)["streams"][0]
+        width, height = int(stream["width"]), int(stream["height"])
+        for side in stream.get("side_data_list", []):
+            if abs(int(side.get("rotation", 0))) % 180 == 90:
+                width, height = height, width
+        return width, height
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError):
+        return 0, 0
 
 
 def _build_plans(project, probe_cache):
-    clips_by_id = {c.id: c for c in getattr(project, "clips", []) or []}
-    audio_by_id = {a.id: a for a in getattr(project, "audio_clips", []) or []}
+    """Misma planificación que el preview (transitions.timing.build_plans)."""
+    def max_out(item):
+        duration = _probe_media_meta(item.source, probe_cache)[1]
+        return max(duration, float(item.source_out)) if duration > 0 else None
 
-    v_left, v_right = {}, {}
-    a_left, a_right = {}, {}
-    va_left, va_right = {}, {}  # Crossfade sobre audio embebido de Cross Dissolve
+    sizes = {}
 
-    for tr in _collect_transitions(project):
-        if tr.media_type == "video":
-            fc = clips_by_id.get(tr.from_clip_id)
-            tc = clips_by_id.get(tr.to_clip_id)
-            if fc is None or tc is None:
-                continue
-            is_fi = os.path.splitext(fc.source)[1].lower() in IMAGE_EXTENSIONS
-            is_ti = os.path.splitext(tc.source)[1].lower() in IMAGE_EXTENSIONS
-            _, f_dur = _probe_media_meta(fc.source, probe_cache)
-            max_out = None if is_fi else (max(f_dur, float(fc.source_out)) if f_dur > 0 else float(fc.source_out))
-            plan = compute_transition_plan(tr, fc, tc, max_out_from=max_out, is_from_image=is_fi, is_to_image=is_ti)
-            v_right[fc.id] = plan
-            v_left[tc.id] = plan
-            # También fundir audio embebido si ambos clips son vídeo con audio no desacoplado
-            if (
-                not is_fi and not is_ti
-                and not getattr(fc, "audio_detached", False)
-                and not getattr(tc, "audio_detached", False)
-                and (tr.params or {}).get("audio_crossfade", True)
-            ):
-                va_right[fc.id] = plan
-                va_left[tc.id] = plan
-        elif tr.media_type == "audio":
-            fa = audio_by_id.get(tr.from_clip_id)
-            ta = audio_by_id.get(tr.to_clip_id)
-            if fa is None or ta is None:
-                continue
-            _, f_dur = _probe_media_meta(fa.source, probe_cache)
-            max_out = max(f_dur, float(fa.source_out)) if f_dur > 0 else float(fa.source_out)
-            plan = compute_transition_plan(tr, fa, ta, max_out_from=max_out, is_from_image=False, is_to_image=False)
-            a_right[fa.id] = plan
-            a_left[ta.id] = plan
+    def size(clip):
+        if clip.source not in sizes:
+            sizes[clip.source] = _probe_size(clip.source)
+        return sizes[clip.source]
 
-    return v_left, v_right, va_left, va_right, a_left, a_right
+    plans = build_plans(project, max_out, size)
+    return tuple(plans[k] for k in ("v_left", "v_right", "va_left", "va_right", "a_left", "a_right"))
 
 
 def _append_video_transition_fades(v_chain, ext_start, left_plan, right_plan):
@@ -167,9 +118,16 @@ def _append_video_transition_fades(v_chain, ext_start, left_plan, right_plan):
             if d > 1e-5:
                 v_chain.append(f"fade=t=in:st={st:.6f}:d={d:.6f}:alpha=1")
 
-    if right_plan is not None and not right_plan["has_overlap"]:
-        st = max(0.0, right_plan["t_start"] - ext_start)
-        d = right_plan["cut"] - right_plan["t_start"]
+    if right_plan is not None:
+        # Sin solape: fundido a negro. Con solape, solo si el entrante no lo tapa.
+        if not right_plan["has_overlap"]:
+            st = max(0.0, right_plan["t_start"] - ext_start)
+            d = right_plan["cut"] - right_plan["t_start"]
+        elif not right_plan["from_covered"]:
+            st = max(0.0, right_plan["ov_start"] - ext_start)
+            d = right_plan["ov_end"] - right_plan["ov_start"]
+        else:
+            return
         if d > 1e-5:
             v_chain.append(f"fade=t=out:st={st:.6f}:d={d:.6f}:alpha=1")
 

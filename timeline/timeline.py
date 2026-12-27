@@ -188,6 +188,7 @@ class TimelineView(QGraphicsView):
 
         self.project = project
         self.editing = TimelineEditing(project)
+        self.editing.max_out_fn = self.clip_max_source_out
         self.history = History(self._capture_state, self._apply_state, self)
         self.on_history_applied = None
         if preview is not None:
@@ -1469,11 +1470,14 @@ class TimelineView(QGraphicsView):
                 max(0.0, x / self.pps),
                 target_track=lane,
                 ref_start=item._drag_ref_start,
+                sync=False,   # sincronizar al final: varios clips pueden moverse juntos
             )
             item._drag_ref_start = None
             item._drag_ref_track = None
             self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
             changed = True
+        if changed:
+            self.editing.sync_transitions()
         return changed
 
     def mouseReleaseEvent(self, event):

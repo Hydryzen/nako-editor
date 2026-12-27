@@ -10,7 +10,7 @@ from PySide6.QtGui import QImage
 
 from engine.native_audio import NakoAudioPlayer
 from media.media import is_image_file
-from transitions.timing import compute_transition_plan, eval_video_factor, eval_audio_factor, extended_clip_window
+from transitions.timing import build_plans, eval_video_factor, eval_audio_factor, extended_clip_window
 
 TICK_MS = 15
 FRAME_TIMEOUT_MS = 5000
@@ -55,6 +55,8 @@ class PlaybackController(QObject):
         self._audio_plans = []
         self._audio_gain_entries = []
         self._last_sent_gains = {}
+        self._last_opacities = {}
+        self._media_sizes = {}
 
         self._timer = QTimer(self)
         self._timer.setInterval(TICK_MS)
@@ -94,6 +96,8 @@ class PlaybackController(QObject):
     def preview_clip_at(self, timeline_time, autoplay=False):
         self._sync_timeline()
         self.engine.seek(max(0.0, timeline_time))
+        # Antes de sonar: las fuentes recién cargadas tienen el volumen sin fundido.
+        self._apply_audio_transition_gains(max(0.0, timeline_time))
 
         if autoplay:
             self.engine.play()
@@ -190,6 +194,9 @@ class PlaybackController(QObject):
 
         try:
             self.engine.set_source_gain(index, vol, muted=muted)
+            # La fuente quedó sin el factor de transición: volver a aplicarlo.
+            self._last_sent_gains.pop(index, None)
+            self._apply_audio_transition_gains(self.engine.position)
         except RuntimeError:
             if can_update_cache and prev_cache is not None:
                 entry["volume"], entry["muted"], self._signature = prev_cache
@@ -205,48 +212,15 @@ class PlaybackController(QObject):
                 self._has_audio[path] = False
         return self._has_audio[path]
 
-    def _compute_transition_plans(self, project, timeline):
-        clips_by_id = {c.id: c for c in project.clips}
-        audio_by_id = {a.id: a for a in project.audio_clips}
-        v_plans, a_plans = [], []
-        v_left, v_right = {}, {}
-        va_left, va_right = {}, {}
-        a_left, a_right = {}, {}
-
-        for tr in getattr(project, "transitions", []) or []:
-            if tr.media_type == "video":
-                fc = clips_by_id.get(tr.from_clip_id)
-                tc = clips_by_id.get(tr.to_clip_id)
-                if fc is None or tc is None:
-                    continue
-                is_fi = is_image_file(fc.source)
-                is_ti = is_image_file(tc.source)
-                max_out = None if is_fi else timeline.clip_max_source_out(fc)
-                plan = compute_transition_plan(tr, fc, tc, max_out_from=max_out, is_from_image=is_fi, is_to_image=is_ti)
-                v_plans.append(plan)
-                v_right[fc.id] = plan
-                v_left[tc.id] = plan
-                if (
-                    not is_fi and not is_ti
-                    and not getattr(fc, "audio_detached", False)
-                    and not getattr(tc, "audio_detached", False)
-                    and (tr.params or {}).get("audio_crossfade", True)
-                ):
-                    a_plans.append(plan)
-                    va_right[fc.id] = plan
-                    va_left[tc.id] = plan
-            elif tr.media_type == "audio":
-                fa = audio_by_id.get(tr.from_clip_id)
-                ta = audio_by_id.get(tr.to_clip_id)
-                if fa is None or ta is None:
-                    continue
-                max_out = timeline.clip_max_source_out(fa)
-                plan = compute_transition_plan(tr, fa, ta, max_out_from=max_out, is_from_image=False, is_to_image=False)
-                a_plans.append(plan)
-                a_right[fa.id] = plan
-                a_left[ta.id] = plan
-
-        return v_plans, a_plans, v_left, v_right, va_left, va_right, a_left, a_right
+    def _media_size(self, clip):
+        path = clip.source
+        if path not in self._media_sizes:
+            try:
+                info = self.engine.probe(path)
+                self._media_sizes[path] = (info.get("width", 0), info.get("height", 0))
+            except RuntimeError:
+                self._media_sizes[path] = (0, 0)
+        return self._media_sizes[path]
 
     def _sync_timeline(self):
         """Envía el timeline al motor solo cuando cambió (con handles de transición)."""
@@ -260,12 +234,11 @@ class PlaybackController(QObject):
         audio_object_indices = {}
         audio_gain_entries = []
 
-        (
-            v_plans, a_plans,
-            v_left, v_right,
-            va_left, va_right,
-            a_left, a_right,
-        ) = self._compute_transition_plans(project, timeline)
+        plans = build_plans(project, timeline.clip_max_source_out, self._media_size)
+        v_plans, a_plans = plans["video"], plans["audio"]
+        v_left, v_right = plans["v_left"], plans["v_right"]
+        va_left, va_right = plans["va_left"], plans["va_right"]
+        a_left, a_right = plans["a_left"], plans["a_right"]
 
         # Clips de vídeo: decodificación extendida con handles si hay Cross Dissolve
         for clip in project.clips:
@@ -431,7 +404,7 @@ class PlaybackController(QObject):
         active = self._active_clips(timeline_time)
         keys = [self.preview._clip_key(c) for c in active]
         opacities = self._layer_opacities_at(timeline_time, active)
-        changed = refresh or keys != self._layer_ids or bool(opacities)
+        changed = refresh or keys != self._layer_ids or opacities != self._last_opacities
         video_keys = [k for k in keys if k in self._clip_indices]
 
         if refresh:
@@ -440,6 +413,7 @@ class PlaybackController(QObject):
             self._pending |= set(video_keys) - set(self._layer_ids)
         self._pending &= set(video_keys)
         self._layer_ids = keys
+        self._last_opacities = opacities
 
         frames = {}
         for key in video_keys:
