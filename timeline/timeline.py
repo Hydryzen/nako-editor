@@ -20,6 +20,7 @@ from timeline.items import (
 )
 from timeline.editing import TimelineEditing, EPS, has_overlap, same_track_bounds
 from timeline.timecode import fmt_time
+from project.history import History, State, recorded, restore_model, snapshot_model
 from media.media import probe_info, cache_thumbnail, is_image_file
 
 PPS_DEFAULT = 50
@@ -185,6 +186,10 @@ class TimelineView(QGraphicsView):
 
         self.project = project
         self.editing = TimelineEditing(project)
+        self.history = History(self._capture_state, self._apply_state, self)
+        self.on_history_applied = None
+        if preview is not None:
+            preview.history = self.history
         self.preview = preview
         self.on_cursor_moved = on_cursor_moved
         self.preview_clip_at = preview_clip_at
@@ -409,10 +414,12 @@ class TimelineView(QGraphicsView):
         last_video_bottom = self.track_y(self.video_lane_count() - 1) + CLIP_H
         return last_video_bottom + VIDEO_AUDIO_GAP
 
+    @recorded("Añadir pista de audio")
     def add_audio_track(self):
         self.project.num_audio_tracks = self.lane_count() + 1
         self.refresh()
 
+    @recorded("Quitar pista de audio")
     def remove_audio_track(self):
         n = self.lane_count()
         if n <= 1:
@@ -431,6 +438,7 @@ class TimelineView(QGraphicsView):
     def is_magnetic(self, track_index: int = 0) -> bool:
         return self._magnetic_tracks.get(track_index, False)
 
+    @recorded("Pista magnética")
     def toggle_magnetic(self, track_index: int = 0):
         self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
         if self.is_magnetic(track_index):
@@ -669,31 +677,43 @@ class TimelineView(QGraphicsView):
         self._ripple_moved_orig_start = 0.0
         self._ripple_min_start = 0.0
 
+    @recorded("Dividir clip")
     def split_clip(self, clip: Clip, sec: float):
         return self.editing.split_clip(clip, sec)
+    @recorded("Dividir audio")
     def split_audio(self, audio: AudioClip, sec: float):
         return self.editing.split_audio(audio, sec)
+    @recorded("Dividir")
     def split_at_cursor(self) -> bool:
         sec = self.cursor_x / self.pps if self.pps > 0 else 0.0
         selected = self.scene.selectedItems()
         did_split = False
+        new_clip_pairs = []
+        new_audio_pairs = []
 
         if selected:
             audio_by_id = {a.id: a for a in self.project.audio_clips}
             clip_by_id = {c.id: c for c in self.project.clips}
             for item in selected:
                 if isinstance(item, ClipItem):
-                    if self.split_clip(item.clip, sec) is not None:
+                    right = self.split_clip(item.clip, sec)
+                    if right is not None:
                         did_split = True
+                        new_clip_pairs.append((item.clip.id, right.id))
                 elif isinstance(item, AudioBlockItem):
                     if item.audio_clip_id in audio_by_id:
-                        if self.split_audio(audio_by_id[item.audio_clip_id], sec) is not None:
+                        ac = audio_by_id[item.audio_clip_id]
+                        right = self.split_audio(ac, sec)
+                        if right is not None:
                             did_split = True
+                            new_audio_pairs.append((ac.id, right.id))
                     elif item.clip_id in clip_by_id:
-                        if self.split_clip(clip_by_id[item.clip_id], sec) is not None:
+                        c = clip_by_id[item.clip_id]
+                        right = self.split_clip(c, sec)
+                        if right is not None:
                             did_split = True
-
-        if not did_split:
+                            new_clip_pairs.append((c.id, right.id))
+        else:
             for c in list(self.project.clips):
                 if self.split_clip(c, sec) is not None:
                     did_split = True
@@ -703,9 +723,24 @@ class TimelineView(QGraphicsView):
 
         if did_split:
             self.refresh()
+            for left_id, right_id in new_clip_pairs:
+                left_item = self._items_by_clip_id.get(left_id)
+                right_item = self._items_by_clip_id.get(right_id)
+                if left_item is not None:
+                    left_item.setSelected(False)
+                if right_item is not None:
+                    right_item.setSelected(True)
+            for left_id, right_id in new_audio_pairs:
+                left_item = self._items_by_audio_id.get(left_id)
+                right_item = self._items_by_audio_id.get(right_id)
+                if left_item is not None:
+                    left_item.setSelected(False)
+                if right_item is not None:
+                    right_item.setSelected(True)
             self._preview_at_cursor()
         return did_split
 
+    @recorded("Eliminar")
     def delete_selected(self):
         selected = self.scene.selectedItems()
         if not selected:
@@ -800,6 +835,8 @@ class TimelineView(QGraphicsView):
                     if abs(item.rect().width() - tw) > 0.5:
                         item.setRect(0, 0, tw, CLIP_H)
                 item.audio_item = None
+                item.volume = clip.volume
+                item.update()
         finally:
             self._updating_items = prev_updating
         # Independent audio clips
@@ -843,7 +880,7 @@ class TimelineView(QGraphicsView):
                     finally:
                         self._updating_items = prev_audio_updating
 
-                if abs(item.rect().width() - tw) > 0.5:
+                if abs(item.rect().width() - tw) > 0.01:
                     item.setRect(0, 0, tw, AUDIO_H)
 
                 if item.track_index != lane:
@@ -896,6 +933,46 @@ class TimelineView(QGraphicsView):
         self.viewport().update()
         if hasattr(self, "_track_header"):
             self._track_header.update()
+
+    # -------------------------------------------------------------- historial
+
+    def set_project(self, project):
+        """Cambia de proyecto y descarta el historial del anterior."""
+        self.history.clear()
+        self.project = project
+        self.editing.project = project
+        self.refresh()
+
+    def _capture_state(self) -> State:
+        selected = set()
+        for item in self.scene.selectedItems():
+            if isinstance(item, ClipItem):
+                selected.add(item.clip.id)
+            elif isinstance(item, AudioBlockItem):
+                selected.add(item.audio_clip_id or item.clip_id)
+        return State(
+            model=snapshot_model(self.project),
+            view={"magnetic": {t: True for t, on in self._magnetic_tracks.items() if on}},
+            selection=frozenset(selected),
+        )
+
+    def _apply_state(self, state: State):
+        self.end_ripple()
+        self._group_drag = None
+        self._group_drag_lead_id = None
+        self._dragged_clip_id = None
+        self._drag_preview_track = None
+        restore_model(self.project, state.model)
+        self._magnetic_tracks = dict(state.view["magnetic"])
+        self.scene.clearSelection()
+        self.refresh()
+        for items in (self._items_by_clip_id, self._items_by_audio_id):
+            for item_id, item in items.items():
+                item.setSelected(item_id in state.selection)
+        if callable(self.on_history_applied):
+            self.on_history_applied()
+        else:
+            self._preview_at_cursor()
 
     def refresh_cursor(self):
         scene_h = self.scene.sceneRect().height()
@@ -1093,6 +1170,7 @@ class TimelineView(QGraphicsView):
 
     def _find_free_audio_lane(self, start: float, end: float) -> int:
         return self.editing.find_free_audio_lane(start, end)
+    @recorded("Separar audio")
     def separate_audio(self, clip: Clip):
         audio = self.editing.separate_audio(clip)
         if audio is not None:
@@ -1117,6 +1195,7 @@ class TimelineView(QGraphicsView):
             event.accept()
         else:
             event.ignore()
+    @recorded("Añadir clip")
     def dropEvent(self, event):
         path = event.mimeData().text().strip()
 
@@ -1178,6 +1257,17 @@ class TimelineView(QGraphicsView):
         event.accept()
 
     def mousePressEvent(self, event):
+        # Todo lo que se arrastre hasta soltar el botón es una sola operación.
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.history.begin_interaction()
+        self._handle_mouse_press(event)
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.history.begin_interaction()
+        super().mouseDoubleClickEvent(event)
+
+    def _handle_mouse_press(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             pos = self.mapToScene(event.position().toPoint())
             item = self.itemAt(event.position().toPoint())
@@ -1252,6 +1342,11 @@ class TimelineView(QGraphicsView):
         return changed
 
     def mouseReleaseEvent(self, event):
+        self._handle_mouse_release(event)
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.history.end_interaction()
+
+    def _handle_mouse_release(self, event):
         if self._scrubbing and event.button() == Qt.MouseButton.LeftButton:
             self._scrubbing = False
             event.accept()
@@ -1369,6 +1464,8 @@ class TimelineView(QGraphicsView):
             self._preview_at_cursor()
 
         menu = QMenu(self)
+        self.history.add_menu_actions(menu)
+        menu.addSeparator()
         menu.addAction("Split at Playhead (S)").triggered.connect(self.split_at_cursor)
 
         if isinstance(item, ClipItem) and not item.clip.audio_detached:

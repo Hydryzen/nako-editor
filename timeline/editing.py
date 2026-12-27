@@ -112,6 +112,11 @@ class TimelineEditing:
         return right
 
     def split_audio(self, audio: AudioClip, sec: float):
+        try:
+            index = self.project.audio_clips.index(audio)
+        except ValueError:
+            return None
+
         duration = audio.duration
         offset = sec - audio.timeline_start
 
@@ -122,6 +127,8 @@ class TimelineEditing:
             audio.source_in
             + (audio.source_out - audio.source_in) * (offset / duration)
         )
+        if not (audio.source_in < source_split < audio.source_out):
+            return None
 
         right = copy.copy(audio)
         right.id = str(uuid.uuid4())
@@ -131,7 +138,6 @@ class TimelineEditing:
 
         audio.source_out = source_split
 
-        index = self.project.audio_clips.index(audio)
         self.project.audio_clips.insert(index + 1, right)
 
         return right

@@ -21,6 +21,7 @@ from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
 import ctypes
 from debugger import info, exception
+from project.history import recorded
 
 class Frame(ctypes.Structure):
     _fields_ = [
@@ -116,6 +117,7 @@ class MainWindow(QMainWindow):
         self.ui = EditorUI(self)
         self.timeline = TimelineView(self.project, self.ui.preview, self.on_cursor_moved, self.preview_clip_at)
         self.playback = PlaybackController(parent=self, preview=self.ui.preview, get_project=lambda: self.project, get_timeline=lambda: self.timeline, on_time_changed=self.update_time_label, on_playing_changed=self.ui.play_btn.set_playing)
+        self.timeline.on_history_applied = self._on_history_applied
         self.timeline.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
         self.split_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -126,6 +128,15 @@ class MainWindow(QMainWindow):
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)
+
+    @property
+    def history(self):
+        return self.timeline.history
+
+    def _on_history_applied(self):
+        sec = self.timeline.cursor_x / self.timeline.pps
+        self.preview_clip_at(sec, autoplay=self.playback.is_playing)
+        self.update_time_label(sec, self.timeline.total_duration())
 
     def add_audio_track(self):
         self.timeline.add_audio_track()
@@ -138,6 +149,13 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, 'Pista no eliminada', 'La última pista está ocupada por un audio o es la única.\nMueve o elimina esos audios primero.')
 
     def _install_global_shortcuts(self):
+        for keys, slot in (
+            ('Ctrl+Z', lambda: self.history.undo()),
+            ('Ctrl+Shift+Z', lambda: self.history.redo()),
+            ('Ctrl+Y', lambda: self.history.redo()),
+        ):
+            shortcut = QShortcut(QKeySequence(keys), self)
+            shortcut.activated.connect(slot)
         sc_space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
         sc_space.setContext(Qt.ShortcutContext.ApplicationShortcut)
         sc_space.activated.connect(self.toggle_play)
@@ -226,6 +244,7 @@ class MainWindow(QMainWindow):
         self.media_files.append(path)
         self.refresh_media_grid()
 
+    @recorded("Añadir clip")
     def add_to_timeline(self, path: str):
         """Crea un clip nuevo en el timeline a partir de un medio importado."""
         if not path or not os.path.isfile(path):
@@ -308,13 +327,12 @@ class MainWindow(QMainWindow):
             source = os.path.abspath(clip.source)
             if os.path.isfile(source) and source not in self.media_files:
                 self.media_files.append(source)
-        self.timeline.project = self.project
-        self.timeline.editing.project = self.project
-        self.timeline.refresh()
+        self.timeline.set_project(self.project)
         self.refresh_media_grid()
         self.preview_clip_at(0.0)
         self.update_time_label(0.0, self.timeline.total_duration())
 
+    @recorded("Aplicar transición")
     def apply_transition(self):
         selected = [i for i in self.timeline.scene.selectedItems() if isinstance(i, ClipItem)]
         if not selected:
@@ -323,54 +341,148 @@ class MainWindow(QMainWindow):
         selected[0].clip.transition_after = {'type': self.ui.trans_combo.currentText(), 'duration': self.ui.trans_dur.value()}
         self.timeline.refresh()
 
+    @recorded("Dividir")
     def split_selected_clip(self):
-        selected = [
-            item for item in self.timeline.scene.selectedItems()
-            if isinstance(item, ClipItem)
-        ]
-
-        if len(selected) != 1:
-            QMessageBox.warning(
-                self,
-                'Selección',
-                'Selecciona solamente un clip para dividirlo.'
-            )
-            return
-
-        clip_item = selected[0]
-        clip = clip_item.clip
         split_time = (
             self.timeline.cursor_x / self.timeline.pps
             if self.timeline.pps > 0 else 0.0
         )
+        selected = [
+            item for item in self.timeline.scene.selectedItems()
+            if isinstance(item, (ClipItem, AudioBlockItem))
+        ]
 
-        right_clip = self.timeline.editing.split_clip(clip, split_time)
-
-        if right_clip is None:
+        if not selected:
+            if self.timeline.split_at_cursor():
+                self.timeline.refresh_cursor()
+                self.on_cursor_moved(
+                    split_time,
+                    self.timeline.total_duration()
+                )
+                return
             QMessageBox.warning(
                 self,
-                'Posición inválida',
-                'Coloca el cabezal dentro del clip para dividirlo.'
+                'Posici?n inv?lida',
+                'Selecciona un clip o coloca el cabezal dentro de un clip para dividirlo.'
             )
             return
 
-        self.timeline.refresh()
+        if len(selected) == 1 and isinstance(selected[0], ClipItem):
+            clip = selected[0].clip
+            right_clip = self.timeline.editing.split_clip(clip, split_time)
 
-        clip_item = self.timeline._items_by_clip_id.get(clip.id)
-        right_item = self.timeline._items_by_clip_id.get(right_clip.id)
+            if right_clip is None:
+                QMessageBox.warning(
+                    self,
+                    'Posici?n inv?lida',
+                    'Coloca el cabezal dentro del clip para dividirlo.'
+                )
+                return
 
-        if clip_item is not None:
-            clip_item.setSelected(False)
+            self.timeline.refresh()
 
-        if right_item is not None:
-            right_item.setSelected(True)
+            clip_item = self.timeline._items_by_clip_id.get(clip.id)
+            right_item = self.timeline._items_by_clip_id.get(right_clip.id)
 
-        self.timeline.refresh_cursor()
-        self.on_cursor_moved(
-            split_time,
-            self.timeline.total_duration()
+            if clip_item is not None:
+                clip_item.setSelected(False)
+
+            if right_item is not None:
+                right_item.setSelected(True)
+
+            self.timeline.refresh_cursor()
+            self.on_cursor_moved(
+                split_time,
+                self.timeline.total_duration()
+            )
+            return
+
+        if len(selected) == 1 and isinstance(selected[0], AudioBlockItem):
+            audio_item = selected[0]
+            if audio_item.audio_clip_id:
+                audio = next(
+                    (a for a in self.project.audio_clips if a.id == audio_item.audio_clip_id),
+                    None,
+                )
+                right_audio = (
+                    self.timeline.editing.split_audio(audio, split_time)
+                    if audio is not None else None
+                )
+                if right_audio is None:
+                    QMessageBox.warning(
+                        self,
+                        'Posici?n inv?lida',
+                        'Coloca el cabezal dentro del clip para dividirlo.'
+                    )
+                    return
+
+                self.timeline.refresh()
+
+                left_item = self.timeline._items_by_audio_id.get(audio.id)
+                right_item = self.timeline._items_by_audio_id.get(right_audio.id)
+
+                if left_item is not None:
+                    left_item.setSelected(False)
+
+                if right_item is not None:
+                    right_item.setSelected(True)
+
+                self.timeline.refresh_cursor()
+                self.on_cursor_moved(
+                    split_time,
+                    self.timeline.total_duration()
+                )
+                self.timeline._preview_at_cursor()
+                return
+
+            if audio_item.clip_id:
+                clip = next(
+                    (c for c in self.project.clips if c.id == audio_item.clip_id),
+                    None,
+                )
+                right_clip = (
+                    self.timeline.editing.split_clip(clip, split_time)
+                    if clip is not None else None
+                )
+                if right_clip is None:
+                    QMessageBox.warning(
+                        self,
+                        'Posici?n inv?lida',
+                        'Coloca el cabezal dentro del clip para dividirlo.'
+                    )
+                    return
+
+                self.timeline.refresh()
+                self.timeline.refresh_cursor()
+                self.on_cursor_moved(
+                    split_time,
+                    self.timeline.total_duration()
+                )
+                return
+
+        if not any(isinstance(item, AudioBlockItem) for item in selected):
+            QMessageBox.warning(
+                self,
+                'Selecci?n',
+                'Selecciona solamente un clip para dividirlo.'
+            )
+            return
+
+        if self.timeline.split_at_cursor():
+            self.timeline.refresh_cursor()
+            self.on_cursor_moved(
+                split_time,
+                self.timeline.total_duration()
+            )
+            return
+
+        QMessageBox.warning(
+            self,
+            'Posici?n inv?lida',
+            'Coloca el cabezal dentro del clip para dividirlo.'
         )
 
+    @recorded("Cambiar resolución")
     def set_project_resolution(self, width: int, height: int):
         new_w, new_h = int(width), int(height)
         if new_w <= 0 or new_h <= 0:

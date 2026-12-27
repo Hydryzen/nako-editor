@@ -534,6 +534,8 @@ class ClipItem(QGraphicsRectItem):
 
         menu = QMenu()
 
+        self.timeline_view.history.add_menu_actions(menu)
+        menu.addSeparator()
         separate_audio_action = menu.addAction("Separar audio")
 
         if self.clip.audio_detached:

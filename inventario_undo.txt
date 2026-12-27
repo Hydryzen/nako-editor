@@ -1,0 +1,555 @@
+﻿=== GIT ===
+ M editor.py
+ D nako_audio_split_inspection.txt
+ M timeline/editing.py
+ M timeline/timeline.py
+?? .nako_backups/audio_split_20261227_081701/
+?? inventario_undo.txt
+?? nako_engine_clock_inspection.txt
+?? nako_missing_slices.txt
+?? tests/
+ editor.py                       |  148 +-
+ nako_audio_split_inspection.txt | 7549 ---------------------------------------
+ timeline/editing.py             |    8 +-
+ timeline/timeline.py            |   35 +-
+ 4 files changed, 156 insertions(+), 7584 deletions(-)
+=== ARCHIVOS ===
+debugger.py (122 lineas)
+debug_editor.py (416 lineas)
+editor.py (599 lineas)
+.nako_backups\20261226_182217\editor.py (505 lineas)
+.nako_backups\20261226_182217\timeline\editing.py (176 lineas)
+.nako_backups\20261226_182217\timeline\items.py (803 lineas)
+.nako_backups\20261226_182217\timeline\timeline.py (1153 lineas)
+.nako_backups\20261226_182832\editor.py (505 lineas)
+.nako_backups\20261226_182832\timeline\editing.py (176 lineas)
+.nako_backups\20261226_182832\timeline\items.py (803 lineas)
+.nako_backups\20261226_182832\timeline\timeline.py (1153 lineas)
+.nako_backups\audio_split_20261227_081701\editor.py (507 lineas)
+.nako_backups\audio_split_20261227_081701\timeline\editing.py (367 lineas)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py (1473 lineas)
+engine\native_audio.py (487 lineas)
+engine\test_audio.py (133 lineas)
+export\exporter.py (328 lineas)
+export\__init__.py (0 lineas)
+media\media.py (1660 lineas)
+media\waveform.py (163 lineas)
+media\__init__.py (0 lineas)
+playback\controller.py (268 lineas)
+playback\__init__.py (0 lineas)
+project\models.py (92 lineas)
+project\__init__.py (0 lineas)
+tests\test_audio_split.py (292 lineas)
+timeline\editing.py (373 lineas)
+timeline\items.py (1032 lineas)
+timeline\timecode.py (3 lineas)
+timeline\timeline.py (1496 lineas)
+timeline\__init__.py (0 lineas)
+transitions\transitions.py (152 lineas)
+transitions\__init__.py (0 lineas)
+ui\ui.py (555 lineas)
+ui\__init__.py (0 lineas)
+_backup_audio_edit_20261226_184558\timeline\editing.py (345 lineas)
+_backup_audio_edit_20261226_184558\timeline\items.py (873 lineas)
+_backup_audio_edit_20261226_184558\timeline\timeline.py (1426 lineas)
+=== DEFINICIONES ===
+editor.py:25: class Frame(ctypes.Structure):
+editor.py:34: class ExportResolutionDialog(QDialog):
+editor.py:46: def __init__(self, parent=None):
+editor.py:101: def selected_resolution(self):
+editor.py:105: class MainWindow(QMainWindow):
+editor.py:107: def __init__(self):
+editor.py:130: def add_audio_track(self):
+editor.py:133: def remove_audio_track(self):
+editor.py:140: def _install_global_shortcuts(self):
+editor.py:157: def _on_volume_changed(self, value):
+editor.py:160: def _get_probe(self, path: str) -> Tuple[float, str]:
+editor.py:165: def preview_clip_at(self, timeline_time, autoplay=False):
+editor.py:168: def toggle_play(self):
+editor.py:171: def seek_relative(self, delta):
+editor.py:174: def seek_to_progress(self):
+editor.py:191: def refresh_media_grid(self):
+editor.py:209: def _add_path(self, path: str):
+editor.py:229: def add_to_timeline(self, path: str):
+editor.py:256: def add_clip(self):
+editor.py:267: def add_clip_manual(self):
+editor.py:275: def on_cursor_moved(self, sec: float, total: float):
+editor.py:278: def update_time_label(self, sec: float, total: Optional[float] = None):
+editor.py:295: def save_project(self):
+editor.py:301: def load_project(self):
+editor.py:318: def apply_transition(self):
+editor.py:326: def split_selected_clip(self):
+editor.py:466: def set_project_resolution(self, width: int, height: int):
+editor.py:497: def export_video(self):
+project\models.py:5: def _filter_dataclass_fields(cls, data: dict) -> dict:
+project\models.py:11: class Clip:
+project\models.py:31: def duration(self) -> float:
+project\models.py:36: class AudioClip:
+project\models.py:48: def duration(self) -> float:
+project\models.py:52: class Project:
+project\models.py:60: def save(self, path: str):
+project\models.py:65: def load(cls, path: str):
+timeline\editing.py:10: def overlaps(start_a: float, end_a: float, start_b: float, end_b: float) -> bool:
+timeline\editing.py:14: def _clip_track(clip) -> int:
+timeline\editing.py:19: def _track_intervals(items, track_index: int, track_fn, exclude_ids=None) -> list[tuple[float, float]]:
+timeline\editing.py:30: def has_overlap(intervals: list[tuple[float, float]], start: float, duration: float) -> bool:
+timeline\editing.py:35: def free_start(intervals: list[tuple[float, float]], start: float, duration: float) -> float:
+timeline\editing.py:50: def same_track_bounds(
+timeline\editing.py:61: def resolve_move_start(
+timeline\editing.py:80: class TimelineEditing:
+timeline\editing.py:82: def __init__(self, project):
+timeline\editing.py:85: def split_clip(self, clip: Clip, sec: float):
+timeline\editing.py:114: def split_audio(self, audio: AudioClip, sec: float):
+timeline\editing.py:145: def delete_selected(self, clip_ids, audio_ids, detach_ids):
+timeline\editing.py:162: def find_free_audio_lane(self, start: float, end: float) -> int:
+timeline\editing.py:185: def separate_audio(self, clip: Clip):
+timeline\editing.py:215: def magnetize_track(self, track_index: int = 0, dragged_clip_id=None):
+timeline\editing.py:253: def clip_intervals(self, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
+timeline\editing.py:256: def audio_intervals(self, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
+timeline\editing.py:259: def can_place_audio(
+timeline\editing.py:273: def _intervals_for(self, item, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
+timeline\editing.py:278: def trim_bounds(
+timeline\editing.py:291: def trim_clip(
+timeline\editing.py:328: def insert_clip(
+timeline\editing.py:352: def move_clip(
+timeline\items.py:36: class ClipItem(QGraphicsRectItem):
+timeline\items.py:38: def __init__(self, clip: Clip, timeline_view, pps: float):
+timeline\items.py:90: def _volume_line_y(self):
+timeline\items.py:94: def paint(self, painter, option, widget=None):
+timeline\items.py:244: def _edge_at(self, x):
+timeline\items.py:255: def hoverMoveEvent(self, event):
+timeline\items.py:265: def hoverLeaveEvent(self, event):
+timeline\items.py:270: def itemChange(self, change, value):
+timeline\items.py:322: def mousePressEvent(self, event):
+timeline\items.py:360: def mouseMoveEvent(self, event):
+timeline\items.py:455: def mouseReleaseEvent(self, event):
+timeline\items.py:533: def contextMenuEvent(self, event):
+timeline\items.py:554: class AudioBlockItem(QGraphicsRectItem):
+timeline\items.py:556: def __init__(
+timeline\items.py:632: def invalidate_peaks(self):
+timeline\items.py:639: def update_source_range(self, source_in: float, source_out: float):
+timeline\items.py:649: def _compute_peaks(self, num_buckets: int):
+timeline\items.py:677: def _edge_at(self, x: float):
+timeline\items.py:687: def hoverMoveEvent(self, event):
+timeline\items.py:694: def hoverLeaveEvent(self, event):
+timeline\items.py:698: def itemChange(self, change, value):
+timeline\items.py:749: def mousePressEvent(self, event):
+timeline\items.py:792: def mouseMoveEvent(self, event):
+timeline\items.py:888: def mouseReleaseEvent(self, event):
+timeline\items.py:910: def paint(self, painter, option, widget=None):
+timeline\timecode.py:1: def fmt_time(sec: float) -> str:
+timeline\timeline.py:28: def fmt_time(sec: float) -> str:
+timeline\timeline.py:32: class _RulerItem(QGraphicsRectItem):
+timeline\timeline.py:33: def __init__(self, timeline_view: "TimelineView"):
+timeline\timeline.py:40: def paint(self, painter, option, widget=None):
+timeline\timeline.py:97: class _TrackHeaderWidget(QWidget):
+timeline\timeline.py:98: def __init__(self, timeline_view: "TimelineView"):
+timeline\timeline.py:104: def paintEvent(self, event):
+timeline\timeline.py:182: class TimelineView(QGraphicsView):
+timeline\timeline.py:183: def __init__(self, project, preview, on_cursor_moved, preview_clip_at):
+timeline\timeline.py:261: def on_thumbnail_ready(self, key, image):
+timeline\timeline.py:267: def pps(self) -> float:
+timeline\timeline.py:270: def zoom(self) -> float:
+timeline\timeline.py:273: def set_zoom(self, target: float):
+timeline\timeline.py:307: def zoom_in(self):
+timeline\timeline.py:310: def zoom_out(self):
+timeline\timeline.py:313: def zoom_fit(self):
+timeline\timeline.py:329: def total_duration(self) -> float:
+timeline\timeline.py:340: def lane_count(self) -> int:
+timeline\timeline.py:344: def clip_track(clip) -> int:
+timeline\timeline.py:348: def base_video_lane_count(self) -> int:
+timeline\timeline.py:355: def video_lane_count(self) -> int:
+timeline\timeline.py:361: def track_y(self, track_index: int) -> float:
+timeline\timeline.py:364: def track_for_y(self, y: float) -> int:
+timeline\timeline.py:368: def set_drag_preview_track(self, track: Optional[int]):
+timeline\timeline.py:383: def _update_track_layout(self):
+timeline\timeline.py:404: def _update_track_header_geometry(self):
+timeline\timeline.py:408: def audio_base_y(self) -> float:
+timeline\timeline.py:412: def add_audio_track(self):
+timeline\timeline.py:416: def remove_audio_track(self):
+timeline\timeline.py:426: def _preview_at_cursor(self):
+timeline\timeline.py:431: def is_magnetic(self, track_index: int = 0) -> bool:
+timeline\timeline.py:434: def toggle_magnetic(self, track_index: int = 0):
+timeline\timeline.py:440: def clip_max_source_out(self, clip: Clip) -> Optional[float]:
+timeline\timeline.py:459: def _magnetize_track(self, track_index: int = 0):
+timeline\timeline.py:465: def has_group_drag(self, clip_id: str) -> bool:
+timeline\timeline.py:472: def begin_group_drag(self, lead_item: ClipItem):
+timeline\timeline.py:492: def _resolve_group_delta(
+timeline\timeline.py:509: def group_bounds_for_dtrack(cand_dtrack: int) -> Optional[tuple[float, float]]:
+timeline\timeline.py:554: def _set_group_positions(self, dt: float, dtrack: int):
+timeline\timeline.py:572: def apply_group_drag(self, lead_item: ClipItem) -> int:
+timeline\timeline.py:585: def commit_group_drag(self) -> bool:
+timeline\timeline.py:627: def begin_ripple(self, clip_item: ClipItem):
+timeline\timeline.py:643: def update_ripple(self, clip_item: ClipItem):
+timeline\timeline.py:665: def end_ripple(self):
+timeline\timeline.py:672: def split_clip(self, clip: Clip, sec: float):
+timeline\timeline.py:674: def split_audio(self, audio: AudioClip, sec: float):
+timeline\timeline.py:676: def split_at_cursor(self) -> bool:
+timeline\timeline.py:732: def delete_selected(self):
+timeline\timeline.py:753: def _sync_dicts_from_scene(self):
+timeline\timeline.py:767: def refresh(self):
+timeline\timeline.py:923: def refresh_cursor(self):
+timeline\timeline.py:933: def _snap_threshold_scene(self) -> float:
+timeline\timeline.py:935: def _snap_candidates_x(
+timeline\timeline.py:960: def snap_clip(
+timeline\timeline.py:1047: def snap_audio(self, audio_item: AudioBlockItem, event=None,
+timeline\timeline.py:1117: def _find_free_audio_lane(self, start: float, end: float) -> int:
+timeline\timeline.py:1119: def separate_audio(self, clip: Clip):
+timeline\timeline.py:1125: def dragEnterEvent(self, event):
+timeline\timeline.py:1134: def dragMoveEvent(self, event):
+timeline\timeline.py:1143: def dropEvent(self, event):
+timeline\timeline.py:1203: def mousePressEvent(self, event):
+timeline\timeline.py:1234: def mouseMoveEvent(self, event):
+timeline\timeline.py:1244: def _commit_audio_drag(self) -> bool:
+timeline\timeline.py:1277: def mouseReleaseEvent(self, event):
+timeline\timeline.py:1342: def keyPressEvent(self, event):
+timeline\timeline.py:1380: def contextMenuEvent(self, event):
+timeline\timeline.py:1430: def wheelEvent(self, event):
+timeline\timeline.py:1452: def drawBackground(self, painter, rect):
+timeline\timeline.py:1478: def scrollContentsBy(self, dx: int, dy: int):
+timeline\timeline.py:1483: def viewportEvent(self, event):
+timeline\timeline.py:1489: def resizeEvent(self, event):
+=== MUTACIONES DE LISTAS ===
+editor.py:359: 'Coloca el cabezal dentro del clip para dividirlo.'
+editor.py:396: 'Coloca el cabezal dentro del clip para dividirlo.'
+editor.py:432: 'Coloca el cabezal dentro del clip para dividirlo.'
+editor.py:463: 'Coloca el cabezal dentro del clip para dividirlo.'
+.nako_backups\20261226_182217\editor.py:249: self.project.clips.append(clip)
+.nako_backups\20261226_182217\editor.py:351: 'Coloca el cabezal dentro del clip para dividirlo.'
+.nako_backups\20261226_182217\timeline\editing.py:41: self.project.clips.insert(index + 1, right)
+.nako_backups\20261226_182217\timeline\editing.py:66: self.project.audio_clips.insert(index + 1, right)
+.nako_backups\20261226_182217\timeline\editing.py:72: self.project.clips = [
+.nako_backups\20261226_182217\timeline\editing.py:78: self.project.audio_clips = [
+.nako_backups\20261226_182217\timeline\editing.py:121: self.project.num_audio_tracks = lane + 1
+.nako_backups\20261226_182217\timeline\editing.py:135: self.project.audio_clips.append(audio)
+.nako_backups\20261226_182217\timeline\editing.py:141: clips = [
+.nako_backups\20261226_182217\timeline\items.py:148: # Mantener el relleno dentro de los bordes del clip
+.nako_backups\20261226_182217\timeline\timeline.py:405: self.project.num_audio_tracks = self.lane_count() + 1
+.nako_backups\20261226_182217\timeline\timeline.py:415: self.project.num_audio_tracks = n - 1
+.nako_backups\20261226_182217\timeline\timeline.py:427: self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
+.nako_backups\20261226_182217\timeline\timeline.py:545: tracks = {
+.nako_backups\20261226_182217\timeline\timeline.py:567: self._items_by_clip_id.pop(item.clip.id, None)
+.nako_backups\20261226_182217\timeline\timeline.py:572: self._items_by_audio_id.pop(item.audio_clip_id, None)
+.nako_backups\20261226_182217\timeline\timeline.py:884: self.project.clips.append(clip)
+.nako_backups\20261226_182217\timeline\timeline.py:887: # Situar el cursor al inicio del clip insertado.
+.nako_backups\20261226_182217\timeline\timeline.py:957: self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
+.nako_backups\20261226_182217\timeline\timeline.py:1023: selected_clips = [
+.nako_backups\20261226_182832\editor.py:249: self.project.clips.append(clip)
+.nako_backups\20261226_182832\editor.py:351: 'Coloca el cabezal dentro del clip para dividirlo.'
+.nako_backups\20261226_182832\timeline\editing.py:41: self.project.clips.insert(index + 1, right)
+.nako_backups\20261226_182832\timeline\editing.py:66: self.project.audio_clips.insert(index + 1, right)
+.nako_backups\20261226_182832\timeline\editing.py:72: self.project.clips = [
+.nako_backups\20261226_182832\timeline\editing.py:78: self.project.audio_clips = [
+.nako_backups\20261226_182832\timeline\editing.py:121: self.project.num_audio_tracks = lane + 1
+.nako_backups\20261226_182832\timeline\editing.py:135: self.project.audio_clips.append(audio)
+.nako_backups\20261226_182832\timeline\editing.py:141: clips = [
+.nako_backups\20261226_182832\timeline\items.py:148: # Mantener el relleno dentro de los bordes del clip
+.nako_backups\20261226_182832\timeline\timeline.py:405: self.project.num_audio_tracks = self.lane_count() + 1
+.nako_backups\20261226_182832\timeline\timeline.py:415: self.project.num_audio_tracks = n - 1
+.nako_backups\20261226_182832\timeline\timeline.py:427: self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
+.nako_backups\20261226_182832\timeline\timeline.py:545: tracks = {
+.nako_backups\20261226_182832\timeline\timeline.py:567: self._items_by_clip_id.pop(item.clip.id, None)
+.nako_backups\20261226_182832\timeline\timeline.py:572: self._items_by_audio_id.pop(item.audio_clip_id, None)
+.nako_backups\20261226_182832\timeline\timeline.py:884: self.project.clips.append(clip)
+.nako_backups\20261226_182832\timeline\timeline.py:887: # Situar el cursor al inicio del clip insertado.
+.nako_backups\20261226_182832\timeline\timeline.py:957: self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
+.nako_backups\20261226_182832\timeline\timeline.py:1023: selected_clips = [
+.nako_backups\audio_split_20261227_081701\editor.py:353: 'Coloca el cabezal dentro del clip para dividirlo.'
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:110: self.project.clips.insert(index + 1, right)
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:135: self.project.audio_clips.insert(index + 1, right)
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:141: self.project.clips = [
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:147: self.project.audio_clips = [
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:190: self.project.num_audio_tracks = lane + 1
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:204: self.project.audio_clips.append(audio)
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:210: clips = [
+.nako_backups\audio_split_20261227_081701\timeline\editing.py:343: self.project.clips.append(clip)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:413: self.project.num_audio_tracks = self.lane_count() + 1
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:423: self.project.num_audio_tracks = n - 1
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:435: self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:501: clips_by_id = {c.id: c for c in self.project.clips}
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:592: clips_by_id = {c.id: c for c in self.project.clips}
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:621: tracks = {self.clip_track(c) for c in self.project.clips}
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:746: tracks = {
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:768: self._items_by_clip_id.pop(item.clip.id, None)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:773: self._items_by_audio_id.pop(item.audio_clip_id, None)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1170: # Situar el cursor al inicio del clip insertado.
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1250: self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1343: selected_clips = [
+engine\native_audio.py:282: (buffer RGBA, width, height) del clip si hay imagen nueva; None si no.
+export\exporter.py:77: clips = sorted(
+export\exporter.py:168: # Rotación alrededor del centro del clip
+export\exporter.py:203: # Audio del clip de vídeo (si corresponde y existe pista de audio)
+media\media.py:287: self._active_clips = []
+media\media.py:394: self._active_clips = []
+media\media.py:538: self._active_clips = new_clips
+media\media.py:562: new_clips = list(clips or [])
+media\media.py:666: def show_video_frame(self, qimage: QImage, clip=None, active_clips=None):
+media\media.py:672: self._active_clips = []
+media\media.py:1541: self._active_clips = []
+playback\controller.py:41: self._clip_indices = {}   # id del clip de vídeo -> índice en el motor
+playback\controller.py:134: clips = []
+playback\controller.py:144: clips.append({
+playback\controller.py:163: clips.append({
+project\models.py:69: clips = []
+project\models.py:73: clips.append(Clip(**filtered))
+project\models.py:77: audio_clips = []
+project\models.py:81: audio_clips.append(AudioClip(**filtered))
+project\models.py:89: clips=clips,
+project\models.py:90: audio_clips=audio_clips,
+project\models.py:91: num_audio_tracks=data.get("num_audio_tracks", 1),
+tests\test_audio_split.py:32: self._active_clips = []
+tests\test_audio_split.py:86: clips=[video],
+tests\test_audio_split.py:87: audio_clips=[target_audio, other_audio],
+tests\test_audio_split.py:88: num_audio_tracks=2,
+timeline\editing.py:110: self.project.clips.insert(index + 1, right)
+timeline\editing.py:141: self.project.audio_clips.insert(index + 1, right)
+timeline\editing.py:147: self.project.clips = [
+timeline\editing.py:153: self.project.audio_clips = [
+timeline\editing.py:196: self.project.num_audio_tracks = lane + 1
+timeline\editing.py:210: self.project.audio_clips.append(audio)
+timeline\editing.py:216: clips = [
+timeline\editing.py:349: self.project.clips.append(clip)
+timeline\items.py:160: # Mantener el relleno dentro de los bordes del clip
+timeline\timeline.py:413: self.project.num_audio_tracks = self.lane_count() + 1
+timeline\timeline.py:423: self.project.num_audio_tracks = n - 1
+timeline\timeline.py:435: self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
+timeline\timeline.py:501: clips_by_id = {c.id: c for c in self.project.clips}
+timeline\timeline.py:592: clips_by_id = {c.id: c for c in self.project.clips}
+timeline\timeline.py:621: tracks = {self.clip_track(c) for c in self.project.clips}
+timeline\timeline.py:769: tracks = {
+timeline\timeline.py:791: self._items_by_clip_id.pop(item.clip.id, None)
+timeline\timeline.py:796: self._items_by_audio_id.pop(item.audio_clip_id, None)
+timeline\timeline.py:1193: # Situar el cursor al inicio del clip insertado.
+timeline\timeline.py:1273: self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
+timeline\timeline.py:1366: selected_clips = [
+_backup_audio_edit_20261226_184558\timeline\editing.py:110: self.project.clips.insert(index + 1, right)
+_backup_audio_edit_20261226_184558\timeline\editing.py:135: self.project.audio_clips.insert(index + 1, right)
+_backup_audio_edit_20261226_184558\timeline\editing.py:141: self.project.clips = [
+_backup_audio_edit_20261226_184558\timeline\editing.py:147: self.project.audio_clips = [
+_backup_audio_edit_20261226_184558\timeline\editing.py:190: self.project.num_audio_tracks = lane + 1
+_backup_audio_edit_20261226_184558\timeline\editing.py:204: self.project.audio_clips.append(audio)
+_backup_audio_edit_20261226_184558\timeline\editing.py:210: clips = [
+_backup_audio_edit_20261226_184558\timeline\editing.py:321: self.project.clips.append(clip)
+_backup_audio_edit_20261226_184558\timeline\items.py:160: # Mantener el relleno dentro de los bordes del clip
+_backup_audio_edit_20261226_184558\timeline\timeline.py:413: self.project.num_audio_tracks = self.lane_count() + 1
+_backup_audio_edit_20261226_184558\timeline\timeline.py:423: self.project.num_audio_tracks = n - 1
+_backup_audio_edit_20261226_184558\timeline\timeline.py:435: self._magnetic_tracks[track_index] = not self.is_magnetic(track_index)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:501: clips_by_id = {c.id: c for c in self.project.clips}
+_backup_audio_edit_20261226_184558\timeline\timeline.py:592: clips_by_id = {c.id: c for c in self.project.clips}
+_backup_audio_edit_20261226_184558\timeline\timeline.py:621: tracks = {self.clip_track(c) for c in self.project.clips}
+_backup_audio_edit_20261226_184558\timeline\timeline.py:746: tracks = {
+_backup_audio_edit_20261226_184558\timeline\timeline.py:768: self._items_by_clip_id.pop(item.clip.id, None)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:773: self._items_by_audio_id.pop(item.audio_clip_id, None)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1133: # Situar el cursor al inicio del clip insertado.
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1203: self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1296: selected_clips = [
+=== UNDO, ATAJOS, MENUS Y SENALES ===
+editor.py:20: from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
+editor.py:21: from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
+editor.py:96: buttons.accepted.connect(self.accept)
+editor.py:97: buttons.rejected.connect(self.reject)
+editor.py:120: self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
+editor.py:122: self.split_shortcut.activated.connect(self.split_selected_clip)
+editor.py:141: sc_space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
+editor.py:143: sc_space.activated.connect(self.toggle_play)
+editor.py:144: sc_left = QShortcut(QKeySequence(Qt.Key.Key_Left), self)
+editor.py:146: sc_left.activated.connect(lambda: self.seek_relative(-1.0))
+editor.py:147: sc_right = QShortcut(QKeySequence(Qt.Key.Key_Right), self)
+editor.py:149: sc_right.activated.connect(lambda: self.seek_relative(1.0))
+editor.py:150: sc_sleft = QShortcut(QKeySequence('Shift+Left'), self)
+editor.py:152: sc_sleft.activated.connect(lambda: self.seek_relative(-5.0))
+editor.py:153: sc_sright = QShortcut(QKeySequence('Shift+Right'), self)
+editor.py:155: sc_sright.activated.connect(lambda: self.seek_relative(5.0))
+.nako_backups\20261226_182217\editor.py:20: from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
+.nako_backups\20261226_182217\editor.py:21: from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
+.nako_backups\20261226_182217\editor.py:96: buttons.accepted.connect(self.accept)
+.nako_backups\20261226_182217\editor.py:97: buttons.rejected.connect(self.reject)
+.nako_backups\20261226_182217\editor.py:120: self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
+.nako_backups\20261226_182217\editor.py:122: self.split_shortcut.activated.connect(self.split_selected_clip)
+.nako_backups\20261226_182217\editor.py:141: sc_space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
+.nako_backups\20261226_182217\editor.py:143: sc_space.activated.connect(self.toggle_play)
+.nako_backups\20261226_182217\editor.py:144: sc_left = QShortcut(QKeySequence(Qt.Key.Key_Left), self)
+.nako_backups\20261226_182217\editor.py:146: sc_left.activated.connect(lambda: self.seek_relative(-1.0))
+.nako_backups\20261226_182217\editor.py:147: sc_right = QShortcut(QKeySequence(Qt.Key.Key_Right), self)
+.nako_backups\20261226_182217\editor.py:149: sc_right.activated.connect(lambda: self.seek_relative(1.0))
+.nako_backups\20261226_182217\editor.py:150: sc_sleft = QShortcut(QKeySequence('Shift+Left'), self)
+.nako_backups\20261226_182217\editor.py:152: sc_sleft.activated.connect(lambda: self.seek_relative(-5.0))
+.nako_backups\20261226_182217\editor.py:153: sc_sright = QShortcut(QKeySequence('Shift+Right'), self)
+.nako_backups\20261226_182217\editor.py:155: sc_sright.activated.connect(lambda: self.seek_relative(5.0))
+.nako_backups\20261226_182217\timeline\items.py:8: from PySide6.QtWidgets import QGraphicsRectItem, QMenu
+.nako_backups\20261226_182217\timeline\items.py:412: def mouseReleaseEvent(self, event):
+.nako_backups\20261226_182217\timeline\items.py:429: super().mouseReleaseEvent(event)
+.nako_backups\20261226_182217\timeline\items.py:463: def contextMenuEvent(self, event):
+.nako_backups\20261226_182217\timeline\items.py:465: menu = QMenu()
+.nako_backups\20261226_182217\timeline\items.py:467: separate_audio_action = menu.addAction("Separar audio")
+.nako_backups\20261226_182217\timeline\items.py:671: def mouseReleaseEvent(self, event):
+.nako_backups\20261226_182217\timeline\items.py:679: super().mouseReleaseEvent(event)
+.nako_backups\20261226_182217\timeline\timeline.py:8: QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
+.nako_backups\20261226_182217\timeline\timeline.py:12: QGraphicsRectItem, QMenu, QWidget
+.nako_backups\20261226_182217\timeline\timeline.py:218: self.verticalScrollBar().valueChanged.connect(self._track_header.update)
+.nako_backups\20261226_182217\timeline\timeline.py:219: self.verticalScrollBar().rangeChanged.connect(
+.nako_backups\20261226_182217\timeline\timeline.py:961: def mouseReleaseEvent(self, event):
+.nako_backups\20261226_182217\timeline\timeline.py:973: super().mouseReleaseEvent(event)
+.nako_backups\20261226_182217\timeline\timeline.py:999: def keyPressEvent(self, event):
+.nako_backups\20261226_182217\timeline\timeline.py:1000: if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
+.nako_backups\20261226_182217\timeline\timeline.py:1035: super().keyPressEvent(event)
+.nako_backups\20261226_182217\timeline\timeline.py:1037: def contextMenuEvent(self, event):
+.nako_backups\20261226_182217\timeline\timeline.py:1038: super().contextMenuEvent(event)
+.nako_backups\20261226_182217\timeline\timeline.py:1051: menu = QMenu(self)
+.nako_backups\20261226_182217\timeline\timeline.py:1052: menu.addAction("Split at Playhead (S)").triggered.connect(self.split_at_cursor)
+.nako_backups\20261226_182217\timeline\timeline.py:1055: menu.addAction("Separate Audio from Video").triggered.connect(
+.nako_backups\20261226_182217\timeline\timeline.py:1063: menu.addAction("Delete (Del)").triggered.connect(self.delete_selected)
+.nako_backups\20261226_182217\timeline\timeline.py:1077: act_mag = menu.addAction(
+.nako_backups\20261226_182217\timeline\timeline.py:1080: act_mag.triggered.connect(
+.nako_backups\20261226_182832\editor.py:20: from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
+.nako_backups\20261226_182832\editor.py:21: from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
+.nako_backups\20261226_182832\editor.py:96: buttons.accepted.connect(self.accept)
+.nako_backups\20261226_182832\editor.py:97: buttons.rejected.connect(self.reject)
+.nako_backups\20261226_182832\editor.py:120: self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
+.nako_backups\20261226_182832\editor.py:122: self.split_shortcut.activated.connect(self.split_selected_clip)
+.nako_backups\20261226_182832\editor.py:141: sc_space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
+.nako_backups\20261226_182832\editor.py:143: sc_space.activated.connect(self.toggle_play)
+.nako_backups\20261226_182832\editor.py:144: sc_left = QShortcut(QKeySequence(Qt.Key.Key_Left), self)
+.nako_backups\20261226_182832\editor.py:146: sc_left.activated.connect(lambda: self.seek_relative(-1.0))
+.nako_backups\20261226_182832\editor.py:147: sc_right = QShortcut(QKeySequence(Qt.Key.Key_Right), self)
+.nako_backups\20261226_182832\editor.py:149: sc_right.activated.connect(lambda: self.seek_relative(1.0))
+.nako_backups\20261226_182832\editor.py:150: sc_sleft = QShortcut(QKeySequence('Shift+Left'), self)
+.nako_backups\20261226_182832\editor.py:152: sc_sleft.activated.connect(lambda: self.seek_relative(-5.0))
+.nako_backups\20261226_182832\editor.py:153: sc_sright = QShortcut(QKeySequence('Shift+Right'), self)
+.nako_backups\20261226_182832\editor.py:155: sc_sright.activated.connect(lambda: self.seek_relative(5.0))
+.nako_backups\20261226_182832\timeline\items.py:8: from PySide6.QtWidgets import QGraphicsRectItem, QMenu
+.nako_backups\20261226_182832\timeline\items.py:412: def mouseReleaseEvent(self, event):
+.nako_backups\20261226_182832\timeline\items.py:429: super().mouseReleaseEvent(event)
+.nako_backups\20261226_182832\timeline\items.py:463: def contextMenuEvent(self, event):
+.nako_backups\20261226_182832\timeline\items.py:465: menu = QMenu()
+.nako_backups\20261226_182832\timeline\items.py:467: separate_audio_action = menu.addAction("Separar audio")
+.nako_backups\20261226_182832\timeline\items.py:671: def mouseReleaseEvent(self, event):
+.nako_backups\20261226_182832\timeline\items.py:679: super().mouseReleaseEvent(event)
+.nako_backups\20261226_182832\timeline\timeline.py:8: QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
+.nako_backups\20261226_182832\timeline\timeline.py:12: QGraphicsRectItem, QMenu, QWidget
+.nako_backups\20261226_182832\timeline\timeline.py:218: self.verticalScrollBar().valueChanged.connect(self._track_header.update)
+.nako_backups\20261226_182832\timeline\timeline.py:219: self.verticalScrollBar().rangeChanged.connect(
+.nako_backups\20261226_182832\timeline\timeline.py:961: def mouseReleaseEvent(self, event):
+.nako_backups\20261226_182832\timeline\timeline.py:973: super().mouseReleaseEvent(event)
+.nako_backups\20261226_182832\timeline\timeline.py:999: def keyPressEvent(self, event):
+.nako_backups\20261226_182832\timeline\timeline.py:1000: if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
+.nako_backups\20261226_182832\timeline\timeline.py:1035: super().keyPressEvent(event)
+.nako_backups\20261226_182832\timeline\timeline.py:1037: def contextMenuEvent(self, event):
+.nako_backups\20261226_182832\timeline\timeline.py:1038: super().contextMenuEvent(event)
+.nako_backups\20261226_182832\timeline\timeline.py:1051: menu = QMenu(self)
+.nako_backups\20261226_182832\timeline\timeline.py:1052: menu.addAction("Split at Playhead (S)").triggered.connect(self.split_at_cursor)
+.nako_backups\20261226_182832\timeline\timeline.py:1055: menu.addAction("Separate Audio from Video").triggered.connect(
+.nako_backups\20261226_182832\timeline\timeline.py:1063: menu.addAction("Delete (Del)").triggered.connect(self.delete_selected)
+.nako_backups\20261226_182832\timeline\timeline.py:1077: act_mag = menu.addAction(
+.nako_backups\20261226_182832\timeline\timeline.py:1080: act_mag.triggered.connect(
+.nako_backups\audio_split_20261227_081701\editor.py:20: from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont, QPainterPath, QPolygonF, QShortcut, QKeySequence
+.nako_backups\audio_split_20261227_081701\editor.py:21: from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
+.nako_backups\audio_split_20261227_081701\editor.py:96: buttons.accepted.connect(self.accept)
+.nako_backups\audio_split_20261227_081701\editor.py:97: buttons.rejected.connect(self.reject)
+.nako_backups\audio_split_20261227_081701\editor.py:120: self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
+.nako_backups\audio_split_20261227_081701\editor.py:122: self.split_shortcut.activated.connect(self.split_selected_clip)
+.nako_backups\audio_split_20261227_081701\editor.py:141: sc_space = QShortcut(QKeySequence(Qt.Key.Key_Space), self)
+.nako_backups\audio_split_20261227_081701\editor.py:143: sc_space.activated.connect(self.toggle_play)
+.nako_backups\audio_split_20261227_081701\editor.py:144: sc_left = QShortcut(QKeySequence(Qt.Key.Key_Left), self)
+.nako_backups\audio_split_20261227_081701\editor.py:146: sc_left.activated.connect(lambda: self.seek_relative(-1.0))
+.nako_backups\audio_split_20261227_081701\editor.py:147: sc_right = QShortcut(QKeySequence(Qt.Key.Key_Right), self)
+.nako_backups\audio_split_20261227_081701\editor.py:149: sc_right.activated.connect(lambda: self.seek_relative(1.0))
+.nako_backups\audio_split_20261227_081701\editor.py:150: sc_sleft = QShortcut(QKeySequence('Shift+Left'), self)
+.nako_backups\audio_split_20261227_081701\editor.py:152: sc_sleft.activated.connect(lambda: self.seek_relative(-5.0))
+.nako_backups\audio_split_20261227_081701\editor.py:153: sc_sright = QShortcut(QKeySequence('Shift+Right'), self)
+.nako_backups\audio_split_20261227_081701\editor.py:155: sc_sright.activated.connect(lambda: self.seek_relative(5.0))
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:8: QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:12: QGraphicsRectItem, QMenu, QWidget
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:226: self.verticalScrollBar().valueChanged.connect(self._track_header.update)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:227: self.verticalScrollBar().rangeChanged.connect(
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1254: def mouseReleaseEvent(self, event):
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1272: super().mouseReleaseEvent(event)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1319: def keyPressEvent(self, event):
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1320: if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1355: super().keyPressEvent(event)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1357: def contextMenuEvent(self, event):
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1358: super().contextMenuEvent(event)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1371: menu = QMenu(self)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1372: menu.addAction("Split at Playhead (S)").triggered.connect(self.split_at_cursor)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1375: menu.addAction("Separate Audio from Video").triggered.connect(
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1383: menu.addAction("Delete (Del)").triggered.connect(self.delete_selected)
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1397: act_mag = menu.addAction(
+.nako_backups\audio_split_20261227_081701\timeline\timeline.py:1400: act_mag.triggered.connect(
+media\media.py:20: QMenu
+media\media.py:105: ready = Signal(object, QImage)
+media\media.py:255: worker.signals.ready.connect(
+media\media.py:939: def contextMenuEvent(self, event):
+media\media.py:959: menu = QMenu(self)
+media\media.py:960: reset_action = menu.addAction("Restablecer rotación (0°)")
+media\media.py:973: menu = QMenu(self)
+media\media.py:974: reset_action = menu.addAction("Restablecer rotación (0°)")
+media\media.py:981: super().contextMenuEvent(event)
+media\media.py:1355: def mouseReleaseEvent(self, event):
+media\media.py:1367: super().mouseReleaseEvent(event)
+media\waveform.py:17: ready = Signal(str)
+playback\controller.py:50: self._timer.timeout.connect(self._tick)
+playback\controller.py:54: app.aboutToQuit.connect(self.close)
+tests\test_audio_split.py:278: # 4) TimelineView.keyPressEvent(Key_S)
+tests\test_audio_split.py:283: win.timeline.keyPressEvent(ev)
+timeline\items.py:8: from PySide6.QtWidgets import QGraphicsRectItem, QMenu
+timeline\items.py:455: def mouseReleaseEvent(self, event):
+timeline\items.py:473: super().mouseReleaseEvent(event)
+timeline\items.py:533: def contextMenuEvent(self, event):
+timeline\items.py:535: menu = QMenu()
+timeline\items.py:537: separate_audio_action = menu.addAction("Separar audio")
+timeline\items.py:888: def mouseReleaseEvent(self, event):
+timeline\items.py:908: super().mouseReleaseEvent(event)
+timeline\timeline.py:8: QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
+timeline\timeline.py:12: QGraphicsRectItem, QMenu, QWidget
+timeline\timeline.py:226: self.verticalScrollBar().valueChanged.connect(self._track_header.update)
+timeline\timeline.py:227: self.verticalScrollBar().rangeChanged.connect(
+timeline\timeline.py:1277: def mouseReleaseEvent(self, event):
+timeline\timeline.py:1295: super().mouseReleaseEvent(event)
+timeline\timeline.py:1342: def keyPressEvent(self, event):
+timeline\timeline.py:1343: if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
+timeline\timeline.py:1378: super().keyPressEvent(event)
+timeline\timeline.py:1380: def contextMenuEvent(self, event):
+timeline\timeline.py:1381: super().contextMenuEvent(event)
+timeline\timeline.py:1394: menu = QMenu(self)
+timeline\timeline.py:1395: menu.addAction("Split at Playhead (S)").triggered.connect(self.split_at_cursor)
+timeline\timeline.py:1398: menu.addAction("Separate Audio from Video").triggered.connect(
+timeline\timeline.py:1406: menu.addAction("Delete (Del)").triggered.connect(self.delete_selected)
+timeline\timeline.py:1420: act_mag = menu.addAction(
+timeline\timeline.py:1423: act_mag.triggered.connect(
+transitions\transitions.py:150: def mouseReleaseEvent(self, event):
+ui\ui.py:5: QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF, QAction
+ui\ui.py:11: QSlider, QSizePolicy, QMenu
+ui\ui.py:221: if click: btn.clicked.connect(click)
+ui\ui.py:307: rb.clicked.connect(lambda checked, k=key: self.select_rail(k))
+ui\ui.py:401: menu = QMenu(self.size_btn)
+ui\ui.py:404: action = QAction(f'{label}  ({res[0]} × {res[1]})', menu)
+ui\ui.py:407: action.triggered.connect(
+ui\ui.py:410: menu.addAction(action)
+ui\ui.py:449: self.progress_slider.sliderReleased.connect(self.window.seek_to_progress)
+ui\ui.py:465: self.play_btn.clicked.connect(self.window.toggle_play)
+ui\ui.py:474: self.volume_slider.valueChanged.connect(self.window._on_volume_changed)
+_backup_audio_edit_20261226_184558\timeline\items.py:8: from PySide6.QtWidgets import QGraphicsRectItem, QMenu
+_backup_audio_edit_20261226_184558\timeline\items.py:455: def mouseReleaseEvent(self, event):
+_backup_audio_edit_20261226_184558\timeline\items.py:473: super().mouseReleaseEvent(event)
+_backup_audio_edit_20261226_184558\timeline\items.py:533: def contextMenuEvent(self, event):
+_backup_audio_edit_20261226_184558\timeline\items.py:535: menu = QMenu()
+_backup_audio_edit_20261226_184558\timeline\items.py:537: separate_audio_action = menu.addAction("Separar audio")
+_backup_audio_edit_20261226_184558\timeline\items.py:741: def mouseReleaseEvent(self, event):
+_backup_audio_edit_20261226_184558\timeline\items.py:749: super().mouseReleaseEvent(event)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:8: QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
+_backup_audio_edit_20261226_184558\timeline\timeline.py:12: QGraphicsRectItem, QMenu, QWidget
+_backup_audio_edit_20261226_184558\timeline\timeline.py:226: self.verticalScrollBar().valueChanged.connect(self._track_header.update)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:227: self.verticalScrollBar().rangeChanged.connect(
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1207: def mouseReleaseEvent(self, event):
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1225: super().mouseReleaseEvent(event)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1272: def keyPressEvent(self, event):
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1273: if event.matches(QKeySequence.StandardKey.Delete) or event.key() in (
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1308: super().keyPressEvent(event)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1310: def contextMenuEvent(self, event):
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1311: super().contextMenuEvent(event)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1324: menu = QMenu(self)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1325: menu.addAction("Split at Playhead (S)").triggered.connect(self.split_at_cursor)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1328: menu.addAction("Separate Audio from Video").triggered.connect(
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1336: menu.addAction("Delete (Del)").triggered.connect(self.delete_selected)
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1350: act_mag = menu.addAction(
+_backup_audio_edit_20261226_184558\timeline\timeline.py:1353: act_mag.triggered.connect(

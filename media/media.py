@@ -24,6 +24,7 @@ from numpy import clip
 from PySide6.QtCore import QRectF, QPointF
 
 from PySide6.QtGui import QPainter, QPen, QBrush, QColor, QPolygonF, QFont
+from project.history import recorded
 # ============================================================
 # THUMBNAIL CACHE
 # ============================================================
@@ -283,6 +284,7 @@ class PreviewWidget(QLabel):
         super().__init__()
         self.engine = engine
         self._get_resolution = get_resolution
+        self.history = None
         self.current_clip = None
         self._active_clips = []
         self._layer_rects = {}
@@ -917,6 +919,7 @@ class PreviewWidget(QLabel):
             return Qt.CursorShape.SizeVerCursor
         return Qt.CursorShape.SizeBDiagCursor
 
+    @recorded("Restablecer rotación")
     def _reset_clip_rotation(self):
         if self.current_clip is None:
             return
@@ -957,6 +960,9 @@ class PreviewWidget(QLabel):
                 self._selected = True
                 self.update()
                 menu = QMenu(self)
+                if self.history is not None:
+                    self.history.add_menu_actions(menu)
+                    menu.addSeparator()
                 reset_action = menu.addAction("Restablecer rotación (0°)")
                 reset_action.setEnabled(abs(self._get_clip_rotation()) >= 1e-6)
                 chosen = menu.exec(event.globalPos())
@@ -971,6 +977,9 @@ class PreviewWidget(QLabel):
             self._selected = True
             self.update()
             menu = QMenu(self)
+            if self.history is not None:
+                self.history.add_menu_actions(menu)
+                menu.addSeparator()
             reset_action = menu.addAction("Restablecer rotación (0°)")
             reset_action.setEnabled(abs(self._get_clip_rotation()) >= 1e-6)
             chosen = menu.exec(event.globalPos())
@@ -981,6 +990,17 @@ class PreviewWidget(QLabel):
         super().contextMenuEvent(event)
 
     def mousePressEvent(self, event):
+        # Mover, escalar o rotar en el preview es una sola operación.
+        if self.history is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.history.begin_interaction()
+        self._handle_mouse_press(event)
+
+    def mouseReleaseEvent(self, event):
+        self._handle_mouse_release(event)
+        if self.history is not None and event.button() == Qt.MouseButton.LeftButton:
+            self.history.end_interaction()
+
+    def _handle_mouse_press(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self._active_clips:
             handles = (
                 self._get_handles_widget()
@@ -1352,7 +1372,7 @@ class PreviewWidget(QLabel):
 
             self._refresh_after_transform()
 
-    def mouseReleaseEvent(self, event):
+    def _handle_mouse_release(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.dragging = False
             self._drag_mode = None
