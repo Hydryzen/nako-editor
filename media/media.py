@@ -515,6 +515,9 @@ class PreviewWidget(QLabel):
                 if raw_opacity is None
                 else max(0.0, min(1.0, float(raw_opacity)))
             )
+            layer_op = getattr(self, "_layer_opacities", None)
+            if layer_op and key in layer_op:
+                opacity *= max(0.0, min(1.0, float(layer_op[key])))
 
             painter.save()
             painter.setOpacity(opacity)
@@ -560,7 +563,7 @@ class PreviewWidget(QLabel):
                 self._active_guides_x = []
                 self._active_guides_y = []
 
-    def show_layers(self, clips, video_frames=None, decode_times=None):
+    def show_layers(self, clips, video_frames=None, decode_times=None, layer_opacities=None):
         new_clips = list(clips or [])
         active_keys = {self._clip_key(c) for c in new_clips}
 
@@ -604,6 +607,7 @@ class PreviewWidget(QLabel):
                 self._cap = None
                 self._cap_path = None
 
+        self._layer_opacities = dict(layer_opacities) if layer_opacities else {}
         self._sync_active_clips_selection(new_clips)
         self._render_image_layers()
         self.update()

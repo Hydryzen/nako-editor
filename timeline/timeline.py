@@ -2,6 +2,7 @@
 import copy
 import uuid
 import os
+import json
 from typing import Optional
 from PySide6.QtCore import Qt, QRectF, QPointF, QEvent
 from PySide6.QtGui import (
@@ -12,6 +13,7 @@ from PySide6.QtWidgets import (
     QGraphicsRectItem, QMenu, QWidget
 )
 from project.models import Clip, AudioClip
+from transitions.transitions import TransitionItem, TRANSITION_MIME
 from timeline.items import (
     ClipItem, AudioBlockItem,
     TRACK_Y, CLIP_H, VIDEO_LANE_HEIGHT, VIDEO_AUDIO_GAP,
@@ -207,6 +209,8 @@ class TimelineView(QGraphicsView):
         self._items_by_clip_id: dict[str, ClipItem] = {}
         self._items_by_audio_id: dict[str, AudioBlockItem] = {}
         self._clip_audio_by_id: dict[str, AudioBlockItem] = {}
+        self._items_by_transition_id: dict[str, TransitionItem] = {}
+        self._drop_cut_preview = None
 
         self._ripple_active = False
         self._ripple_snapshot: dict[str, float] = {}
@@ -612,6 +616,7 @@ class TimelineView(QGraphicsView):
                 target_track=target_track,
                 ref_start=None,
                 exclude_ids=group_ids,
+                sync=False,
             )
             it = self._items_by_clip_id.get(cid)
             if it is not None:
@@ -626,6 +631,7 @@ class TimelineView(QGraphicsView):
         self._group_drag_ref_dtrack = 0
 
         if changed:
+            self.editing.sync_transitions()
             tracks = {self.clip_track(c) for c in self.project.clips}
             for tr in tracks:
                 if self.is_magnetic(tr):
@@ -759,13 +765,18 @@ class TimelineView(QGraphicsView):
             if isinstance(item, AudioBlockItem) and item.clip_id
         }
 
-        self.editing.delete_selected(clip_ids, audio_ids, detach_ids)
+        transition_ids = {
+            item.transition.id for item in selected
+            if isinstance(item, TransitionItem)
+        }
+        self.editing.delete_selected(clip_ids, audio_ids, detach_ids, transition_ids=transition_ids)
         self.refresh()
         self._preview_at_cursor()
     def _sync_dicts_from_scene(self):
         self._items_by_clip_id = {}
         self._items_by_audio_id = {}
         self._clip_audio_by_id = {}
+        self._items_by_transition_id = {}
         for item in self.scene.items():
             if isinstance(item, ClipItem):
                 self._items_by_clip_id[item.clip.id] = item
@@ -774,6 +785,8 @@ class TimelineView(QGraphicsView):
                     self._items_by_audio_id[item.audio_clip_id] = item
                 elif item.clip_id:
                     self._clip_audio_by_id[item.clip_id] = item
+            elif isinstance(item, TransitionItem):
+                self._items_by_transition_id[item.transition.id] = item
 
 
     def refresh(self):
@@ -793,7 +806,10 @@ class TimelineView(QGraphicsView):
         self._sync_dicts_from_scene()
 
         current_video_ids = {c.id for c in self.project.clips}
+        if not self._ripple_active:
+            self.editing.sync_transitions()
         current_audio_ids = {a.id for a in self.project.audio_clips}
+        current_transition_ids = {tr.id for tr in getattr(self.project, "transitions", [])}
 
         # Remove obsolete graphics items
         for item in list(self.scene.items()):
@@ -810,6 +826,11 @@ class TimelineView(QGraphicsView):
                 elif item.clip_id and item.clip_id not in current_video_ids:
                     self.scene.removeItem(item)
                     self._clip_audio_by_id.pop(item.clip_id, None)
+
+            elif isinstance(item, TransitionItem):
+                if item.transition.id not in current_transition_ids:
+                    self.scene.removeItem(item)
+                    self._items_by_transition_id.pop(item.transition.id, None)
 
         prev_updating = self._updating_items
         self._updating_items = True
@@ -900,6 +921,17 @@ class TimelineView(QGraphicsView):
                 item.volume = ac.volume
                 item.update()
 
+        # Transiciones independientes
+        for tr in getattr(self.project, "transitions", []):
+            item = self._items_by_transition_id.get(tr.id)
+            if item is None:
+                item = TransitionItem(tr, self, self.pps)
+                self.scene.addItem(item)
+                self._items_by_transition_id[tr.id] = item
+            else:
+                item.transition = tr
+                item.update_geometry()
+
         # Scene dimensions
         total = self.total_duration()
 
@@ -950,6 +982,8 @@ class TimelineView(QGraphicsView):
                 selected.add(item.clip.id)
             elif isinstance(item, AudioBlockItem):
                 selected.add(item.audio_clip_id or item.clip_id)
+            elif isinstance(item, TransitionItem):
+                selected.add(item.transition.id)
         return State(
             model=snapshot_model(self.project),
             view={"magnetic": {t: True for t, on in self._magnetic_tracks.items() if on}},
@@ -966,7 +1000,7 @@ class TimelineView(QGraphicsView):
         self._magnetic_tracks = dict(state.view["magnetic"])
         self.scene.clearSelection()
         self.refresh()
-        for items in (self._items_by_clip_id, self._items_by_audio_id):
+        for items in (self._items_by_clip_id, self._items_by_audio_id, self._items_by_transition_id):
             for item_id, item in items.items():
                 item.setSelected(item_id in state.selection)
         if callable(self.on_history_applied):
@@ -1177,42 +1211,149 @@ class TimelineView(QGraphicsView):
             self.refresh()
         return audio
     # ?? Importar medios mediante drag and drop ???????????????
+    def _find_drop_cut(self, mime, scene_pos):
+        if self.pps <= 0:
+            return None
+        try:
+            payload = json.loads(bytes(mime.data(TRANSITION_MIME)).decode("utf-8"))
+        except Exception:
+            return None
+        media_type = payload.get("media_type", "video")
+        trans_type = payload.get("type", "crossfade" if media_type == "audio" else "cross_dissolve")
+        duration = float(payload.get("duration", 1.0) or 1.0)
+        time_sec = max(0.0, scene_pos.x() / self.pps)
+        max_dist = max(0.75, 48.0 / self.pps)
+        audio_top = self.audio_base_y()
+
+        if media_type == "video":
+            if not (TRACK_Y - 12 <= scene_pos.y() <= audio_top):
+                return None
+            track = min(
+                self.video_lane_count() - 1,
+                max(0, int((scene_pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
+            )
+            y = self.track_y(track)
+            h = CLIP_H
+        else:
+            if scene_pos.y() < audio_top - 10:
+                return None
+            track = max(0, int((scene_pos.y() - audio_top) // AUDIO_LANE_HEIGHT))
+            y = audio_top + track * AUDIO_LANE_HEIGHT
+            h = AUDIO_H
+
+        pair = self.editing.find_cut_pair(media_type, track, time_sec, max_distance=max_dist)
+        if pair is None:
+            return None
+        left, right, cut = pair
+        return {
+            "media_type": media_type,
+            "trans_type": trans_type,
+            "duration": duration,
+            "from_clip": left,
+            "to_clip": right,
+            "cut": cut,
+            "y": y,
+            "h": h,
+        }
+
+    def _set_drop_cut_preview(self, info):
+        if info is None:
+            if self._drop_cut_preview is not None:
+                self._drop_cut_preview.setVisible(False)
+            return
+        if self._drop_cut_preview is None:
+            self._drop_cut_preview = QGraphicsRectItem()
+            self._drop_cut_preview.setZValue(8)
+            self._drop_cut_preview.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+            self.scene.addItem(self._drop_cut_preview)
+        color = QColor("#5eead4") if info["media_type"] == "audio" else QColor("#c4b5fd")
+        fill = QColor(color)
+        fill.setAlpha(95)
+        self._drop_cut_preview.setPen(QPen(color, 2.0, Qt.PenStyle.DashLine))
+        self._drop_cut_preview.setBrush(QBrush(fill))
+        w = max(10.0, info["duration"] * self.pps)
+        x = info["cut"] * self.pps - w * 0.5
+        self._drop_cut_preview.setRect(0, 0, w, info["h"])
+        self._drop_cut_preview.setPos(x, info["y"])
+        self._drop_cut_preview.setVisible(True)
+
+    def dragLeaveEvent(self, event):
+        self._set_drop_cut_preview(None)
+        super().dragLeaveEvent(event)
+
     def dragEnterEvent(self, event):
         mime = event.mimeData()
-
+        if mime.hasFormat(TRANSITION_MIME):
+            event.acceptProposedAction()
+            return
         if mime.hasText() and mime.text().strip():
             event.acceptProposedAction()
             return
-
         event.ignore()
 
     def dragMoveEvent(self, event):
         mime = event.mimeData()
-
-        # PRUEBA: aceptar cualquier archivo de texto sobre el timeline.
+        if mime.hasFormat(TRANSITION_MIME):
+            pos = self.mapToScene(event.position().toPoint())
+            info = self._find_drop_cut(mime, pos)
+            self._set_drop_cut_preview(info)
+            if info is not None:
+                event.setDropAction(Qt.DropAction.CopyAction)
+                event.accept()
+            else:
+                event.ignore()
+            return
+        self._set_drop_cut_preview(None)
         if mime.hasText() and mime.text().strip():
             event.setDropAction(Qt.DropAction.CopyAction)
             event.accept()
         else:
             event.ignore()
+
+    @recorded("Añadir transición")
+    def _drop_transition_info(self, info):
+        tr = self.editing.add_transition(
+            info["media_type"],
+            info["from_clip"].id,
+            info["to_clip"].id,
+            trans_type=info["trans_type"],
+            duration=info["duration"],
+        )
+        if tr is None:
+            return False
+        self.scene.clearSelection()
+        self.refresh()
+        item = self._items_by_transition_id.get(tr.id)
+        if item is not None:
+            item.setSelected(True)
+        self._preview_at_cursor()
+        return True
+
     @recorded("Añadir clip")
     def dropEvent(self, event):
-        path = event.mimeData().text().strip()
+        mime = event.mimeData()
+        if mime.hasFormat(TRANSITION_MIME):
+            pos = self.mapToScene(event.position().toPoint())
+            info = self._find_drop_cut(mime, pos)
+            self._set_drop_cut_preview(None)
+            if info is not None and self._drop_transition_info(info):
+                event.setDropAction(Qt.DropAction.CopyAction)
+                event.accept()
+            else:
+                event.ignore()
+            return
 
+        path = mime.text().strip()
         if not path or not os.path.isfile(path):
             event.ignore()
             return
 
         pos = self.mapToScene(event.position().toPoint())
-
-
         video_lane_top = TRACK_Y - 12
         video_lane_bottom = self.audio_base_y()
-
         if not (video_lane_top <= pos.y() <= video_lane_bottom):
             event.ignore()
             return
-
         if self.pps <= 0:
             event.ignore()
             return
@@ -1229,7 +1370,6 @@ class TimelineView(QGraphicsView):
             self.video_lane_count() - 1,
             max(0, int((pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
         )
-
         clip = Clip(
             id=str(uuid.uuid4()),
             source=os.path.abspath(path),
@@ -1238,21 +1378,16 @@ class TimelineView(QGraphicsView):
             source_out=duration,
             track=track,
         )
-
         if not self.editing.insert_clip(clip, track_index=track, allow_shift=True):
             event.ignore()
             return
 
         placed_start = clip.timeline_start
         self.refresh()
-
-        # Situar el cursor al inicio del clip insertado.
         self.cursor_x = placed_start * self.pps
         self.refresh_cursor()
-
         if callable(self.preview_clip_at):
             self.preview_clip_at(placed_start)
-
         event.setDropAction(Qt.DropAction.CopyAction)
         event.accept()
 

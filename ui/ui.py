@@ -388,10 +388,13 @@ class EditorUI:
         layout.setSpacing(8)
         
         layout.addWidget(QLabel('Tipo de transición:'))
-        self.trans_combo = QComboBox(); self.trans_combo.addItems(['fade']); layout.addWidget(self.trans_combo)
+        from ui.transitions_panel import TransitionsPanel
+        self.transitions_panel = TransitionsPanel(self.window)
+        layout.addWidget(self.transitions_panel)
+        self.trans_combo = QComboBox(); self.trans_combo.addItems(['cross_dissolve', 'crossfade']); self.trans_combo.setVisible(False)
         
         layout.addWidget(QLabel('Duración (s):'))
-        self.trans_dur = QDoubleSpinBox(); self.trans_dur.setRange(0.1, 5.0); self.trans_dur.setValue(0.5); layout.addWidget(self.trans_dur)
+        self.trans_dur = self.transitions_panel.duration_spin
         
         btn = self._btn('Aplicar al clip seleccionado', 'purple', self.window.apply_transition)
         layout.addWidget(btn); layout.addStretch()

@@ -334,11 +334,33 @@ class MainWindow(QMainWindow):
 
     @recorded("Aplicar transición")
     def apply_transition(self):
-        selected = [i for i in self.timeline.scene.selectedItems() if isinstance(i, ClipItem)]
+        selected = [i for i in self.timeline.scene.selectedItems() if isinstance(i, (ClipItem, AudioBlockItem))]
         if not selected:
             QMessageBox.warning(self, 'Sin selección', 'Selecciona un clip en la línea de tiempo primero.')
             return
-        selected[0].clip.transition_after = {'type': self.ui.trans_combo.currentText(), 'duration': self.ui.trans_dur.value()}
+        panel = getattr(self.ui, 'transitions_panel', None)
+        dur = float(panel.duration_spin.value()) if panel is not None else float(self.ui.trans_dur.value())
+        item = selected[0]
+        if isinstance(item, AudioBlockItem) and item.audio_clip is not None:
+            ac = item.audio_clip
+            lane = 0 if ac.track is None else max(0, int(ac.track))
+            cut = float(ac.timeline_start) + float(ac.duration)
+            pair = self.timeline.editing.find_cut_pair('audio', lane, cut, max_distance=0.1)
+            if pair is None:
+                QMessageBox.warning(self, 'Sin corte adyacente', 'El clip de audio debe ser consecutivo a otro en la misma pista.')
+                return
+            left, right, _ = pair
+            self.timeline.editing.add_transition('audio', left.id, right.id, trans_type='crossfade', duration=dur)
+        else:
+            clip = item.clip
+            track = self.timeline.clip_track(clip)
+            cut = float(clip.timeline_start) + float(clip.duration)
+            pair = self.timeline.editing.find_cut_pair('video', track, cut, max_distance=0.1)
+            if pair is None:
+                QMessageBox.warning(self, 'Sin corte adyacente', 'El clip debe ser consecutivo a otro en la misma pista.')
+                return
+            left, right, _ = pair
+            self.timeline.editing.add_transition('video', left.id, right.id, trans_type='cross_dissolve', duration=dur)
         self.timeline.refresh()
 
     @recorded("Dividir")
