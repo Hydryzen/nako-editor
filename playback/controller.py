@@ -38,6 +38,12 @@ class PlaybackController(QObject):
         self.engine.set_volume(self._master_volume)
 
         self._signature = None
+        self._audio_clip_indices = {}
+        self._video_clip_indices = {}
+        self._audio_object_indices = {}
+        self._last_clips = None
+        self._last_meta = None
+        self._bound_timeline = None
         self._clip_indices = {}   # id del clip de vídeo -> índice en el motor
         self._has_audio = {}
         self._layer_ids = []
@@ -52,6 +58,8 @@ class PlaybackController(QObject):
         app = QCoreApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self.close)
+
+        self._bind_timeline(ignore_missing=True)
 
     # ------------------------------------------------------------ transporte
 
@@ -115,8 +123,72 @@ class PlaybackController(QObject):
         self.engine.set_volume(self._master_volume)
 
     def close(self):
+        if self._bound_timeline is not None:
+            if (
+                getattr(self._bound_timeline, "_on_audio_volume_changed", None)
+                == self._on_audio_volume_changed
+            ):
+                self._bound_timeline._on_audio_volume_changed = None
+            self._bound_timeline = None
         self._timer.stop()
         self.engine.close()
+
+    def _bind_timeline(self, ignore_missing=False):
+        try:
+            timeline = self.get_timeline()
+        except AttributeError:
+            if ignore_missing:
+                return
+            raise
+        if timeline is None or timeline is self._bound_timeline:
+            return
+        if self._bound_timeline is not None:
+            if (
+                getattr(self._bound_timeline, "_on_audio_volume_changed", None)
+                == self._on_audio_volume_changed
+            ):
+                self._bound_timeline._on_audio_volume_changed = None
+        timeline._on_audio_volume_changed = self._on_audio_volume_changed
+        self._bound_timeline = timeline
+
+    def _on_audio_volume_changed(self, audio_clip, audio_clip_id, volume, is_video_clip=False):
+        index = None
+        if audio_clip is not None:
+            index = self._audio_object_indices.get(id(audio_clip))
+        if index is None and audio_clip_id is not None:
+            index_map = (
+                self._video_clip_indices
+                if is_video_clip
+                else self._audio_clip_indices
+            )
+            index = index_map.get(audio_clip_id)
+        if index is None:
+            return
+
+        vol = max(0.0, min(2.0, float(volume)))
+        muted = bool(getattr(audio_clip, "muted", False)) if audio_clip is not None else False
+        if audio_clip is not None and getattr(audio_clip, "volume", None) != vol:
+            audio_clip.volume = vol
+
+        can_update_cache = (
+            self._last_meta is not None
+            and self._last_clips is not None
+            and 0 <= index < len(self._last_clips)
+        )
+        prev_cache = None
+        if can_update_cache:
+            entry = self._last_clips[index]
+            prev_cache = (entry["volume"], entry["muted"], self._signature)
+            entry["volume"] = vol
+            entry["muted"] = muted
+            self._signature = (*self._last_meta, repr(self._last_clips))
+
+        try:
+            self.engine.set_source_gain(index, vol, muted=muted)
+        except RuntimeError:
+            if can_update_cache and prev_cache is not None:
+                entry["volume"], entry["muted"], self._signature = prev_cache
+            return
 
     # ---------------------------------------------------------------- timeline
 
@@ -130,16 +202,25 @@ class PlaybackController(QObject):
 
     def _sync_timeline(self):
         """Envía el timeline al motor solo cuando cambió."""
+        self._bind_timeline()
         project = self.get_project()
         clips = []
         indices = {}
+        audio_indices = {}
+        video_indices = {}
+        audio_object_indices = {}
 
         # Las imágenes las dibuja el preview; el motor solo recibe su duración.
         for clip in project.clips:
             if is_image_file(clip.source) or clip.duration <= 0:
                 continue
 
-            indices[self.preview._clip_key(clip)] = len(clips)
+            index = len(clips)
+            indices[self.preview._clip_key(clip)] = index
+            audio_object_indices[id(clip)] = index
+            clip_id = getattr(clip, "id", None)
+            if clip_id is not None:
+                video_indices[clip_id] = index
             volume = getattr(clip, "volume", 1.0)
             clips.append({
                 "path": clip.source,
@@ -159,6 +240,11 @@ class PlaybackController(QObject):
             if audio.duration <= 0:
                 continue
 
+            index = len(clips)
+            audio_object_indices[id(audio)] = index
+            audio_id = getattr(audio, "id", getattr(audio, "audio_clip_id", None))
+            if audio_id is not None:
+                audio_indices[audio_id] = index
             volume = getattr(audio, "volume", 1.0)
             clips.append({
                 "path": audio.source,
@@ -183,6 +269,11 @@ class PlaybackController(QObject):
         self.engine.set_clips(clips)
         self.engine.set_min_duration(total)
         self._clip_indices = indices
+        self._audio_clip_indices = audio_indices
+        self._video_clip_indices = video_indices
+        self._audio_object_indices = audio_object_indices
+        self._last_clips = clips
+        self._last_meta = (width, height, total)
         self._signature = signature
 
     # ------------------------------------------------------------ presentación

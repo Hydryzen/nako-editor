@@ -418,8 +418,22 @@ class ClipItem(QGraphicsRectItem):
                 new_volume = 2.0 * (
                     (r.bottom() - target_y) / r.height()
                 )
+                prev_volume = self.volume
                 self.volume = max(0.0, min(2.0, new_volume))
                 self.clip.volume = self.volume
+                if self.volume != prev_volume:
+                    timeline = self.timeline_view
+                    if timeline is None and self.scene():
+                        views = self.scene().views()
+                        timeline = views[0] if views else None
+                    callback = getattr(timeline, "_on_audio_volume_changed", None)
+                    if callable(callback):
+                        callback(
+                            self.clip,
+                            getattr(self.clip, "id", None),
+                            self.volume,
+                            is_video_clip=True,
+                        )
                 self.update()
 
             event.accept()
@@ -875,12 +889,19 @@ class AudioBlockItem(QGraphicsRectItem):
                 new_volume = 2.0 * (
                     (r.bottom() - target_y) / r.height()
                 )
+                prev_volume = self.volume
                 self.volume = max(
                     0.0,
                     min(2.0, new_volume)
                 )
                 if self.audio_clip is not None:
                     self.audio_clip.volume = self.volume
+                    if self.volume != prev_volume:
+                        views = self.scene().views() if self.scene() else []
+                        timeline = views[0] if views else None
+                        callback = getattr(timeline, "_on_audio_volume_changed", None)
+                        if callable(callback):
+                            callback(self.audio_clip, self.audio_clip_id, self.volume)
                 self.update()
 
             event.accept()
