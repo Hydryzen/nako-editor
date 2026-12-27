@@ -3,11 +3,10 @@
 Sin dependencias de Qt para poder importarse desde export/exporter.py,
 playback/controller.py y timeline/editing.py.
 
-Tipos:
-  cross_dissolve / crossfade  mezcla de los dos clips; consume handles reales.
-                              Si no existe ningún handle, pasa por negro/silencio.
-  fade                        comportamiento antiguo: fundido a negro y desde negro;
-                              nunca consume handles.
+Los tipos de vídeo están en VIDEO_TRANSITIONS. Los de mezcla (fundido cruzado,
+barridos, deslizamientos y círculos) consumen handles reales; si no existe ninguno,
+el saliente hace el efecto antes del corte y el entrante después. Los fundidos a
+negro y a blanco nunca consumen handles. El audio usa "crossfade".
 """
 
 import math
@@ -17,6 +16,24 @@ from typing import Callable, Optional
 EPS = 1e-6
 MIN_TRANSITION_DURATION = 0.05
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+
+VIDEO_TRANSITIONS = {
+    "cross_dissolve": "Fundido cruzado",
+    "fade": "Fundido a negro",
+    "fade_white": "Fundido a blanco",
+    "wipe_left": "Barrido izquierda",
+    "wipe_right": "Barrido derecha",
+    "wipe_up": "Barrido arriba",
+    "wipe_down": "Barrido abajo",
+    "slide_left": "Deslizar izquierda",
+    "slide_right": "Deslizar derecha",
+    "slide_up": "Deslizar arriba",
+    "slide_down": "Deslizar abajo",
+    "circle_open": "Círculo (abrir)",
+    "circle_close": "Círculo (cerrar)",
+}
+THROUGH_COLOR = {"fade", "fade_white"}   # no usan handles
+DIRECTIONS = {"left": (-1, 0), "right": (1, 0), "up": (0, -1), "down": (0, 1)}
 
 
 def is_image_source(path: str) -> bool:
@@ -39,7 +56,7 @@ def side_limits(tr_type, from_clip, to_clip, max_out_from: Optional[float]):
     max_out_from=None (duración desconocida) equivale a no tener material extra.
     """
     from_dur, to_dur = clip_length(from_clip), clip_length(to_clip)
-    if tr_type == "fade":
+    if tr_type in THROUGH_COLOR:
         return from_dur, to_dur, False
 
     head = math.inf if is_image_source(to_clip.source) else max(0.0, float(to_clip.source_in))
@@ -188,18 +205,89 @@ def _ramp(t: float, start: float, end: float) -> float:
     return max(0.0, min(1.0, (t - start) / (end - start)))
 
 
-def eval_video_factor(plan: dict, role: str, t: float) -> float:
-    """Opacidad [0..1] que la transición aplica a un clip en el instante t."""
-    ts, te, cut = plan["t_start"], plan["t_end"], plan["cut"]
+def role_window(plan: dict, role: str) -> tuple[float, float]:
+    """Intervalo en el que el clip 'from' o 'to' realiza el efecto."""
     if plan["has_overlap"]:
-        p = _ramp(t, ts, te)
-        if role == "to":
-            return p
-        # Si el entrante lo tapa todo, el saliente queda opaco (brillo constante).
-        return 1.0 if plan["from_covered"] else 1.0 - p
+        return plan["t_start"], plan["t_end"]
     if role == "from":
-        return 1.0 if cut - ts <= EPS else 1.0 - _ramp(t, ts, cut)
-    return 1.0 if te - cut <= EPS else _ramp(t, cut, te)
+        return plan["t_start"], plan["cut"]
+    return plan["cut"], plan["t_end"]
+
+
+def _progress(plan: dict, role: str, t: float) -> float:
+    """0 = aún no empezó el efecto, 1 = terminado."""
+    start, end = role_window(plan, role)
+    if end - start <= EPS:
+        return 0.0 if role == "from" else 1.0
+    return _ramp(t, start, end)
+
+
+def wipe_rect(tr_type: str, role: str, p):
+    """Zona visible (x0, y0, x1, y1) en fracciones del lienzo.
+
+    p puede ser un número o un texto (expresión de FFmpeg).
+    """
+    q = f"(1-{p})" if isinstance(p, str) else 1 - p
+    direction = tr_type.split("_", 1)[1]
+    to_rect, from_rect = {
+        "left": ((q, 0, 1, 1), (0, 0, q, 1)),
+        "right": ((0, 0, p, 1), (p, 0, 1, 1)),
+        "up": ((0, q, 1, 1), (0, 0, 1, q)),
+        "down": ((0, 0, 1, p), (0, p, 1, 1)),
+    }[direction]
+    return to_rect if role == "to" else from_rect
+
+
+def circle_mask(tr_type: str, role: str, p):
+    """(radio como fracción de media diagonal, visible_dentro)."""
+    if tr_type == "circle_open":
+        return p, role == "to"
+    radius = f"(1-{p})" if isinstance(p, str) else 1 - p
+    return radius, role == "from"
+
+
+def eval_video_effect(plan: dict, role: str, t: float) -> dict:
+    """Cómo dibujar un clip en el instante t.
+
+    opacity 0..1; dx, dy en fracciones del lienzo; white 0..1; mask None,
+    ("rect", x0, y0, x1, y1) o ("circle", radio, visible_dentro).
+    """
+    effect = {"opacity": 1.0, "dx": 0.0, "dy": 0.0, "white": 0.0, "mask": None}
+    kind = plan["type"]
+    family = kind.split("_", 1)[0]
+    p = _progress(plan, role, t)
+    done = p >= 1.0 - EPS if role == "to" else p <= EPS   # sin efecto visible
+
+    if kind == "fade_white":
+        effect["white"] = p if role == "from" else 1.0 - p
+    elif done and family in ("wipe", "slide", "circle"):
+        pass
+    elif family == "wipe":
+        effect["mask"] = ("rect", *wipe_rect(kind, role, p))
+    elif family == "circle":
+        effect["mask"] = ("circle", *circle_mask(kind, role, p))
+    elif family == "slide":
+        vx, vy = DIRECTIONS[kind.split("_", 1)[1]]
+        k = p if role == "from" else p - 1.0
+        effect["dx"], effect["dy"] = vx * k, vy * k
+    elif role == "to":
+        effect["opacity"] = p
+    else:
+        # Si el entrante lo tapa todo, el saliente queda opaco (brillo constante).
+        covered = plan["has_overlap"] and plan["from_covered"]
+        effect["opacity"] = 1.0 if covered else 1.0 - p
+    return effect
+
+
+def combine_effects(a: dict, b: dict) -> dict:
+    """Une los efectos de las dos transiciones de un mismo clip."""
+    return {
+        "opacity": a["opacity"] * b["opacity"],
+        "dx": a["dx"] + b["dx"],
+        "dy": a["dy"] + b["dy"],
+        "white": max(a["white"], b["white"]),
+        "mask": a["mask"] or b["mask"],
+    }
 
 
 def eval_audio_factor(plan: dict, role: str, t: float) -> float:

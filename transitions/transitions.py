@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QGraphicsRectItem, QMenu
 
 from timeline.items import CLIP_H, AUDIO_H, AUDIO_LANE_HEIGHT
 from timeline.editing import MIN_TRANSITION_DURATION
+from transitions.timing import VIDEO_TRANSITIONS
 
 TRANSITION_MIME = "application/x-nako-transition"
 
@@ -113,12 +114,15 @@ class TransitionItem(QGraphicsRectItem):
 
         # Etiqueta si hay espacio
         if r.width() >= 54:
-            label = "Fade" if self.transition.type == "fade" else ("Crossfade" if is_audio else "Dissolve")
+            label = "Crossfade" if is_audio else VIDEO_TRANSITIONS.get(self.transition.type, "Transición")
             font = QFont("Segoe UI", 8)
             font.setBold(True)
             painter.setFont(font)
             painter.setPen(QColor("#ffffff"))
-            painter.drawText(r.adjusted(6, 0, -6, 0), Qt.AlignmentFlag.AlignCenter, f"{label} ({self.transition.duration:.2f}s)")
+            text = painter.fontMetrics().elidedText(
+                f"{label} ({self.transition.duration:.2f}s)", Qt.TextElideMode.ElideRight, int(r.width() - 12)
+            )
+            painter.drawText(r.adjusted(6, 0, -6, 0), Qt.AlignmentFlag.AlignCenter, text)
 
         if self.isSelected():
             painter.setPen(QPen(QColor("#fde047"), 2.0))
@@ -180,8 +184,18 @@ class TransitionItem(QGraphicsRectItem):
     def contextMenuEvent(self, event):
         self.setSelected(True)
         menu = QMenu()
+        type_actions = {}
+        if self.transition.media_type == "video":
+            submenu = menu.addMenu("Cambiar tipo")
+            for key, name in VIDEO_TRANSITIONS.items():
+                action = submenu.addAction(name)
+                action.setCheckable(True)
+                action.setChecked(key == self.transition.type)
+                type_actions[action] = key
         delete_action = menu.addAction("Eliminar transición\tSupr")
         chosen = menu.exec(event.screenPos())
         if chosen == delete_action:
             self.timeline_view.delete_selected()
+        elif chosen in type_actions:
+            self.timeline_view.change_transition_type(self.transition, type_actions[chosen])
         event.accept()

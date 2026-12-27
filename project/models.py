@@ -60,7 +60,7 @@ class AudioClip:
 @dataclass
 class Transition:
     id: str
-    type: str              # "cross_dissolve" | "crossfade" | "fade" (a negro)
+    type: str              # ver transitions.timing.VIDEO_TRANSITIONS; audio: "crossfade"
     media_type: str        # "video" | "audio"
     from_clip_id: str
     to_clip_id: str

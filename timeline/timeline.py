@@ -747,6 +747,14 @@ class TimelineView(QGraphicsView):
             self._preview_at_cursor()
         return did_split
 
+    @recorded("Cambiar transición")
+    def change_transition_type(self, transition, trans_type: str):
+        if not self.editing.set_transition_type(transition, trans_type):
+            return False
+        self.refresh()
+        self._preview_at_cursor()
+        return True
+
     @recorded("Eliminar")
     def delete_selected(self):
         selected = self.scene.selectedItems()

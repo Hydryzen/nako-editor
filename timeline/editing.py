@@ -577,6 +577,25 @@ class TimelineEditing:
         transition.lead = left
         return transition.timeline_start, transition.duration
 
+    def set_transition_type(self, transition: Transition, trans_type: str) -> bool:
+        """Cambia el efecto conservando la posición mientras el material lo permita."""
+        from_clip = self._find_media_item(transition.from_clip_id, transition.media_type)
+        to_clip = self._find_media_item(transition.to_clip_id, transition.media_type)
+        if from_clip is None or to_clip is None or transition.type == trans_type:
+            return False
+        left_max, right_max = self.transition_handle_limits(
+            from_clip, to_clip, trans_type, transition.media_type, exclude_id=transition.id
+        )
+        cut = cut_time(from_clip)
+        left, right = fit_sides(*transition_sides(transition, cut), left_max, right_max)
+        if left + right < MIN_TRANSITION_DURATION - EPS:
+            return False
+        transition.type = trans_type
+        transition.timeline_start = cut - left
+        transition.duration = left + right
+        transition.lead = left
+        return True
+
     def delete_transitions(self, transition_ids):
         if not transition_ids:
             return

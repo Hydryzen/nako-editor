@@ -390,14 +390,13 @@ class EditorUI:
         layout.addWidget(QLabel('Tipo de transición:'))
         from ui.transitions_panel import TransitionsPanel
         self.transitions_panel = TransitionsPanel(self.window)
-        layout.addWidget(self.transitions_panel)
+        layout.addWidget(self.transitions_panel, 1)
         self.trans_combo = QComboBox(); self.trans_combo.addItems(['cross_dissolve', 'crossfade']); self.trans_combo.setVisible(False)
         
-        layout.addWidget(QLabel('Duración (s):'))
         self.trans_dur = self.transitions_panel.duration_spin
         
         btn = self._btn('Aplicar al clip seleccionado', 'purple', self.window.apply_transition)
-        layout.addWidget(btn); layout.addStretch()
+        layout.addWidget(btn)
         return panel
 
     def _show_resolution_menu(self):

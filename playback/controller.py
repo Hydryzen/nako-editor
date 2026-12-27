@@ -10,7 +10,9 @@ from PySide6.QtGui import QImage
 
 from engine.native_audio import NakoAudioPlayer
 from media.media import is_image_file
-from transitions.timing import build_plans, eval_video_factor, eval_audio_factor, extended_clip_window
+from transitions.timing import (
+    build_plans, combine_effects, eval_audio_factor, eval_video_effect, extended_clip_window,
+)
 
 TICK_MS = 15
 FRAME_TIMEOUT_MS = 5000
@@ -55,7 +57,7 @@ class PlaybackController(QObject):
         self._audio_plans = []
         self._audio_gain_entries = []
         self._last_sent_gains = {}
-        self._last_opacities = {}
+        self._last_effects = {}
         self._media_sizes = {}
 
         self._timer = QTimer(self)
@@ -384,27 +386,27 @@ class PlaybackController(QObject):
             key=lambda c: (getattr(c, "track", 0) or 0, c.timeline_start),
         )
 
-    def _layer_opacities_at(self, timeline_time, active):
+    def _layer_effects_at(self, timeline_time, active):
         clips_by_id = {c.id: c for c in active}
-        opacities = {}
+        effects = {}
         for plan in getattr(self, "_video_plans", []):
-            if plan["t_start"] <= timeline_time <= plan["t_end"]:
-                fc = clips_by_id.get(plan["from_clip_id"])
-                tc = clips_by_id.get(plan["to_clip_id"])
-                if fc is not None:
-                    k = self.preview._clip_key(fc)
-                    opacities[k] = opacities.get(k, 1.0) * eval_video_factor(plan, "from", timeline_time)
-                if tc is not None:
-                    k = self.preview._clip_key(tc)
-                    opacities[k] = opacities.get(k, 1.0) * eval_video_factor(plan, "to", timeline_time)
-        return opacities
+            if not plan["t_start"] <= timeline_time <= plan["t_end"]:
+                continue
+            for role in ("from", "to"):
+                clip = clips_by_id.get(plan[f"{role}_clip_id"])
+                if clip is None:
+                    continue
+                key = self.preview._clip_key(clip)
+                effect = eval_video_effect(plan, role, timeline_time)
+                effects[key] = combine_effects(effects[key], effect) if key in effects else effect
+        return effects
 
     def _show(self, timeline_time, refresh=False):
         self._apply_audio_transition_gains(timeline_time)
         active = self._active_clips(timeline_time)
         keys = [self.preview._clip_key(c) for c in active]
-        opacities = self._layer_opacities_at(timeline_time, active)
-        changed = refresh or keys != self._layer_ids or opacities != self._last_opacities
+        effects = self._layer_effects_at(timeline_time, active)
+        changed = refresh or keys != self._layer_ids or effects != self._last_effects
         video_keys = [k for k in keys if k in self._clip_indices]
 
         if refresh:
@@ -413,7 +415,7 @@ class PlaybackController(QObject):
             self._pending |= set(video_keys) - set(self._layer_ids)
         self._pending &= set(video_keys)
         self._layer_ids = keys
-        self._last_opacities = opacities
+        self._last_effects = effects
 
         frames = {}
         for key in video_keys:
@@ -433,7 +435,7 @@ class PlaybackController(QObject):
             if changed:
                 self.preview.clear_frame()
         elif changed or frames:
-            self.preview.show_layers(active, video_frames=frames, layer_opacities=opacities)
+            self.preview.show_layers(active, video_frames=frames, layer_effects=effects)
 
     def _move_cursor(self, seconds):
         timeline = self.get_timeline()

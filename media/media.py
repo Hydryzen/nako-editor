@@ -12,7 +12,7 @@ from PySide6.QtCore import (
     Signal
 )
 from debugger import info
-from PySide6.QtGui import QImage, QPixmap
+from PySide6.QtGui import  QImage, QPixmap
 
 from PySide6.QtWidgets import (
     QLabel,
@@ -23,7 +23,7 @@ from numpy import clip
 
 from PySide6.QtCore import QRectF, QPointF
 
-from PySide6.QtGui import QPainter, QPen, QBrush, QColor, QPolygonF, QFont
+from PySide6.QtGui import QPainter, QPainterPath, QPen, QBrush, QColor, QPolygonF, QFont
 from project.history import recorded
 # ============================================================
 # THUMBNAIL CACHE
@@ -471,6 +471,22 @@ class PreviewWidget(QLabel):
             frame_rgba.data, w, h, w * 4, QImage.Format.Format_RGBA8888
         ).copy()
 
+    @staticmethod
+    def _transition_mask(mask, width, height):
+        path = QPainterPath()
+        if mask[0] == "rect":
+            _, x0, y0, x1, y1 = mask
+            path.addRect(QRectF(x0 * width, y0 * height, (x1 - x0) * width, (y1 - y0) * height))
+            return path
+        _, fraction, inside = mask
+        radius = fraction * math.hypot(width, height) / 2.0
+        path.addEllipse(QPointF(width / 2.0, height / 2.0), radius, radius)
+        if inside:
+            return path
+        full = QPainterPath()
+        full.addRect(QRectF(0, 0, width, height))
+        return full.subtracted(path)
+
     def _render_image_layers(self):
         width, height = self._get_canvas_size()
         canvas = QImage(width, height, QImage.Format.Format_RGBA8888)
@@ -515,23 +531,28 @@ class PreviewWidget(QLabel):
                 if raw_opacity is None
                 else max(0.0, min(1.0, float(raw_opacity)))
             )
-            layer_op = getattr(self, "_layer_opacities", None)
-            if layer_op and key in layer_op:
-                opacity *= max(0.0, min(1.0, float(layer_op[key])))
+            effect = (getattr(self, "_layer_effects", None) or {}).get(key)
+            if effect:
+                opacity *= max(0.0, min(1.0, effect["opacity"]))
 
             painter.save()
             painter.setOpacity(opacity)
+            if effect:
+                if effect["mask"]:
+                    painter.setClipPath(self._transition_mask(effect["mask"], width, height))
+                painter.translate(effect["dx"] * width, effect["dy"] * height)
+            white = effect["white"] if effect else 0.0
             if abs(angle) >= 1e-6:
                 cx = x + draw_width / 2.0
                 cy = y + draw_height / 2.0
                 painter.translate(cx, cy)
                 painter.rotate(angle)
-                painter.drawImage(
-                    QRectF(-draw_width / 2.0, -draw_height / 2.0, draw_width, draw_height),
-                    qimage,
-                )
+                target = QRectF(-draw_width / 2.0, -draw_height / 2.0, draw_width, draw_height)
             else:
-                painter.drawImage(QRectF(x, y, draw_width, draw_height), qimage)
+                target = QRectF(x, y, draw_width, draw_height)
+            painter.drawImage(target, qimage)
+            if white > 0.0:
+                painter.fillRect(target, QColor(255, 255, 255, round(min(1.0, white) * 255)))
             painter.restore()
 
         painter.end()
@@ -563,7 +584,7 @@ class PreviewWidget(QLabel):
                 self._active_guides_x = []
                 self._active_guides_y = []
 
-    def show_layers(self, clips, video_frames=None, decode_times=None, layer_opacities=None):
+    def show_layers(self, clips, video_frames=None, decode_times=None, layer_effects=None):
         new_clips = list(clips or [])
         active_keys = {self._clip_key(c) for c in new_clips}
 
@@ -607,7 +628,7 @@ class PreviewWidget(QLabel):
                 self._cap = None
                 self._cap_path = None
 
-        self._layer_opacities = dict(layer_opacities) if layer_opacities else {}
+        self._layer_effects = dict(layer_effects) if layer_effects else {}
         self._sync_active_clips_selection(new_clips)
         self._render_image_layers()
         self.update()

@@ -360,7 +360,8 @@ class MainWindow(QMainWindow):
                 QMessageBox.warning(self, 'Sin corte adyacente', 'El clip debe ser consecutivo a otro en la misma pista.')
                 return
             left, right, _ = pair
-            added = self.timeline.editing.add_transition('video', left.id, right.id, trans_type='cross_dissolve', duration=dur)
+            trans_type = panel.selected_video_type() if panel is not None else 'cross_dissolve'
+            added = self.timeline.editing.add_transition('video', left.id, right.id, trans_type=trans_type, duration=dur)
         if added is None:
             QMessageBox.warning(self, 'Sin espacio', 'No hay margen para otra transición en este corte.')
             return

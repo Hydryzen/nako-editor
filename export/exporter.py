@@ -4,7 +4,9 @@ import os
 import shutil
 import subprocess
 
-from transitions.timing import build_plans, extended_clip_window
+from transitions.timing import (
+    DIRECTIONS, build_plans, circle_mask, extended_clip_window, role_window, wipe_rect,
+)
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 
@@ -105,31 +107,65 @@ def _build_plans(project, probe_cache):
     return tuple(plans[k] for k in ("v_left", "v_right", "va_left", "va_right", "a_left", "a_right"))
 
 
-def _append_video_transition_fades(v_chain, ext_start, left_plan, right_plan):
-    if left_plan is not None:
-        if left_plan["has_overlap"]:
-            st = max(0.0, left_plan["ov_start"] - ext_start)
-            d = left_plan["ov_end"] - left_plan["ov_start"]
-            if d > 1e-5:
-                v_chain.append(f"fade=t=in:st={st:.6f}:d={d:.6f}:alpha=1")
-        else:
-            st = max(0.0, left_plan["cut"] - ext_start)
-            d = left_plan["t_end"] - left_plan["cut"]
-            if d > 1e-5:
-                v_chain.append(f"fade=t=in:st={st:.6f}:d={d:.6f}:alpha=1")
+def _video_effects(plans_by_role, ext_start):
+    """(plan, rol, tipo, familia, inicio, fin) en tiempo local del clip."""
+    for role, plan in plans_by_role:
+        if plan is None:
+            continue
+        start, end = role_window(plan, role)
+        if end - start > 1e-5:
+            kind = plan["type"]
+            yield plan, role, kind, kind.split("_", 1)[0], start - ext_start, end - ext_start
 
-    if right_plan is not None:
-        # Sin solape: fundido a negro. Con solape, solo si el entrante no lo tapa.
-        if not right_plan["has_overlap"]:
-            st = max(0.0, right_plan["t_start"] - ext_start)
-            d = right_plan["cut"] - right_plan["t_start"]
-        elif not right_plan["from_covered"]:
-            st = max(0.0, right_plan["ov_start"] - ext_start)
-            d = right_plan["ov_end"] - right_plan["ov_start"]
-        else:
-            return
-        if d > 1e-5:
-            v_chain.append(f"fade=t=out:st={st:.6f}:d={d:.6f}:alpha=1")
+
+def _append_video_transition_filters(v_chain, label, ext_start, left_plan, right_plan, canvas_w, canvas_h, rx, ry):
+    for plan, role, kind, family, a, b in _video_effects((("to", left_plan), ("from", right_plan)), ext_start):
+        way = "in" if role == "to" else "out"
+        fade = f"fade=t={way}:st={max(0.0, a):.6f}:d={b - a:.6f}"
+        if kind == "fade_white":
+            v_chain.append(f"{fade}:color=white")
+        elif family in ("wipe", "circle"):
+            p = f"clip((T-({a:.6f}))/{b - a:.6f},0,1)"
+            # Coordenadas del lienzo: el clip se superpone centrado y desplazado (rx, ry).
+            cx = f"(X+trunc(({canvas_w}-W)/2)+({rx}))"
+            cy = f"(Y+trunc(({canvas_h}-H)/2)+({ry}))"
+            if family == "wipe":
+                x0, y0, x1, y1 = wipe_rect(kind, role, p)
+                keep = (f"gte({cx},{canvas_w}*{x0})*lt({cx},{canvas_w}*{x1})"
+                        f"*gte({cy},{canvas_h}*{y0})*lt({cy},{canvas_h}*{y1})")
+            else:
+                radius, inside = circle_mask(kind, role, p)
+                op = "lt" if inside else "gte"
+                keep = (f"{op}(hypot({cx}-{canvas_w / 2},{cy}-{canvas_h / 2}),"
+                        f"{math.hypot(canvas_w, canvas_h) / 2:.6f}*{radius})")
+            # Solo se recalcula el canal alfa: mucho más rápido que geq sobre RGBA.
+            tag = f"{label}{role}"
+            v_chain.append(
+                f"split[{tag}c][{tag}a];"
+                f"[{tag}a]alphaextract,geq=lum='lum(X,Y)*{keep}'"
+                f":enable='between(t,{a:.6f},{b:.6f})'[{tag}m];"
+                f"[{tag}c][{tag}m]alphamerge"
+            )
+        elif family != "slide":
+            # Con solape el saliente solo se desvanece si el entrante no lo tapa.
+            if role == "to" or not (plan["has_overlap"] and plan["from_covered"]):
+                v_chain.append(f"{fade}:alpha=1")
+
+
+def _slide_offsets(left_plan, right_plan, canvas_w, canvas_h):
+    """Expresiones que se suman a la posición del overlay (t = tiempo del timeline)."""
+    x_terms, y_terms = "", ""
+    for _plan, role, kind, family, a, b in _video_effects((("to", left_plan), ("from", right_plan)), 0.0):
+        if family != "slide":
+            continue
+        p = f"clip((t-{a:.6f})/{b - a:.6f},0,1)"
+        k = p if role == "from" else f"({p}-1)"
+        vx, vy = DIRECTIONS[kind.split("_", 1)[1]]
+        if vx:
+            x_terms += f"+({vx * canvas_w}*{k})"
+        if vy:
+            y_terms += f"+({vy * canvas_h}*{k})"
+    return x_terms, y_terms
 
 
 def _append_audio_transition_fades(a_chain, ext_start, left_plan, right_plan):
@@ -266,19 +302,21 @@ def export_project(project, output_path: str, output_res: tuple = None):
                 f"rotate={rad:.8f}:c=none:ow=rotw({rad:.8f}):oh=roth({rad:.8f})"
             )
 
-        # Cross Dissolve real (o fade sin handles) antes del desplazamiento PTS
-        _append_video_transition_fades(v_chain, ext_start, lp, rp)
+        rx = round(float(getattr(clip, "x", 0.0) or 0.0))
+        ry = round(float(getattr(clip, "y", 0.0) or 0.0))
+
+        # Efectos de transición antes del desplazamiento PTS
+        _append_video_transition_filters(v_chain, f"m{i}", ext_start, lp, rp, w, h, rx, ry)
 
         # Posicionamiento temporal
         v_chain.append(f"setpts=PTS-STARTPTS+{ext_start:.6f}/TB")
         filters.append(",".join(v_chain) + f"[v{i}]")
 
-        rx = round(float(getattr(clip, "x", 0.0) or 0.0))
-        ry = round(float(getattr(clip, "y", 0.0) or 0.0))
+        slide_x, slide_y = _slide_offsets(lp, rp, w, h)
         next_base = f"base{i + 1}"
         filters.append(
             f"[{current_v}][v{i}]"
-            f"overlay=x=trunc((W-w)/2){rx:+d}:y=trunc((H-h)/2){ry:+d}"
+            f"overlay=x='trunc((W-w)/2){rx:+d}{slide_x}':y='trunc((H-h)/2){ry:+d}{slide_y}'"
             f":enable='gte(t,{ext_start:.6f})*lt(t,{ext_end:.6f})'"
             f":eof_action=pass:shortest=0:format=auto[{next_base}]"
         )
