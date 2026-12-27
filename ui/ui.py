@@ -11,6 +11,8 @@ from PySide6.QtWidgets import (
     QSlider, QSizePolicy, QMenu
 )
 from media.media import get_thumb, PreviewWidget
+from ui.button_styles import RailButton, PlayButton
+from ui.media_card import MediaCard
 from timeline.timecode import fmt_time
 
 RESOLUTION_PRESETS = [
@@ -24,166 +26,12 @@ RESOLUTION_PRESETS = [
 
 # --- Helpers de Dibujo ---
 
-def draw_icon(painter: QPainter, kind: str, cx: float, cy: float, col: QColor):
-    painter.save()
-    pen = QPen(col, 1.8)
-    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-    pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-    painter.setPen(pen)
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    painter.translate(cx, cy)
-    
-    path = QPainterPath()
-    if kind == "media":
-        path.moveTo(-11, -6); path.lineTo(-4, -6); path.lineTo(-1, -3)
-        path.lineTo(11, -3); path.lineTo(11, 8); path.lineTo(-11, 8)
-        path.closeSubpath()
-    elif kind == "library":
-        path.addRoundedRect(QRectF(-11, -7, 9, 14), 1.5, 1.5)
-        path.addRoundedRect(QRectF(2, -7, 9, 14), 1.5, 1.5)
-        path.moveTo(-9, 3); path.lineTo(-4, 3)
-        path.moveTo(4, 3); path.lineTo(9, 3)
-    elif kind == "templates":
-        for x, y in [(-11, -7), (1, -7), (-11, 1), (1, 1)]:
-            path.addRoundedRect(QRectF(x, y, 10, 7), 1.5, 1.5)
-    elif kind == "text":
-        path.moveTo(-10, -5); path.lineTo(10, -5)
-        path.moveTo(0, -5); path.lineTo(0, 8)
-    elif kind == "transitions":
-        path.moveTo(-11, -6); path.lineTo(-11, 7); path.lineTo(-1, 0.5); path.closeSubpath()
-        path.moveTo(11, -6); path.lineTo(11, 7); path.lineTo(1, 0.5); path.closeSubpath()
-
-    painter.drawPath(path)
-    painter.restore()
 
 
 # --- Componentes Personalizados ---
 
-class RailButton(QToolButton):
-    def __init__(self, icon_kind: str, label: str):
-        super().__init__()
-        self.icon_kind = icon_kind
-        self.setText(label)
-        self.setCheckable(True)
-        self.setFixedSize(76, 74)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setStyleSheet("""
-            QToolButton { background: transparent; border: 1px solid transparent; color: #b9b4d0; font-size: 11px; }
-            QToolButton:hover { background: #1d1935; border: 1px solid #2c264a; border-radius: 8px; }
-            QToolButton:checked { background: #221d3e; border: 1px solid #4c3b8f; border-radius: 8px; color: #ffffff; }
-        """)
 
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        cx = self.width() / 2
-        col = QColor("#ffffff") if self.isChecked() else QColor("#b9b4d0")
-        draw_icon(painter, self.icon_kind, cx, 24, col)
-        painter.setPen(QPen(col))
-        painter.setFont(QFont("Segoe UI", 8))
-        painter.drawText(QRectF(2, 40, self.width() - 4, 32), 
-                         Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop | Qt.TextFlag.TextWordWrap, 
-                         self.text())
 
-class PlayButton(QPushButton):
-    def __init__(self):
-        super().__init__()
-        self.setFixedSize(34, 34)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._playing = False
-        self.setStyleSheet("background: transparent; border: none;")
-
-    def set_playing(self, playing: bool):
-        if self._playing != playing:
-            self._playing = playing
-            self.update()
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(QColor("#ffffff"))
-        p.drawEllipse(QRectF(0, 0, 34, 34))
-        p.setBrush(QColor("#121020"))
-        if self._playing:
-            p.drawRoundedRect(QRectF(11, 11, 12, 12), 2, 2)
-        else:
-            p.drawPolygon(QPolygonF([QPointF(13, 10), QPointF(13, 24), QPointF(24, 17)]))
-
-class MediaCard(QFrame):
-    def __init__(self, path: str, duration: float, on_add, on_select):
-        super().__init__()
-        self.path = path
-        self.on_add = on_add
-        self.on_select = on_select
-        self.selected = False
-        self.setFixedSize(106, 118)
-        
-        # Estilos específicos de tarjeta
-        self._update_style(False)
-
-        v = QVBoxLayout(self)
-        v.setContentsMargins(4, 4, 4, 4)
-        v.setSpacing(3)
-
-        self.thumb_label = QLabel()
-        self.thumb_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)   
-        self.thumb_label.setFixedSize(98, 56)
-        self.thumb_label.setStyleSheet("border-radius: 4px; background: #0b0914; border: none;")
-        self.thumb_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        pix = get_thumb(path, 0.5, 98, 56)
-        if not pix.isNull():
-            self.thumb_label.setPixmap(pix.scaled(98, 56, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation))
-
-        name = os.path.basename(path)
-        short = name if len(name) <= 13 else name[:11] + "..."
-
-        self.name_label = QLabel(short)
-        self.name_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.name_label.setStyleSheet("color: #c8c4dc; font-size: 10px; border: none;")
-
-        self.dur_label = QLabel(fmt_time(duration))
-        self.dur_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.dur_label.setStyleSheet("color: #9b6bff; font-size: 10px; font-weight: 600; border: none;")
-
-        v.addWidget(self.thumb_label)
-        v.addWidget(self.name_label)
-        v.addWidget(self.dur_label)
-
-    def _update_style(self, selected):
-        if selected:
-            self.setStyleSheet("MediaCard { background: #38275c; border: 2px solid #a855f7; border-radius: 6px; }")
-        else:
-            self.setStyleSheet("""
-                MediaCard { background: #201c36; border: 1px solid #2f2950; border-radius: 6px; }
-                MediaCard:hover { background: #2d2549; border: 1px solid #7251a8; }
-            """)
-
-    def set_selected(self, selected):
-        self.selected = selected
-        self._update_style(selected)
-
-    def mousePressEvent(self, event):
-        if event.button() == Qt.MouseButton.LeftButton:
-            self.on_select(self)
-            self._drag_start = event.position().toPoint()
-            self.setFocus()
-            event.accept()
-            return
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event):
-        if not (event.buttons() & Qt.MouseButton.LeftButton) or not hasattr(self, "_drag_start"):
-            return
-        distance = (event.position().toPoint() - self._drag_start).manhattanLength()
-        if distance < QApplication.startDragDistance():
-            return
-        drag = QDrag(self)
-        mime = QMimeData()
-        mime.setText(self.path)
-        drag.setMimeData(mime)
-        drag.exec(Qt.DropAction.CopyAction)
 
 class MediaGridContainer(QWidget):
     def __init__(self, on_empty_click):
@@ -277,11 +125,11 @@ class EditorUI:
         layout.setSpacing(10)
 
         lbl = QLabel('Nako Editor')
-        lbl.setStyleSheet('font-size: 14px; font-weight: 700; color: #ffffff;')
+        lbl.setObjectName("editorTitle")
         layout.addWidget(lbl)
 
         proj_btn = QPushButton('Video Project 4  ▾')
-        proj_btn.setStyleSheet('background: #1e1a33; border: 1px solid #2e2950; padding: 4px 10px; border-radius: 5px;')
+        proj_btn.setObjectName("projectButton")
         layout.addWidget(proj_btn)
 
         layout.addStretch()
@@ -321,7 +169,7 @@ class EditorUI:
 
         header = QHBoxLayout()
         self.drawer_title = QLabel('Mi multimedia')
-        self.drawer_title.setStyleSheet('font-size: 14px; font-weight: 600; color: white;')
+        self.drawer_title.setObjectName("drawerTitle")
         header.addWidget(self.drawer_title)
         header.addStretch()
         layout.addLayout(header)
@@ -336,7 +184,7 @@ class EditorUI:
             w = QWidget()
             l = QVBoxLayout(w)
             lbl = QLabel('Sección en desarrollo')
-            lbl.setStyleSheet('color: #8f89ad;')
+            lbl.setObjectName("developmentLabel")
             l.addWidget(lbl); l.addStretch()
             self.stack.addWidget(w)
 
@@ -360,8 +208,20 @@ class EditorUI:
         layout.setSpacing(8)
 
         row = QHBoxLayout()
-        btn_imp = self._btn('Importar medios', 'purple', self.window.add_clip)
+        btn_imp = self._btn('Importar medios', 'importBtn', self.window.add_clip)
         btn_imp.setMinimumHeight(34)
+
+        btn_imp.setObjectName("importBtn")
+        btn_imp.setStyleSheet("""
+        QPushButton {
+            background-color: #00D9EE;
+            color: #101418;
+            border: 2px solid #66F7FF;
+            border-radius: 5px;
+            font-weight: bold;
+            }
+        """)    
+        btn_imp.setGraphicsEffect(None)
         btn_arr = self._btn('▾', 'purple', self.window.add_clip_manual, fixed_size=(28, 34))
         row.addWidget(btn_imp, 1); row.addWidget(btn_arr)
         layout.addLayout(row)
@@ -423,7 +283,7 @@ class EditorUI:
         top = QHBoxLayout()
         for icon in ['↶', '↷']:
             lbl = QLabel(icon)
-            lbl.setStyleSheet('font-size:16px; color:#6d688a;')
+            lbl.setObjectName("historyLabel")
             top.addWidget(lbl)
         top.addStretch()
         
@@ -459,7 +319,7 @@ class EditorUI:
         tr.setSpacing(12)
 
         self.time_label = QLabel('0:00 / 0:00')
-        self.time_label.setStyleSheet("color: #b9b4d0; font-size: 11px; font-weight: 600;")
+        self.time_label.setObjectName("timeLabel")
         tr.addWidget(self.time_label); tr.addStretch()
 
         tr.addWidget(self._btn('−5s', click=lambda: self.window.seek_relative(-5.0), fixed_size=(42, 32)))
@@ -496,7 +356,7 @@ class EditorUI:
 
         # Izquierda
         edit_lbl = QLabel('EDIT')
-        edit_lbl.setStyleSheet('color: #8f89aa; font-size: 10px; font-weight: 700;')
+        edit_lbl.setObjectName("editLabel")
         tool_layout.addWidget(edit_lbl)
         
         split_btn = self._btn('✂  Split', 'purple', self.window.split_selected_clip, fixed_size=(None, 30))
@@ -504,7 +364,7 @@ class EditorUI:
         tool_layout.addWidget(split_btn)
         
         hint = QLabel('S')
-        hint.setStyleSheet('color: #a9a3c2; background: #29243e; border: 1px solid #403958; border-radius: 4px; padding: 3px 8px;')
+        hint.setObjectName("shortcutHint")
         tool_layout.addWidget(hint)
         
         tool_layout.addWidget(self._btn('＋ Pista', click=self.window.add_audio_track, fixed_size=(None, 30)))
@@ -537,7 +397,7 @@ class EditorUI:
         
         sub_lbl = QLabel("CC\nSubtítulos")
         sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        sub_lbl.setStyleSheet("color: #b9b4d0; font-size: 11px;")
+        sub_lbl.setObjectName("subtitleLabel")
         rr_layout.addWidget(sub_lbl)
         rr_layout.addStretch()
         
