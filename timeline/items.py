@@ -46,6 +46,7 @@ class ClipItem(QGraphicsRectItem):
 
         self.volume = clip.volume
         self._dragging_volume = False
+        self._volume_press_offset = 0.0
         self._trim_mode = None
         self._trim_start_x = 0.0
         self._trim_original_start = 0.0
@@ -90,6 +91,9 @@ class ClipItem(QGraphicsRectItem):
     def _volume_line_y(self):
         r = self.rect()
         return r.bottom() - (self.volume / 2.0) * r.height()
+
+    def _is_volume_hit(self, y: float, tolerance: float = 6.0) -> bool:
+        return abs(y - self._volume_line_y()) <= tolerance
 
     def paint(self, painter, option, widget=None):
 
@@ -257,6 +261,11 @@ class ClipItem(QGraphicsRectItem):
 
         if edge:
             self.setCursor(Qt.CursorShape.SizeHorCursor)
+        elif (
+            self.isSelected()
+            and self._is_volume_hit(event.pos().y())
+        ):
+            self.setCursor(Qt.CursorShape.SizeVerCursor)
         else:
             self.unsetCursor()
 
@@ -337,11 +346,14 @@ class ClipItem(QGraphicsRectItem):
             event.accept()
             return
 
-        # Prioridad al control de volumen
-        if abs(
-            event.pos().y() - self._volume_line_y()
-        ) <= 6:
+        # Ajuste de volumen directo solo si el clip ya est? seleccionado
+        if (
+            self.isSelected()
+            and event.button() == Qt.MouseButton.LeftButton
+            and self._is_volume_hit(event.pos().y())
+        ):
             self._dragging_volume = True
+            self._volume_press_offset = event.pos().y() - self._volume_line_y()
             event.accept()
             return
 
@@ -394,17 +406,22 @@ class ClipItem(QGraphicsRectItem):
             return
 
         if self._dragging_volume:
+            if not (event.buttons() & Qt.MouseButton.LeftButton):
+                self._dragging_volume = False
+                self._volume_press_offset = 0.0
+                event.accept()
+                return
 
             r = self.rect()
+            if r.height() > 0:
+                target_y = event.pos().y() - self._volume_press_offset
+                new_volume = 2.0 * (
+                    (r.bottom() - target_y) / r.height()
+                )
+                self.volume = max(0.0, min(2.0, new_volume))
+                self.clip.volume = self.volume
+                self.update()
 
-            new_volume = 2.0 * (
-                (r.bottom() - event.pos().y()) / r.height()
-            )
-
-            self.volume = max(0.0, min(2.0, new_volume))
-            self.clip.volume = self.volume
-
-            self.update()
             event.accept()
             return
 
@@ -467,6 +484,7 @@ class ClipItem(QGraphicsRectItem):
         if self._dragging_volume:
 
             self._dragging_volume = False
+            self._volume_press_offset = 0.0
             event.accept()
             return
 
@@ -581,6 +599,7 @@ class AudioBlockItem(QGraphicsRectItem):
         self.audio_clip = audio_clip
         self.volume = audio_clip.volume if audio_clip else 1.0
         self._dragging_volume = False
+        self._volume_press_offset = 0.0
 
         self.source = source
         self.source_in = source_in
@@ -676,6 +695,15 @@ class AudioBlockItem(QGraphicsRectItem):
 
         return peaks
 
+    def _volume_line_y(self) -> float:
+        r = self.rect()
+        return r.bottom() - (self.volume / 2.0) * r.height()
+
+    def _is_volume_hit(self, y: float, tolerance: float = 5.0) -> bool:
+        if not self.audio_clip_id or self.audio_clip is None:
+            return False
+        return abs(y - self._volume_line_y()) <= tolerance
+
     def _edge_at(self, x: float):
         if not self.audio_clip_id or self.audio_clip is None:
             return None
@@ -689,6 +717,11 @@ class AudioBlockItem(QGraphicsRectItem):
     def hoverMoveEvent(self, event):
         if self._edge_at(event.pos().x()):
             self.setCursor(Qt.CursorShape.SizeHorCursor)
+        elif (
+            self.isSelected()
+            and self._is_volume_hit(event.pos().y())
+        ):
+            self.setCursor(Qt.CursorShape.SizeVerCursor)
         else:
             self.unsetCursor()
         super().hoverMoveEvent(event)
@@ -770,15 +803,13 @@ class AudioBlockItem(QGraphicsRectItem):
                 event.accept()
                 return
 
-            r = self.rect()
-
-            volume_y = (
-                r.bottom() - (self.volume / 2.0) * r.height()
-            )
-
-            if abs(event.pos().y() - volume_y) <= 5:
-
+            if (
+                self.isSelected()
+                and event.button() == Qt.MouseButton.LeftButton
+                and self._is_volume_hit(event.pos().y())
+            ):
                 self._dragging_volume = True
+                self._volume_press_offset = event.pos().y() - self._volume_line_y()
                 event.accept()
                 return
 
@@ -832,22 +863,25 @@ class AudioBlockItem(QGraphicsRectItem):
             return
 
         if self._dragging_volume:
+            if not (event.buttons() & Qt.MouseButton.LeftButton):
+                self._dragging_volume = False
+                self._volume_press_offset = 0.0
+                event.accept()
+                return
 
             r = self.rect()
-
-            new_volume = 2.0 * (
-                (r.bottom() - event.pos().y()) / r.height()
-            )
-
-            self.volume = max(
-                0.0,
-                min(2.0, new_volume)
-            )
-
-            if self.audio_clip is not None:
-                self.audio_clip.volume = self.volume
-
-            self.update()
+            if r.height() > 0:
+                target_y = event.pos().y() - self._volume_press_offset
+                new_volume = 2.0 * (
+                    (r.bottom() - target_y) / r.height()
+                )
+                self.volume = max(
+                    0.0,
+                    min(2.0, new_volume)
+                )
+                if self.audio_clip is not None:
+                    self.audio_clip.volume = self.volume
+                self.update()
 
             event.accept()
             return
@@ -902,6 +936,7 @@ class AudioBlockItem(QGraphicsRectItem):
         if self._dragging_volume:
 
             self._dragging_volume = False
+            self._volume_press_offset = 0.0
             event.accept()
             return
 
@@ -968,9 +1003,7 @@ class AudioBlockItem(QGraphicsRectItem):
         # Independent audio volume line
         if self.audio_clip_id:
 
-            volume_y = (
-                r.bottom() - (self.volume / 2.0) * r.height()
-            )
+            volume_y = self._volume_line_y()
 
             painter.setPen(
                 QPen(QColor("#f8fafc"), 2)
