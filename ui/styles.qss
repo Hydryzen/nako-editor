@@ -1,129 +1,271 @@
 /* =========================================
-   Nako Editor - Global Stylesheet
+   Nako Editor - Dark Neon Cyan
    ========================================= */
 
-/* --- Base & Tipografía --- */
+/* --- Base --- */
 QMainWindow {
-    background: #0f0d1a;
+    background: #17191C;
 }
 
 QWidget {
-    color: #e6e2f5;
+    color: #DCE5E8;
     font-family: 'Segoe UI';
     font-size: 12px;
 }
 
-/* --- Botones Generales --- */
+/* --- Botones --- */
 QPushButton {
-    background: #221e38;
-    border: 1px solid #343052;
+    background: #292E34;
+    border: 1px solid #414B54;
     border-radius: 6px;
     padding: 6px 12px;
-    color: #e6e2f5;
+    color: #DCE5E8;
 }
 
 QPushButton:hover {
-    background: #2d2850;
+    background: #12383F;
+    border: 1px solid #00D9EE;
+    color: #66F7FF;
 }
 
-/* --- Botones Destacados (Morado) --- */
+QPushButton:pressed {
+    background: #07505A;
+    border: 1px solid #66F7FF;
+}
+
+QPushButton:disabled {
+    background: #202328;
+    border: 1px solid #30363D;
+    color: #68747B;
+}
+
+/* --- Botones destacados --- */
 QPushButton#purple {
-    background: #7c3aed;
-    border: 1px solid #8b5cf6;
+    background: #073B43;
+    border: 1px solid #00E5F5;
+    color: #66F7FF;
     font-weight: 600;
 }
 
 QPushButton#purple:hover {
-    background: #8b5cf6;
+    background: #07545F;
+    border: 1px solid #66F7FF;
+    color: #FFFFFF;
 }
 
-/* --- Botón de Exportar --- */
+/* --- Exportar --- */
 QPushButton#exportBtn {
-    background: #7c3aed;
-    border: 1px solid #9b6bff;
+    background: #00D9EE;
+    border: 1px solid #66F7FF;
     border-radius: 6px;
     padding: 6px 16px;
-    font-weight: 600;
+    color: #101719;
+    font-weight: 700;
 }
 
-/* --- Estructura Principal (Frames) --- */
+QPushButton#exportBtn:hover {
+    background: #66F7FF;
+    border: 1px solid #FFFFFF;
+}
+
+QPushButton#exportBtn:pressed {
+    background: #00A8B8;
+}
+
+/* --- Estructura principal --- */
 QFrame#topBar {
-    background: #141224;
-    border-bottom: 1px solid #23203a;
+    background: #202328;
+    border-bottom: 1px solid #00A8B8;
 }
 
 QFrame#rail {
-    background: #121020;
-    border-right: 1px solid #221e38;
+    background: #191C20;
+    border-right: 1px solid #303A42;
 }
 
 QFrame#drawer {
-    background: #19162b;
-    border-right: 1px solid #262140;
+    background: #202328;
+    border-right: 1px solid #35414A;
 }
 
 QFrame#stage {
-    background: #121020;
-    border: 1px solid #221e38;
+    background: #17191C;
+    border: 1px solid #35414A;
 }
 
 QFrame#timelineContainer {
-    background: #171526;
-    border-top: 1px solid #262140;
+    background: #202328;
+    border-top: 1px solid #00A8B8;
 }
 
 QFrame#rightRail {
-    background: #121020;
-    border-left: 1px solid #221e38;
+    background: #191C20;
+    border-left: 1px solid #35414A;
 }
 
-/* Toolbar interna del timeline */
+/* --- Toolbar timeline --- */
 QFrame#timelineToolbar {
-    background: #171426;
-    border-bottom: 1px solid #343052;
+    background: #252A30;
+    border-bottom: 1px solid #00A8B8;
 }
 
-/* --- Inputs & Controles --- */
+/* --- Inputs --- */
 QComboBox, QDoubleSpinBox {
-    background: #201c36;
-    border: 1px solid #322d52;
+    background: #252A30;
+    border: 1px solid #414B54;
     border-radius: 5px;
-    padding: 3px;
+    padding: 4px;
+    selection-background-color: #07505A;
+    selection-color: #FFFFFF;
 }
 
-/* Checkbox personalizado */
+QComboBox:hover, QDoubleSpinBox:hover {
+    border: 1px solid #00D9EE;
+}
+
+QComboBox:focus, QDoubleSpinBox:focus {
+    border: 1px solid #66F7FF;
+    background: #202D32;
+}
+
+QComboBox QAbstractItemView {
+    background: #202328;
+    border: 1px solid #00D9EE;
+    selection-background-color: #07505A;
+    selection-color: #66F7FF;
+}
+
+/* --- Checkboxes --- */
 QCheckBox::indicator {
     width: 14px;
     height: 14px;
-    border: 1px solid #4b4570;
+    border: 1px solid #52616B;
     border-radius: 3px;
-    background: #1a1730;
+    background: #202328;
 }
 
-/* --- Sliders (Volumen y Progreso) --- */
+QCheckBox::indicator:hover {
+    border: 1px solid #00D9EE;
+}
+
+QCheckBox::indicator:checked {
+    background: #00D9EE;
+    border: 1px solid #66F7FF;
+}
+
+/* --- Sliders --- */
 QSlider::groove:horizontal {
-    background: #302b45;
+    background: #414B54;
     height: 5px;
     border-radius: 2px;
 }
 
 QSlider::sub-page:horizontal {
-    background: #9b6bff;
+    background: #00D9EE;
     height: 5px;
     border-radius: 2px;
 }
 
 QSlider::handle:horizontal {
-    background: #ffffff;
-    border: 2px solid #9b6bff;
+    background: #EFFFFF;
+    border: 2px solid #00E5F5;
     width: 12px;
     height: 12px;
     margin: -5px 0;
     border-radius: 7px;
 }
 
-/* --- Scroll Areas --- */
+QSlider::handle:horizontal:hover {
+    background: #66F7FF;
+    border: 2px solid #FFFFFF;
+}
+
+/* --- Scroll areas --- */
 QScrollArea {
     border: none;
     background: transparent;
+}
+
+/* --- Scrollbars --- */
+QScrollBar:vertical {
+    background: #17191C;
+    width: 10px;
+    border: none;
+}
+
+QScrollBar::handle:vertical {
+    background: #46535C;
+    border-radius: 5px;
+    min-height: 25px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #00D9EE;
+}
+
+QScrollBar:horizontal {
+    background: #17191C;
+    height: 10px;
+    border: none;
+}
+
+QScrollBar::handle:horizontal {
+    background: #46535C;
+    border-radius: 5px;
+    min-width: 25px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: #00D9EE;
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+    background: none;
+    width: 0px;
+    height: 0px;
+}
+
+/* --- Tooltips --- */
+QToolTip {
+    background: #202A30;
+    color: #66F7FF;
+    border: 1px solid #00D9EE;
+    padding: 5px;
+    border-radius: 4px;
+}
+
+QPushButton#importBtn {
+    background-color: #073B43;
+    color: #66F7FF;
+    border: 1px solid #00D9EE;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-weight: bold;
+}
+
+QPushButton#importBtn:hover {
+    background-color: #09515B;
+    border: 1px solid #66F7FF;
+}
+
+QPushButton#importBtn:pressed {
+    background-color: #062D34;
+}
+
+QPushButton#importBtn {
+    background-color: #00D9EE;
+    color: #101418;
+    border: 2px solid #66F7FF;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+QPushButton#importBtn:hover {
+    background-color: #66F7FF;
+    color: #101418;
+}
+
+QPushButton#importBtn:pressed {
+    background-color: #00A8B8;
 }
