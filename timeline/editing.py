@@ -247,6 +247,28 @@ class TimelineEditing:
     def clip_intervals(self, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
         return _track_intervals(self.project.clips, track_index, _clip_track, exclude_ids)
 
+    def audio_intervals(self, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
+        return _track_intervals(self.project.audio_clips, track_index, _clip_track, exclude_ids)
+
+    def can_place_audio(
+        self,
+        audio: AudioClip,
+        track_index: int,
+        start: float,
+        ref_start: Optional[float] = None,
+        tol: float = 1e-4,
+    ) -> bool:
+        intervals = self.audio_intervals(track_index, exclude_ids={audio.id})
+        resolved = resolve_move_start(
+            intervals, start, audio.duration, ref_start=ref_start
+        )
+        return abs(resolved - max(0.0, start)) <= tol
+
+    def _intervals_for(self, item, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
+        if isinstance(item, AudioClip):
+            return self.audio_intervals(track_index, exclude_ids=exclude_ids)
+        return self.clip_intervals(track_index, exclude_ids=exclude_ids)
+
     def trim_bounds(
         self,
         clip: Clip,
@@ -255,7 +277,7 @@ class TimelineEditing:
     ) -> tuple[float, float]:
         start_ref = clip.timeline_start if orig_start is None else orig_start
         end_ref = (clip.timeline_start + clip.duration) if orig_end is None else orig_end
-        intervals = self.clip_intervals(_clip_track(clip), exclude_ids={clip.id})
+        intervals = self._intervals_for(clip, _clip_track(clip), exclude_ids={clip.id})
         prev_end = max((e for _b, e in intervals if e <= start_ref + EPS), default=0.0)
         next_start = min((b for b, _e in intervals if b >= end_ref - EPS), default=float("inf"))
         return prev_end, next_start
@@ -333,7 +355,7 @@ class TimelineEditing:
         track = orig_track if target_track is None else max(0, int(target_track))
         ex = set(exclude_ids) if exclude_ids else set()
         ex.add(clip.id)
-        intervals = self.clip_intervals(track, exclude_ids=ex)
+        intervals = self._intervals_for(clip, track, exclude_ids=ex)
         ref = (
             clip.timeline_start
             if (ref_start is None and track == orig_track)

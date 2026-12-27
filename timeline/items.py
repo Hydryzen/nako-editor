@@ -589,10 +589,20 @@ class AudioBlockItem(QGraphicsRectItem):
             else source_in + dur
         )
 
+        self._trim_mode = None
+        self._trim_start_x = 0.0
+        self._trim_original_start = 0.0
+        self._trim_original_in = 0.0
+        self._trim_original_out = 0.0
+        self._trim_max_source_out: Optional[float] = None
+        self._drag_ref_start: Optional[float] = None
+        self._drag_ref_track: Optional[int] = None
+
         self._peaks = None
         self._peaks_bucket_count = None
 
-        w = max(30.0, dur * pps)
+        min_w = 4.0 if audio_clip_id else 30.0
+        w = max(min_w, dur * pps)
 
         self.setRect(0, 0, w, AUDIO_H)
         self.setPos(start * pps, y)
@@ -606,9 +616,11 @@ class AudioBlockItem(QGraphicsRectItem):
 
         if self.audio_clip_id:
 
+            self.setAcceptHoverEvents(True)
             self.setFlags(
                 QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable |
-                QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable
+                QGraphicsRectItem.GraphicsItemFlag.ItemIsSelectable |
+                QGraphicsRectItem.GraphicsItemFlag.ItemSendsGeometryChanges
             )
 
         else:
@@ -662,9 +674,99 @@ class AudioBlockItem(QGraphicsRectItem):
 
         return peaks
 
+    def _edge_at(self, x: float):
+        if not self.audio_clip_id or self.audio_clip is None:
+            return None
+        edge_width = min(8.0, max(3.0, self.rect().width() / 4.0))
+        if x <= edge_width:
+            return "left"
+        if x >= self.rect().width() - edge_width:
+            return "right"
+        return None
+
+    def hoverMoveEvent(self, event):
+        if self._edge_at(event.pos().x()):
+            self.setCursor(Qt.CursorShape.SizeHorCursor)
+        else:
+            self.unsetCursor()
+        super().hoverMoveEvent(event)
+
+    def hoverLeaveEvent(self, event):
+        self.unsetCursor()
+        super().hoverLeaveEvent(event)
+
+    def itemChange(self, change, value):
+        if (
+            change == QGraphicsRectItem.GraphicsItemChange.ItemPositionChange
+            and self.audio_clip_id
+            and self.audio_clip is not None
+            and self._trim_mode is None
+            and not self._dragging_volume
+        ):
+            views = self.scene().views() if self.scene() else []
+            timeline = views[0] if views else None
+            if (
+                timeline is not None
+                and not getattr(timeline, "_updating_items", False)
+                and timeline.pps > 0
+            ):
+                pos = _QPointF(value)
+                pps = timeline.pps
+                base_audio_y = timeline.audio_base_y()
+                lane = max(0, round((pos.y() - base_audio_y) / AUDIO_LANE_HEIGHT))
+                snapped_y = base_audio_y + lane * AUDIO_LANE_HEIGHT
+                cur_track = (
+                    self.audio_clip.track
+                    if self.audio_clip.track is not None
+                    else 0
+                )
+                ref_track = (
+                    self._drag_ref_track
+                    if self._drag_ref_track is not None
+                    else cur_track
+                )
+                ref_start = (
+                    self._drag_ref_start
+                    if (self._drag_ref_start is not None and lane == ref_track)
+                    else (self.audio_clip.timeline_start if lane == ref_track else None)
+                )
+                intervals = timeline.editing.audio_intervals(
+                    lane, exclude_ids={self.audio_clip.id}
+                )
+                target_start = max(0.0, pos.x() / pps)
+                valid_start = resolve_move_start(
+                    intervals,
+                    target_start,
+                    self.audio_clip.duration,
+                    ref_start=ref_start,
+                )
+                self._drag_ref_start = valid_start
+                self._drag_ref_track = lane
+                return _QPointF(valid_start * pps, snapped_y)
+
+        return super().itemChange(change, value)
+
     def mousePressEvent(self, event):
 
-        if self.audio_clip_id:
+        if self.audio_clip_id and self.audio_clip is not None:
+
+            edge = self._edge_at(event.pos().x())
+
+            if edge and event.button() == Qt.MouseButton.LeftButton:
+                views = self.scene().views() if self.scene() else []
+                timeline = views[0] if views else None
+                self._trim_mode = edge
+                self._trim_start_x = event.scenePos().x()
+                self._trim_original_start = self.audio_clip.timeline_start
+                self._trim_original_in = self.audio_clip.source_in
+                self._trim_original_out = self.audio_clip.source_out
+                self._trim_max_source_out = (
+                    timeline.clip_max_source_out(self.audio_clip)
+                    if timeline is not None
+                    else None
+                )
+                event.accept()
+                return
 
             r = self.rect()
 
@@ -678,9 +780,54 @@ class AudioBlockItem(QGraphicsRectItem):
                 event.accept()
                 return
 
+            self._drag_ref_start = self.audio_clip.timeline_start
+            self._drag_ref_track = (
+                self.audio_clip.track
+                if self.audio_clip.track is not None
+                else 0
+            )
+
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+
+        if self._trim_mode and self.audio_clip is not None:
+            views = self.scene().views() if self.scene() else []
+            timeline = views[0] if views else None
+            if timeline is not None and timeline.pps > 0:
+                pps = timeline.pps
+                self.pps = pps
+                delta = (
+                    event.scenePos().x() - self._trim_start_x
+                ) / pps
+                timeline.editing.trim_clip(
+                    self.audio_clip,
+                    self._trim_mode,
+                    delta,
+                    self._trim_original_start,
+                    self._trim_original_in,
+                    self._trim_original_out,
+                    min_duration=0.1,
+                    max_source_out=self._trim_max_source_out,
+                )
+                if self._trim_mode == "left":
+                    self.setPos(
+                        self.audio_clip.timeline_start * pps,
+                        self.pos().y()
+                    )
+                self.setRect(
+                    0,
+                    0,
+                    max(4.0, self.audio_clip.duration * pps),
+                    AUDIO_H
+                )
+                self.update_source_range(
+                    self.audio_clip.source_in,
+                    self.audio_clip.source_out
+                )
+                timeline.refresh_cursor()
+            event.accept()
+            return
 
         if self._dragging_volume:
 
@@ -740,12 +887,24 @@ class AudioBlockItem(QGraphicsRectItem):
 
     def mouseReleaseEvent(self, event):
 
+        if self._trim_mode:
+
+            self._trim_mode = None
+            self._trim_max_source_out = None
+            views = self.scene().views() if self.scene() else []
+            if views:
+                views[0].refresh()
+            event.accept()
+            return
+
         if self._dragging_volume:
 
             self._dragging_volume = False
             event.accept()
             return
 
+        self._drag_ref_start = None
+        self._drag_ref_track = None
         super().mouseReleaseEvent(event)
 
     def paint(self, painter, option, widget=None):

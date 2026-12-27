@@ -833,10 +833,15 @@ class TimelineView(QGraphicsView):
             else:
                 item.pps = self.pps
                 tx = ac.timeline_start * self.pps
-                tw = max(30.0, ac.duration * self.pps)
+                tw = max(4.0, ac.duration * self.pps)
 
                 if item.pos().x() != tx or item.pos().y() != y:
-                    item.setPos(tx, y)
+                    prev_audio_updating = self._updating_items
+                    self._updating_items = True
+                    try:
+                        item.setPos(tx, y)
+                    finally:
+                        self._updating_items = prev_audio_updating
 
                 if abs(item.rect().width() - tw) > 0.5:
                     item.setRect(0, 0, tw, AUDIO_H)
@@ -1033,17 +1038,49 @@ class TimelineView(QGraphicsView):
         left = audio_item.pos().x()
         w = audio_item.rect().width()
         right = left + w
+        lane = max(0, round((audio_item.pos().y() - self.audio_base_y()) / AUDIO_LANE_HEIGHT))
+        ac = audio_item.audio_clip
+        ref_start = None
+        if ac is not None:
+            cur_track = ac.track if ac.track is not None else 0
+            ref_track = (
+                audio_item._drag_ref_track
+                if audio_item._drag_ref_track is not None
+                else cur_track
+            )
+            if lane == ref_track:
+                ref_start = (
+                    audio_item._drag_ref_start
+                    if audio_item._drag_ref_start is not None
+                    else ac.timeline_start
+                )
 
         for cx in candidates:
             for edge, offset in ((left, 0.0), (right, w)):
                 d = abs(edge - cx)
                 if d < best_delta:
+                    cand_x = cx - offset
+                    if cand_x < -1e-6:
+                        continue
+                    if ac is not None and self.pps > 0:
+                        cand_start = max(0.0, cand_x) / self.pps
+                        if not self.editing.can_place_audio(
+                            ac,
+                            lane,
+                            cand_start,
+                            ref_start=ref_start,
+                            tol=0.5 / self.pps,
+                        ):
+                            continue
                     best_delta = d
                     snap_x = cx
-                    new_x = cx - offset
+                    new_x = cand_x
 
         if new_x is not None and new_x >= -1e-6:
-            audio_item.setPos(max(0.0, new_x), audio_item.pos().y())
+            target_x = max(0.0, new_x)
+            audio_item.setPos(target_x, audio_item.pos().y())
+            if abs(audio_item.pos().x() - target_x) > 0.5:
+                snap_x = None
 
         if snap_x is not None:
             self.snap_line.setLine(snap_x, RULER_H, snap_x,
@@ -1195,11 +1232,21 @@ class TimelineView(QGraphicsView):
                 continue
             x = item.pos().x()
             lane = max(0, round((item.pos().y() - base_y) / AUDIO_LANE_HEIGHT))
+            if getattr(item, "_trim_mode", None) is not None or getattr(item, "_dragging_volume", False):
+                continue
             if (abs(x - audio.timeline_start * self.pps) <= 0.5
                     and lane == (audio.track or 0)):
+                item._drag_ref_start = None
+                item._drag_ref_track = None
                 continue
-            audio.timeline_start = max(0.0, x / self.pps)
-            audio.track = lane
+            self.editing.move_clip(
+                audio,
+                max(0.0, x / self.pps),
+                target_track=lane,
+                ref_start=item._drag_ref_start,
+            )
+            item._drag_ref_start = None
+            item._drag_ref_track = None
             self.project.num_audio_tracks = max(self.lane_count(), lane + 1)
             changed = True
         return changed
