@@ -37,3 +37,5 @@ out/
 engine/deps/
 engine/build/
 engine/out/
+
+/backups/
