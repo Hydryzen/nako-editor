@@ -13,6 +13,7 @@ import copy
 import math
 import uuid
 
+import cv2
 import numpy as np
 
 from effects.registry import FILTER_CATEGORY, get_effect
@@ -155,13 +156,31 @@ def apply_ops(rgba: np.ndarray, ops) -> np.ndarray:
     """Aplica las operaciones a una imagen RGBA (alto, ancho, 4) sin modificarla."""
     if not ops:
         return rgba
-    rgb = np.ascontiguousarray(rgba[:, :, :3])
+    # Los canales de color se trabajan aparte y solo se unen al alfa cuando hace falta.
+    rgb = alpha = None
+
+    def join():
+        nonlocal rgba, rgb
+        if rgb is not None:
+            merged = cv2.cvtColor(rgb, cv2.COLOR_RGB2RGBA)
+            cv2.mixChannels([alpha], [merged], [3, 3])
+            rgba, rgb = merged, None
+
     for op in ops:
+        if getattr(op, "rgba", False):               # geometría: incluye el alfa
+            join()
+            rgba = op.apply(rgba)
+            continue
+        if rgb is None:
+            rgb, alpha = cv2.cvtColor(rgba, cv2.COLOR_RGBA2RGB), rgba
         rgb = op.apply(rgb)
-    out = np.empty_like(rgba)
-    out[:, :, :3] = rgb
-    out[:, :, 3] = rgba[:, :, 3]
-    return out
+    join()
+    return rgba
+
+
+def makes_transparent(effects) -> bool:
+    """True si algún efecto deja zonas transparentes en el clip."""
+    return any(getattr(op, "transparent", False) for op in active_ops(effects))
 
 
 def ffmpeg_filters(effects, tag: str) -> list:

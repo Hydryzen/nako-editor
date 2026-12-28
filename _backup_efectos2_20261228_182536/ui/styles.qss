@@ -1,0 +1,405 @@
+/* =========================================
+   Nako Editor - Dark Neon Cyan
+   ========================================= */
+
+/* --- Base --- */
+QMainWindow {
+    background: #17191C;
+}
+
+QWidget {
+    color: #DCE5E8;
+    font-family: 'Segoe UI';
+    font-size: 12px;
+}
+
+/* --- Botones --- */
+QPushButton {
+    background: #292E34;
+    border: 1px solid #414B54;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #DCE5E8;
+}
+
+QPushButton:hover {
+    background: #12383F;
+    border: 1px solid #00D9EE;
+    color: #66F7FF;
+}
+
+QPushButton:pressed {
+    background: #07505A;
+    border: 1px solid #66F7FF;
+}
+
+QPushButton:disabled {
+    background: #202328;
+    border: 1px solid #30363D;
+    color: #68747B;
+}
+
+/* --- Botones destacados --- */
+QPushButton#purple {
+    background: #073B43;
+    border: 1px solid #00E5F5;
+    color: #66F7FF;
+    font-weight: 600;
+}
+
+QPushButton#purple:hover {
+    background: #07545F;
+    border: 1px solid #66F7FF;
+    color: #FFFFFF;
+}
+
+/* --- Exportar --- */
+QPushButton#exportBtn {
+    background: #00D9EE;
+    border: 1px solid #66F7FF;
+    border-radius: 6px;
+    padding: 6px 16px;
+    color: #101719;
+    font-weight: 700;
+}
+
+QPushButton#exportBtn:hover {
+    background: #66F7FF;
+    border: 1px solid #FFFFFF;
+}
+
+QPushButton#exportBtn:pressed {
+    background: #00A8B8;
+}
+
+/* --- Estructura principal --- */
+QFrame#topBar {
+    background: #202328;
+    border-bottom: 1px solid #00A8B8;
+}
+
+QFrame#rail {
+    background: #191C20;
+    border-right: 1px solid #303A42;
+}
+
+QFrame#drawer {
+    background: #202328;
+    border-right: 1px solid #35414A;
+}
+
+QFrame#stage {
+    background: #17191C;
+    border: 1px solid #35414A;
+}
+
+QFrame#timelineContainer {
+    background: #202328;
+    border-top: 1px solid #00A8B8;
+}
+
+QFrame#rightRail {
+    background: #191C20;
+    border-left: 1px solid #35414A;
+}
+
+/* --- Toolbar timeline --- */
+QFrame#timelineToolbar {
+    background: #252A30;
+    border-bottom: 1px solid #00A8B8;
+}
+
+/* --- Inputs --- */
+QComboBox, QDoubleSpinBox {
+    background: #252A30;
+    border: 1px solid #414B54;
+    border-radius: 5px;
+    padding: 4px;
+    selection-background-color: #07505A;
+    selection-color: #FFFFFF;
+}
+
+QComboBox:hover, QDoubleSpinBox:hover {
+    border: 1px solid #00D9EE;
+}
+
+QComboBox:focus, QDoubleSpinBox:focus {
+    border: 1px solid #66F7FF;
+    background: #202D32;
+}
+
+QComboBox QAbstractItemView {
+    background: #202328;
+    border: 1px solid #00D9EE;
+    selection-background-color: #07505A;
+    selection-color: #66F7FF;
+}
+
+/* --- Checkboxes --- */
+QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #52616B;
+    border-radius: 3px;
+    background: #202328;
+}
+
+QCheckBox::indicator:hover {
+    border: 1px solid #00D9EE;
+}
+
+QCheckBox::indicator:checked {
+    background: #00D9EE;
+    border: 1px solid #66F7FF;
+}
+
+/* --- Sliders --- */
+QSlider::groove:horizontal {
+    background: #414B54;
+    height: 5px;
+    border-radius: 2px;
+}
+
+QSlider::sub-page:horizontal {
+    background: #00D9EE;
+    height: 5px;
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background: #EFFFFF;
+    border: 2px solid #00E5F5;
+    width: 12px;
+    height: 12px;
+    margin: -5px 0;
+    border-radius: 7px;
+}
+
+QSlider::handle:horizontal:hover {
+    background: #66F7FF;
+    border: 2px solid #FFFFFF;
+}
+
+/* --- Scroll areas --- */
+QScrollArea {
+    border: none;
+    background: transparent;
+}
+
+/* --- Scrollbars --- */
+QScrollBar:vertical {
+    background: #17191C;
+    width: 10px;
+    border: none;
+}
+
+QScrollBar::handle:vertical {
+    background: #46535C;
+    border-radius: 5px;
+    min-height: 25px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #00D9EE;
+}
+
+QScrollBar:horizontal {
+    background: #17191C;
+    height: 10px;
+    border: none;
+}
+
+QScrollBar::handle:horizontal {
+    background: #46535C;
+    border-radius: 5px;
+    min-width: 25px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: #00D9EE;
+}
+
+QScrollBar::add-line,
+QScrollBar::sub-line {
+    background: none;
+    width: 0px;
+    height: 0px;
+}
+
+/* --- Tooltips --- */
+QToolTip {
+    background: #202A30;
+    color: #66F7FF;
+    border: 1px solid #00D9EE;
+    padding: 5px;
+    border-radius: 4px;
+}
+
+/* --- Rail buttons: Dark Neon Cyan --- */
+
+QToolButton#railButton {
+    background: transparent;
+    border: 1px solid transparent;
+    border-left: 3px solid transparent;
+    border-radius: 8px;
+    color: #84969E;
+    font-size: 11px;
+}
+
+QToolButton#railButton:hover {
+    background: #123038;
+    border: 1px solid #087F8C;
+    border-left: 3px solid #00A8B8;
+    border-radius: 8px;
+    color: #66F7FF;
+}
+
+QToolButton#railButton:checked {
+    background: #12383F;
+    border: 1px solid #00A8B8;
+    border-left: 3px solid #00D9EE;
+    border-radius: 8px;
+    color: #66F7FF;
+    font-weight: 600;
+}
+
+QToolButton#railButton:checked:hover {
+    background: #16454D;
+    border: 1px solid #66F7FF;
+    border-left: 3px solid #66F7FF;
+    color: #EFFFFF;
+}
+
+/* --- Play button --- */
+QPushButton#playButton {
+    background: transparent;
+    border: none;
+    padding: 0px;
+}
+
+/* --- Header and drawer labels --- */
+QLabel#editorTitle {
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+QPushButton#projectButton {
+    background: #1e1a33;
+    border: 1px solid #2e2950;
+    padding: 4px 10px;
+    border-radius: 5px;
+}
+
+QLabel#drawerTitle {
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+}
+
+QLabel#developmentLabel {
+    color: #8f89ad;
+}
+
+
+/* --- Import button --- */
+/* --- Timeline labels --- */
+QLabel#historyLabel {
+    font-size: 16px;
+    color: #6d688a;
+}
+
+QLabel#timeLabel {
+    color: #b9b4d0;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+QLabel#editLabel {
+    color: #8f89aa;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+QLabel#shortcutHint {
+    color: #a9a3c2;
+    background: #29243e;
+    border: 1px solid #403958;
+    border-radius: 4px;
+    padding: 3px 8px;
+}
+
+QLabel#subtitleLabel {
+    color: #b9b4d0;
+    font-size: 11px;
+}
+
+/* --- Import button --- */
+QPushButton#importBtn {
+    background-color: #00D9EE;
+    color: #101418;
+    border: 2px solid #66F7FF;
+    border-radius: 5px;
+    padding: 6px 12px;
+    font-weight: bold;
+}
+
+QPushButton#importBtn:hover {
+    background-color: #66F7FF;
+    color: #101418;
+}
+
+QPushButton#importBtn:pressed {
+    background-color: #00A8B8;
+    color: #101418;
+}
+/* =========================================
+   Estructura Camtasia (sin cambiar paleta)
+   ========================================= */
+QWidget#centerArea {
+    background: transparent;
+}
+
+QSplitter#mainSplitter::handle {
+    background: #303A42;
+    height: 3px;
+}
+QSplitter#mainSplitter::handle:hover {
+    background: #00A8B8;
+}
+
+/* --- Panel de efectos --- */
+QListWidget#effectList {
+    background: #202328;
+    border: 1px solid #414B54;
+    border-radius: 6px;
+}
+
+QListWidget#effectList::item:hover,
+QListWidget#effectList::item:selected {
+    background: #12383F;
+    color: #66F7FF;
+}
+
+QPushButton#effectButton {
+    padding: 4px;
+}
+
+QLabel#effectTarget {
+    color: #9BAEB5;
+}
+
+QScrollArea#effectsScroll,
+QScrollArea#effectsScroll > QWidget,
+QScrollArea#effectsScroll > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+
+QLineEdit#effectSearch {
+    background: #202328;
+    border: 1px solid #414B54;
+    border-radius: 6px;
+    padding: 4px 6px;
+    color: #DCE5E8;
+}

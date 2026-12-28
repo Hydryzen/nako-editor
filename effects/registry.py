@@ -9,10 +9,10 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Tuple
 
-from effects.ops import Lut, Matrix, Sharpen
+from effects.ops import Blur, EdgeCrop, Lut, Matrix, Sharpen, Vignette, Zoom
 
 FILTER_CATEGORY = "Filtros"
-CATEGORIES = ("Ajustes", FILTER_CATEGORY)
+CATEGORIES = ("Ajustes", FILTER_CATEGORY, "Visuales", "Recorte y zoom")
 
 
 @dataclass(frozen=True)
@@ -155,3 +155,37 @@ _preset("warm", "Colores cálidos", lambda k: [temperature_op(0.70 * k)])
 _preset("cool", "Colores fríos", lambda k: [temperature_op(-0.70 * k)])
 _preset("high_contrast", "Alto contraste",
         lambda k: [contrast_op(0.45 * k), Matrix(saturation_matrix(1.0 + 0.10 * k))])
+
+
+# ------------------------------------------------------------------ visuales
+
+def _visual(key, name, default, build):
+    def ops(values):
+        value = values["value"]
+        return [] if value <= 0 else [build(value / 100.0)]
+
+    register(EffectDef(key, name, "Visuales",
+                       (Param("value", "Intensidad", 0, 100, default),), ops))
+
+
+_visual("blur", "Desenfoque gaussiano", 20, lambda k: Blur(30.0 * k))
+_visual("vignette", "Viñeta", 45, lambda k: Vignette(k * math.pi / 2))
+_visual("grayscale", "Escala de grises", 100, lambda k: Matrix(saturation_matrix(1.0 - k)))
+
+
+# ------------------------------------------------------------- recorte y zoom
+
+register(EffectDef(
+    "zoom", "Zoom", "Recorte y zoom",
+    (Param("value", "Zoom (%)", 100, 400, 130),),
+    lambda v: [] if v["value"] <= 100 else [Zoom(v["value"] / 100.0)],
+))
+
+_SIDES = ("left", "top", "right", "bottom")
+
+register(EffectDef(
+    "crop", "Recorte visual", "Recorte y zoom",
+    tuple(Param(key, label, 0, 45, 10) for key, label in
+          zip(_SIDES, ("Izquierda (%)", "Arriba (%)", "Derecha (%)", "Abajo (%)"))),
+    lambda v: [EdgeCrop(*(v[k] / 100.0 for k in _SIDES))] if any(v[k] > 0 for k in _SIDES) else [],
+))

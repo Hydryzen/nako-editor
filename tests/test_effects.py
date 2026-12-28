@@ -56,14 +56,18 @@ def run_ffmpeg(rgba, effects):
 class CoreTests(unittest.TestCase):
     def test_neutral_values_do_nothing(self):
         for definition in registry.all_effects():
+            neutral = {"blur": {"value": 0}, "vignette": {"value": 0}, "grayscale": {"value": 0},
+                       "zoom": {"value": 100}, "crop": dict(left=0, top=0, right=0, bottom=0)}
             if definition.category == registry.FILTER_CATEGORY:
                 instance = with_values(definition.id, intensity=0)
             else:
-                instance = stack.new_instance(definition.id)
+                instance = with_values(definition.id, **neutral.get(definition.id, {}))
             self.assertEqual(stack.active_ops([instance]), [], definition.id)
             self.assertEqual(stack.ffmpeg_filters([instance], "t"), [])
         rgba = pattern()
         self.assertIs(stack.apply_ops(rgba, []), rgba)
+        out = stack.apply_ops(rgba, stack.active_ops([with_values("brightness", value=10)]))
+        np.testing.assert_array_equal(out[:, :, 3], rgba[:, :, 3])
 
     def test_multiple_effects_order_toggle_reset_remove(self):
         clip = make_clip()
@@ -139,6 +143,7 @@ class TimelineTests(unittest.TestCase):
         ui = type("UI", (), {"preview": preview, "stack": QStackedWidget()})()
         window = type("Window", (), {})()
         window.timeline, window.ui, window.history = timeline, ui, timeline.history
+        window.project = self.project
         self.timeline, self.window = timeline, window
         self.panel = install_effects_panel(window)
         self.clip = self.project.clips[0]
@@ -172,6 +177,29 @@ class TimelineTests(unittest.TestCase):
         history.undo()
         self.assertEqual(len(self.clip.effects), 1)
 
+    def test_transform_edits_clip_fields_with_undo(self):
+        self.panel._media_sizes[self.clip.source] = (1280, 720)
+        history = self.timeline.history
+        self.panel.set_transform("scale", 50)
+        self.assertAlmostEqual(self.clip.width, 960)
+        self.assertAlmostEqual(self.clip.height, 540)
+        self.panel.set_transform("opacity", 40)
+        self.panel.set_transform("x", 100)
+        self.assertEqual((self.clip.opacity, self.clip.x), (0.4, 100.0))
+        history.undo()
+        self.assertEqual(self.clip.x, 0.0)
+        self.panel.reset_transform()
+        self.assertEqual((self.clip.width, self.clip.opacity), (None, 1.0))
+        history.undo()
+        self.assertAlmostEqual(self.clip.width, 960)
+
+    def test_crop_disables_covering_in_transitions(self):
+        from transitions.timing import _incoming_covers
+        other = make_clip()
+        self.assertTrue(_incoming_covers(self.clip, other, (640, 360), None))
+        stack.add_effect(other, "crop")
+        self.assertFalse(_incoming_covers(self.clip, other, (640, 360), None))
+
     def test_split_does_not_share_effects(self):
         stack.add_effect(self.clip, "sepia")
         right = self.timeline.editing.split_clip(self.clip, 1.0)
@@ -191,7 +219,22 @@ class ExportTests(unittest.TestCase):
         for definition in registry.all_effects():
             if definition.category == registry.FILTER_CATEGORY:
                 cases[definition.id] = ([stack.new_instance(definition.id)], 6)
+        # (efecto, error medio máximo): FFmpeg y OpenCV redondean o interpolan distinto.
+        spatial = {
+            "blur": (with_values("blur", value=20), 3.0),
+            "vignette": (with_values("vignette", value=60), 1.0),
+            "grayscale": (with_values("grayscale"), 1.0),
+            "zoom": (with_values("zoom", value=150), 5.0),
+            "crop": (with_values("crop", left=10, top=20, right=5, bottom=0), 0.01),
+        }
         rgba = pattern()
+        for name, (effect, limit) in spatial.items():
+            with self.subTest(name):
+                expected = stack.apply_ops(rgba, stack.active_ops([effect])).astype(int)
+                error = np.abs(expected - run_ffmpeg(rgba, [effect]).astype(int))
+                print(f"\n  {name}: error medio {error[:, :, :3].mean():.2f}", end="")
+                self.assertLessEqual(error[:, :, :3].mean(), limit)
+                self.assertLessEqual(error[:, :, 3].mean(), 1.0)
         for name, (effects, limit) in cases.items():
             expected = stack.apply_ops(rgba, stack.active_ops(effects)).astype(int)
             actual = run_ffmpeg(rgba, effects).astype(int)
@@ -210,10 +253,11 @@ class ExportTests(unittest.TestCase):
         from export.exporter import export_project
         effects = []
         for definition in registry.all_effects():
-            if definition.category != registry.FILTER_CATEGORY:
+            if definition.category == "Ajustes":
                 p = definition.params[0]
                 effects.append(with_values(definition.id, value=p.default + 10))
-        effects.append(stack.new_instance("vintage"))
+        for key in ("vintage", "blur", "vignette", "grayscale", "zoom", "crop"):
+            effects.append(stack.new_instance(key))
         with tempfile.TemporaryDirectory() as folder:
             source, output = os.path.join(folder, "in.mp4"), os.path.join(folder, "out.mp4")
             subprocess.run([ffmpeg_path(), "-v", "error", "-y", "-f", "lavfi",

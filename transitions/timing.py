@@ -13,6 +13,8 @@ import math
 import os
 from typing import Callable, Optional
 
+from effects.stack import makes_transparent
+
 EPS = 1e-6
 MIN_TRANSITION_DURATION = 0.05
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
@@ -135,6 +137,8 @@ def _incoming_covers(from_clip, to_clip, canvas, size_fn) -> bool:
     if opacity is not None and float(opacity) < 1.0 - 1e-6:
         return False
     if to_clip.source.lower().endswith(".png"):   # puede tener transparencia
+        return False
+    if makes_transparent(getattr(to_clip, "effects", None)):
         return False
     if size_fn is None:
         return True

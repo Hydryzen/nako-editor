@@ -4,7 +4,6 @@ import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
-from effects.ops import Sharpen
 from effects.stack import active_ops, apply_ops, signature
 
 
@@ -35,8 +34,8 @@ class EffectCache:
         if not ops:
             self._entries.pop(key, None)
             return image
-        # La nitidez depende del tamaño del píxel: se calcula al tamaño final, como al exportar.
-        size = draw_size if any(isinstance(op, Sharpen) for op in ops) else None
+        # Los efectos que dependen del píxel se calculan al tamaño final, como al exportar.
+        size = draw_size if any(getattr(op, "pixel_size", False) for op in ops) else None
         tag = (image.cacheKey(), signature(effects), size)
         entry = self._entries.get(key)
         if entry is not None and entry[0] == tag:

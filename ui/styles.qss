@@ -287,7 +287,7 @@ QLabel#editorTitle {
 QPushButton#projectButton {
     background: #1e1a33;
     border: 1px solid #2e2950;
-    padding: 4px 10px;
+    padding: 4px 6px;
     border-radius: 5px;
 }
 
@@ -402,4 +402,29 @@ QLineEdit#effectSearch {
     border-radius: 6px;
     padding: 4px 6px;
     color: #DCE5E8;
+}
+
+QTabWidget#effectTabs::pane {
+    border: none;
+}
+
+QTabWidget#effectTabs QTabBar::tab {
+    background: #202328;
+    border: 1px solid #414B54;
+    padding: 4px 6px;
+    color: #DCE5E8;
+}
+
+QTabWidget#effectTabs QTabBar::tab:selected {
+    background: #12383F;
+    color: #66F7FF;
+}
+
+QTabWidget#effectTabs > QStackedWidget,
+QTabWidget#effectTabs > QStackedWidget > QWidget {
+    background: transparent;
+}
+
+QScrollArea#effectsScroll QDoubleSpinBox {
+    padding: 2px;
 }

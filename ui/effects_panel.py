@@ -9,12 +9,13 @@ from PySide6.QtCore import QByteArray, QEvent, QMimeData, QObject, QSize, Qt
 from PySide6.QtGui import QDrag, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-    QListWidgetItem, QPushButton, QScrollArea, QSlider, QVBoxLayout, QWidget,
+    QListWidgetItem, QPushButton, QScrollArea, QSlider, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from effects import registry
 from effects import stack
 from effects.preview import process_qimage
+from export.exporter import _probe_size
 from timeline.items import ClipItem
 
 EFFECT_MIME = "application/x-nako-effect"
@@ -60,6 +61,7 @@ class EffectsPanel(QWidget):
         self.window = window
         self._selected_effect = None       # id de la instancia en edición
         self._sliding = False
+        self._media_sizes = {}
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -71,9 +73,27 @@ class EffectsPanel(QWidget):
         outer.addWidget(scroll)
         body = QWidget()
         layout = QVBoxLayout(body)
-        layout.setContentsMargins(0, 0, 4, 0)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(6)
         scroll.setWidget(body)
+
+        self.target_label = QLabel()
+        self.target_label.setObjectName("effectTarget")
+        self.target_label.setWordWrap(True)
+        layout.addWidget(self.target_label)
+
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("effectTabs")
+        self.tabs.setDocumentMode(True)
+        self.tabs.tabBar().setDrawBase(False)
+        layout.addWidget(self.tabs)
+        effects_page, transform_page = QWidget(), QWidget()
+        self.tabs.addTab(effects_page, "Efectos")
+        self.tabs.addTab(transform_page, "Transformar")
+        self._build_transform(transform_page)
+        layout = QVBoxLayout(effects_page)
+        layout.setContentsMargins(0, 6, 0, 0)
+        layout.setSpacing(6)
 
         self.search = QLineEdit()
         self.search.setObjectName("effectSearch")
@@ -102,10 +122,9 @@ class EffectsPanel(QWidget):
         self.original_btn = QPushButton("Original (quitar filtro)")
         layout.addWidget(self.original_btn)
 
-        self.target_label = QLabel()
-        self.target_label.setObjectName("effectTarget")
-        self.target_label.setWordWrap(True)
-        layout.addWidget(self.target_label)
+        self.applied_label = QLabel()
+        self.applied_label.setObjectName("effectTarget")
+        layout.addWidget(self.applied_label)
 
         self.applied = QListWidget()
         self.applied.setObjectName("effectList")
@@ -156,6 +175,12 @@ class EffectsPanel(QWidget):
         for item in self.window.timeline.scene.items():
             if isinstance(item, ClipItem):
                 item.update()
+        # Las transiciones dependen de si el clip tapa al anterior: replanificar.
+        replan = getattr(self.window, "preview_clip_at", None)
+        if replan and not self._sliding and self.window.timeline.project.transitions:
+            timeline = self.window.timeline
+            playback = getattr(self.window, "playback", None)
+            replan(timeline.cursor_x / timeline.pps, autoplay=bool(playback and playback.is_playing))
 
     def apply_effect(self, effect_id, clip=None):
         clip = clip or self.target_clip()
@@ -207,10 +232,10 @@ class EffectsPanel(QWidget):
         ids = [e["id"] for e in effects]
         if self._selected_effect not in ids:
             self._selected_effect = ids[-1] if ids else None
-        if clip is None:
-            self.target_label.setText("Selecciona un clip en la línea de tiempo.")
-        else:
-            self.target_label.setText(f"Efectos del clip ({len(effects)}):")
+        self.target_label.setText("" if clip is not None else "Selecciona un clip en la línea de tiempo.")
+        self.target_label.setVisible(clip is None)
+        self.applied_label.setText(f"Efectos del clip ({len(effects)}):")
+        self._refresh_transform(clip)
 
         self.applied.blockSignals(True)
         self.applied.clear()
@@ -269,33 +294,38 @@ class EffectsPanel(QWidget):
                 widget.blockSignals(False)
 
     def _make_control(self, effect_id, param):
-        box = QWidget()
-        layout = QVBoxLayout(box)
-        layout.setContentsMargins(0, 2, 0, 2)
-        top = QHBoxLayout()
-        top.addWidget(QLabel(param.label))
-        spin = QDoubleSpinBox()
-        spin.setRange(param.minimum, param.maximum)
-        spin.setSingleStep(param.step)
-        spin.setDecimals(0)
-        spin.setKeyboardTracking(False)
-        top.addWidget(spin)
-        layout.addLayout(top)
-        slider = QSlider(Qt.Orientation.Horizontal)
-        slider.setRange(int(param.minimum), int(param.maximum))
-        layout.addWidget(slider)
-        self.properties.addWidget(box)
-
-        def commit(value):
+        def write(value):
             clip = self.target_clip()
             if clip is None:
                 return
             with self.window.history.transaction("Ajustar efecto"):
-                stack.set_param(clip, effect_id, param.key, float(value))
-            for widget, shown in ((slider, round(value)), (spin, float(value))):
-                widget.blockSignals(True)
-                widget.setValue(shown)
-                widget.blockSignals(False)
+                stack.set_param(clip, effect_id, param.key, value)
+
+        slider, spin, box = self._slider_box(param.label, param.minimum, param.maximum, write)
+        self.properties.addWidget(box)
+        return effect_id, param.key, slider, spin, box
+
+    def _slider_box(self, label, minimum, maximum, write):
+        """Deslizador + valor numérico; `write(valor)` modifica el modelo."""
+        box = QWidget()
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 2, 0, 2)
+        top = QHBoxLayout()
+        top.addWidget(QLabel(label))
+        spin = QDoubleSpinBox()
+        spin.setRange(minimum, maximum)
+        spin.setDecimals(0)
+        spin.setKeyboardTracking(False)
+        spin.setFixedWidth(52)
+        top.addWidget(spin)
+        layout.addLayout(top)
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(int(minimum), int(maximum))
+        layout.addWidget(slider)
+
+        def commit(value):
+            write(float(value))
+            self._show_value(slider, spin, value)
             self._changed()
 
         def pressed():                     # un arrastre = un solo Deshacer
@@ -305,13 +335,113 @@ class EffectsPanel(QWidget):
         def released():
             self.window.history.end_interaction()
             self._sliding = False
+            self._changed()
             self.refresh()
 
         slider.valueChanged.connect(commit)
         slider.sliderPressed.connect(pressed)
         slider.sliderReleased.connect(released)
         spin.valueChanged.connect(commit)
-        return effect_id, param.key, slider, spin, box
+        return slider, spin, box
+
+    @staticmethod
+    def _show_value(slider, spin, value):
+        for widget, shown in ((slider, round(value)), (spin, float(value))):
+            widget.blockSignals(True)
+            widget.setValue(shown)
+            widget.blockSignals(False)
+
+    # ------------------------------------------------------ transformaciones
+    # Editan los campos del propio clip: los mismos que mueven los controles
+    # de la preview y que usa la exportación.
+
+    def _build_transform(self, page):
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 6, 0, 0)
+        width, height = self.window.project.resolution
+        self._transform = {}
+        for key, label, low, high in (
+            ("scale", "Escala (%)", 10, 400),
+            ("x", "Posición X", -int(width), int(width)),
+            ("y", "Posición Y", -int(height), int(height)),
+            ("rotation", "Rotación (°)", -180, 180),
+            ("opacity", "Opacidad (%)", 0, 100),
+        ):
+            slider, spin, box = self._slider_box(
+                label, low, high, lambda value, k=key: self.set_transform(k, value))
+            layout.addWidget(box)
+            self._transform[key] = (slider, spin, box)
+        self.transform_reset = QPushButton("Restablecer")
+        self.transform_reset.clicked.connect(self.reset_transform)
+        layout.addWidget(self.transform_reset)
+        layout.addStretch()
+
+    def _fit_size(self, clip):
+        """Tamaño del clip al 100 % (ajustado al lienzo), o None si no se conoce."""
+        size = self.window.ui.preview._layer_natural_sizes.get(clip.id)
+        if not size:
+            if clip.source not in self._media_sizes:
+                self._media_sizes[clip.source] = _probe_size(clip.source)
+            size = self._media_sizes[clip.source]
+        if min(size) <= 0:
+            return None
+        width, height = self.window.project.resolution
+        k = min(width / size[0], height / size[1])
+        return size[0] * k, size[1] * k
+
+    def set_transform(self, key, value):
+        clip = self.target_clip()
+        if clip is None:
+            return
+        with self.window.history.transaction("Transformar"):
+            if key == "scale":
+                fit = self._fit_size(clip)
+                if fit is None:
+                    return
+                width, height = (clip.width, clip.height) if clip.width and clip.height else fit
+                factor = (value / 100.0) / (width / fit[0])   # conserva la proporción actual
+                width, height = width * factor, height * factor
+                natural = abs(width - fit[0]) < 0.5 and abs(height - fit[1]) < 0.5
+                clip.width, clip.height = (None, None) if natural else (width, height)
+            elif key == "opacity":
+                clip.opacity = value / 100.0
+            else:
+                setattr(clip, key, float(value))
+
+    def reset_transform(self):
+        clip = self.target_clip()
+        if clip is None:
+            return
+        with self.window.history.transaction("Restablecer transformación"):
+            clip.x = clip.y = clip.rotation = 0.0
+            clip.opacity = 1.0
+            clip.width = clip.height = None
+        self._changed()
+        self.refresh()
+
+    def _refresh_transform(self, clip):
+        self.transform_reset.setEnabled(clip is not None)
+        for _slider, _spin, box in self._transform.values():
+            box.setEnabled(clip is not None)
+        if clip is None:
+            return
+        width, height = self.window.project.resolution
+        for key, limit in (("x", width), ("y", height)):
+            slider, spin, _box = self._transform[key]
+            for widget in (slider, spin):
+                widget.blockSignals(True)
+                widget.setRange(-int(limit), int(limit))
+                widget.blockSignals(False)
+        fit = self._fit_size(clip) if clip.width and clip.height else None
+        values = {
+            "scale": 100.0 * clip.width / fit[0] if fit else 100.0,
+            "x": clip.x,
+            "y": clip.y,
+            "rotation": (clip.rotation + 180.0) % 360.0 - 180.0,
+            "opacity": 100.0 * (1.0 if clip.opacity is None else clip.opacity),
+        }
+        for key, value in values.items():
+            self._show_value(*self._transform[key][:2], value)
 
 
 class _TimelineDrop(QObject):
