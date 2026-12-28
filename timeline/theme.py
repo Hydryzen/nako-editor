@@ -1,3 +1,4 @@
+from PySide6.QtGui import QColor
 """
 Paleta visual del Timeline.
 Los m?dulos de dibujo importan estas constantes.
@@ -67,3 +68,47 @@ DROP_PREVIEW_VIDEO = "#66F7FF"
 
 # Controles internos
 CONTROL_LINE = "#DCE5E8"
+def theme_color(role, fallback):
+    """Obtiene un color del tema activo o usa el valor predeterminado."""
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    theme = app.property("nako_theme") if app else None
+
+    if isinstance(theme, dict):
+        value = theme.get(role)
+        if value:
+            return QColor(value)
+
+    return QColor(fallback)
+
+
+def theme_overlay(role, fallback, alpha=75):
+    """Obtiene un color del tema con transparencia."""
+    color = theme_color(role, fallback)
+    color.setAlpha(alpha)
+    return color
+def theme_qss(stylesheet):
+    """Adapta los colores del QSS del Timeline al tema activo."""
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    theme = app.property("nako_theme") if app else None
+
+    if not isinstance(theme, dict):
+        return stylesheet
+
+    replacements = {
+        "#17191C": "background",
+        "#414B54": "border",
+        "#00A8B8": "accent_dark",
+        "#00D9EE": "accent",
+        "#66F7FF": "accent_hover",
+    }
+
+    for fallback, role in replacements.items():
+        value = theme.get(role)
+        if value:
+            stylesheet = stylesheet.replace(fallback, str(value))
+
+    return stylesheet

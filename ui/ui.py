@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 )
 from media.media import get_thumb, PreviewWidget
 from ui.button_styles import RailButton, PlayButton
+from ui.theme_manager import ThemeManager, ThemeDialog
 from ui.media_card import MediaCard
 from timeline.timecode import fmt_time
 from ui.button_styles import RailButton, PlayButton, SeekButton
@@ -49,18 +50,11 @@ class EditorUI:
     def __init__(self, window):
         self.window = window
         self.selected_media = None
+        self.theme_manager = ThemeManager(window)
         self.build()
 
     def _load_stylesheet(self):
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        style_path = os.path.join(current_dir, 'styles.qss')
-        if os.path.exists(style_path):
-            try:
-                with open(style_path, 'r', encoding='utf-8') as f:
-                    return f.read()
-            except Exception as e:
-                print(f"Error al leer estilos: {e}")
-        return ""
+        return self.theme_manager.stylesheet()
 
     def _btn(self, text, obj_name=None, click=None, tip=None, fixed_size=None):
         """Helper para crear botones limpios"""
@@ -177,6 +171,10 @@ class EditorUI:
             self.rail_buttons["media"].setChecked(True)
             self.select_rail("media")
 
+    def _open_appearance_dialog(self):
+        dialog = ThemeDialog(self.theme_manager, self.window)
+        dialog.exec()
+
     def _build_top_bar(self):
         top_bar = QFrame()
         top_bar.setObjectName('topBar')
@@ -194,7 +192,17 @@ class EditorUI:
         layout.addWidget(self._btn('Guardar', click=self.window.save_project))
         layout.addWidget(self._btn('Abrir', click=self.window.load_project))
         layout.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))
+
+        appearance_btn = QToolButton()
+        appearance_btn.setObjectName("appearanceButton")
+        appearance_btn.setText("◈")
+        appearance_btn.setToolTip("Personalizar apariencia")
+        appearance_btn.setFixedSize(30, 30)
+        appearance_btn.clicked.connect(self._open_appearance_dialog)
+        layout.addWidget(appearance_btn)
+
         return top_bar
+
 
     def _build_rail(self):
         rail = QFrame()

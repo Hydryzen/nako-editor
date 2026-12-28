@@ -1,17 +1,13 @@
-
 from typing import Optional
-
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
     QPen, QBrush, QColor, QPainter, QFont, QPainterPath
 )
 from PySide6.QtWidgets import QGraphicsRectItem, QMenu
 from wcwidth import clip
-
 from project.models import Clip
 from media.media import get_thumb_async
 from media.waveform import request_extract, is_ready, get_peaks
-
 
 TRACK_Y = 54
 CLIP_H = 62
@@ -29,8 +25,8 @@ from timeline.theme import (
     AUDIO_CLIP_BACKGROUND, AUDIO_CLIP_BORDER,
     AUDIO_VOLUME_OVERLAY, AUDIO_VOLUME_LINE,
     AUDIO_WAVEFORM, AUDIO_LABEL, CONTROL_LINE,
+    theme_color, theme_overlay,
 )
-
 
 
 # ────────────────────────────────────────────────────────────
@@ -109,8 +105,8 @@ class ClipItem(QGraphicsRectItem):
 
         r = self.rect()
 
-        painter.setPen(self.pen())
-        painter.setBrush(self.brush())
+        painter.setPen(QPen(theme_color('border', CLIP_BORDER), 1.5))
+        painter.setBrush(theme_color('surface', CLIP_BACKGROUND))
         painter.drawRoundedRect(r, 6, 6)
         # Thumbnails
         painter.save()
@@ -176,7 +172,7 @@ class ClipItem(QGraphicsRectItem):
 
         # Relleno translúcido debajo de la línea
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(*AUDIO_VOLUME_OVERLAY))
+        painter.setBrush(theme_overlay('accent', '#00D9EE', 75))
 
         painter.drawRect(
             QRectF(
@@ -188,7 +184,7 @@ class ClipItem(QGraphicsRectItem):
         )
 
         # Línea de volumen
-        painter.setPen(QPen(QColor(CONTROL_LINE), 2))
+        painter.setPen(QPen(theme_color('text', CONTROL_LINE), 2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
 
         painter.drawLine(
@@ -212,7 +208,7 @@ class ClipItem(QGraphicsRectItem):
         )
 
         painter.setPen(
-            QPen(QColor(CONTROL_LINE), 1.5)
+            QPen(theme_color('text', CONTROL_LINE), 1.5)
         )
 
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -242,7 +238,7 @@ class ClipItem(QGraphicsRectItem):
         if self.isSelected():
 
             painter.setPen(
-                QPen(QColor(CLIP_SELECTION), 2)
+                QPen(theme_color('accent', CLIP_SELECTION), 2)
             )
 
             painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -979,8 +975,8 @@ class AudioBlockItem(QGraphicsRectItem):
 
         r = self.rect()
 
-        painter.setBrush(self.brush())
-        painter.setPen(self.pen())
+        painter.setBrush(theme_color('selected', AUDIO_CLIP_BACKGROUND))
+        painter.setPen(QPen(theme_color('accent_dark', AUDIO_CLIP_BORDER), 1.5))
 
         painter.drawRoundedRect(r, 5, 5)
 
@@ -1011,7 +1007,7 @@ class AudioBlockItem(QGraphicsRectItem):
             bar_w = r.width() / len(peaks)
 
             wave_pen = QPen(
-                QColor(AUDIO_WAVEFORM),
+                theme_color('accent_hover', AUDIO_WAVEFORM),
                 max(1.0, bar_w * 0.6)
             )
 
@@ -1035,7 +1031,7 @@ class AudioBlockItem(QGraphicsRectItem):
             volume_y = self._volume_line_y()
 
             painter.setPen(
-                QPen(QColor(AUDIO_VOLUME_LINE), 2)
+                QPen(theme_color('text', AUDIO_VOLUME_LINE), 2)
             )
 
             painter.drawLine(
@@ -1067,7 +1063,7 @@ class AudioBlockItem(QGraphicsRectItem):
                 )
 
                 painter.setPen(
-                    QPen(QColor(AUDIO_LABEL))
+                    QPen(theme_color('text', AUDIO_LABEL))
                 )
 
                 painter.setFont(
@@ -1084,7 +1080,7 @@ class AudioBlockItem(QGraphicsRectItem):
         if self.isSelected():
 
             painter.setPen(
-                QPen(QColor(CLIP_SELECTION), 2)
+                QPen(theme_color('accent', CLIP_SELECTION), 2)
             )
 
             painter.setBrush(Qt.BrushStyle.NoBrush)

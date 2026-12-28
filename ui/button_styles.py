@@ -2,10 +2,28 @@ from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
     QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF
 )
-from PySide6.QtWidgets import QToolButton, QPushButton
+from PySide6.QtWidgets import QToolButton, QPushButton, QApplication, QApplication
 from PySide6.QtWidgets import QPushButton
 from PySide6.QtGui import QPainter, QColor, QPolygonF, QCursor
 from PySide6.QtCore import Qt, QRectF
+
+def theme_color(role, fallback):
+    app = QApplication.instance()
+    theme = app.property("nako_theme") if app else None
+
+    if isinstance(theme, dict):
+        return QColor(theme.get(role, fallback))
+
+    return QColor(fallback)
+
+def theme_color(role, fallback):
+    app = QApplication.instance()
+    theme = app.property("nako_theme") if app else None
+
+    if isinstance(theme, dict):
+        return QColor(theme.get(role, fallback))
+
+    return QColor(fallback)
 
 def draw_icon(painter, kind, cx, cy, color):
     painter.save()
@@ -66,20 +84,20 @@ class RailButton(QToolButton):
 
         if self.isChecked():
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#12383F"))
+            painter.setBrush(theme_color("selected", "#12383F"))
             painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 8, 8)
 
-            painter.setBrush(QColor("#00D9EE"))
+            painter.setBrush(theme_color("accent", "#00D9EE"))
             painter.drawRoundedRect(
                 QRectF(1, 9, 3, self.height() - 18), 1.5, 1.5
             )
 
         elif self.underMouse():
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#123038"))
+            painter.setBrush(theme_color("surface_hover", "#123038"))
             painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 8, 8)
         cx = self.width() / 2
-        color = QColor("#66F7FF") if self.isChecked() else QColor("#84969E")
+        color = theme_color("accent_hover", "#66F7FF") if self.isChecked() else theme_color("text_muted", "#84969E")
 
         draw_icon(painter, self.icon_kind, cx, 24, color)
         painter.setPen(QPen(color))
@@ -110,9 +128,9 @@ class PlayButton(QPushButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#ffffff"))
+        painter.setBrush(theme_color("play_background", "#FFFFFF"))
         painter.drawEllipse(QRectF(0, 0, 34, 34))
-        painter.setBrush(QColor("#121020"))
+        painter.setBrush(theme_color("play_foreground", "#121020"))
 
         if self._playing:
             painter.drawRoundedRect(QRectF(11, 11, 12, 12), 2, 2)
@@ -146,7 +164,7 @@ class SeekButton(QPushButton):
         
         # Color: Blanco suave por defecto, blanco puro en hover
         is_hover = self.rect().contains(self.mapFromGlobal(QCursor.pos()))
-        color = QColor("#ffffff") if is_hover else QColor("#aaaaaa")
+        color = theme_color("text", "#ffffff") if is_hover else theme_color("text_muted", "#aaaaaa")
         painter.setBrush(color)
 
         if self.direction == 'forward':
