@@ -14,7 +14,7 @@ from media.media import get_thumb, PreviewWidget
 from ui.button_styles import RailButton, PlayButton
 from ui.media_card import MediaCard
 from timeline.timecode import fmt_time
-
+from ui.button_styles import RailButton, PlayButton, SeekButton
 RESOLUTION_PRESETS = [
     ('360p', (640, 360)),
     ('480p', (854, 480)),
@@ -308,12 +308,21 @@ class EditorUI:
         self.time_label.setObjectName("timeLabel")
         tr.addWidget(self.time_label); tr.addStretch()
 
-        tr.addWidget(self._btn('−5s', click=lambda: self.window.seek_relative(-5.0), fixed_size=(42, 32)))
-        self.play_btn = PlayButton()
+        tr.addStretch()
+
+        self.btn_seek_back = SeekButton(direction='backward')
+        self.btn_seek_back.clicked.connect(lambda: self.window.seek_relative(-5.0))
+        tr.addWidget(self.btn_seek_back)
+
+        self.play_btn = PlayButton() # Este mantiene su círculo blanco para destacar
         self.play_btn.clicked.connect(self.window.toggle_play)
         tr.addWidget(self.play_btn)
-        tr.addWidget(self._btn('+5s', click=lambda: self.window.seek_relative(5.0), fixed_size=(42, 32)))
+
+        self.btn_seek_fwd = SeekButton(direction='forward')
+        self.btn_seek_fwd.clicked.connect(lambda: self.window.seek_relative(5.0))
+        tr.addWidget(self.btn_seek_fwd)
         
+        tr.addStretch()      
         tr.addStretch()
         tr.addWidget(QLabel('🔊'))
         

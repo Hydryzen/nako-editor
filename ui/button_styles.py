@@ -3,7 +3,9 @@ from PySide6.QtGui import (
     QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF
 )
 from PySide6.QtWidgets import QToolButton, QPushButton
-
+from PySide6.QtWidgets import QPushButton
+from PySide6.QtGui import QPainter, QColor, QPolygonF, QCursor
+from PySide6.QtCore import Qt, QRectF
 
 def draw_icon(painter, kind, cx, cy, color):
     painter.save()
@@ -119,4 +121,47 @@ class PlayButton(QPushButton):
                 QPointF(13, 10),
                 QPointF(13, 24),
                 QPointF(24, 17)
+            ]))
+
+class SeekButton(QPushButton):
+    def __init__(self, direction='forward'):
+        super().__init__()
+        self.setFixedSize(32, 32) # Tamaño compacto
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.direction = direction
+        self.setObjectName("seekButton")
+        # Estilo base transparente
+        self.setStyleSheet("background: transparent; border: none;")
+
+    def enterEvent(self, event):
+        self.update() # Redibujar para cambiar color en hover
+
+    def leaveEvent(self, event):
+        self.update()
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        
+        # Color: Blanco suave por defecto, blanco puro en hover
+        is_hover = self.rect().contains(self.mapFromGlobal(QCursor.pos()))
+        color = QColor("#ffffff") if is_hover else QColor("#aaaaaa")
+        painter.setBrush(color)
+
+        if self.direction == 'forward':
+            # Icono >> minimalista
+            painter.drawPolygon(QPolygonF([
+                QPointF(8, 10), QPointF(8, 22), QPointF(15, 16)
+            ]))
+            painter.drawPolygon(QPolygonF([
+                QPointF(17, 10), QPointF(17, 22), QPointF(24, 16)
+            ]))
+        else: # backward
+            # Icono << minimalista
+            painter.drawPolygon(QPolygonF([
+                QPointF(24, 10), QPointF(24, 22), QPointF(17, 16)
+            ]))
+            painter.drawPolygon(QPolygonF([
+                QPointF(15, 10), QPointF(15, 22), QPointF(8, 16)
             ]))
