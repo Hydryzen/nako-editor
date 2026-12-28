@@ -211,16 +211,6 @@ class EditorUI:
         btn_imp = self._btn('Importar medios', 'importBtn', self.window.add_clip)
         btn_imp.setMinimumHeight(34)
 
-        btn_imp.setObjectName("importBtn")
-        btn_imp.setStyleSheet("""
-        QPushButton {
-            background-color: #00D9EE;
-            color: #101418;
-            border: 2px solid #66F7FF;
-            border-radius: 5px;
-            font-weight: bold;
-            }
-        """)    
         btn_imp.setGraphicsEffect(None)
         btn_arr = self._btn('▾', 'purple', self.window.add_clip_manual, fixed_size=(28, 34))
         row.addWidget(btn_imp, 1); row.addWidget(btn_arr)
@@ -367,8 +357,8 @@ class EditorUI:
         hint.setObjectName("shortcutHint")
         tool_layout.addWidget(hint)
         
-        tool_layout.addWidget(self._btn('＋ Pista', click=self.window.add_audio_track, fixed_size=(None, 30)))
-        tool_layout.addWidget(self._btn('－ Pista', click=self.window.remove_audio_track, fixed_size=(None, 30)))
+        tool_layout.addWidget(self._btn('\uFF0B Pista', click=self.window.add_audio_track, fixed_size=(None, 30)))
+        tool_layout.addWidget(self._btn('\uFF0D Pista', click=self.window.remove_audio_track, fixed_size=(None, 30)))
         
         tool_layout.addStretch()
 
@@ -395,7 +385,7 @@ class EditorUI:
         rr_layout = QVBoxLayout(right_rail)
         rr_layout.setContentsMargins(4, 12, 4, 12)
         
-        sub_lbl = QLabel("CC\nSubtítulos")
+        sub_lbl = QLabel("CC\nSubtÃ­tulos")
         sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub_lbl.setObjectName("subtitleLabel")
         rr_layout.addWidget(sub_lbl)

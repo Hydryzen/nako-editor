@@ -127,6 +127,7 @@ class TextOverlayWidget(QWidget):
         clip.track = next(i for i in range(len(used) + 1) if i not in used)
         with self.history.transaction("Agregar texto"):
             project.text_clips.append(clip)
+            self._refresh_timeline()
         self.select(clip.id)
         return clip
 
@@ -145,6 +146,7 @@ class TextOverlayWidget(QWidget):
             return
         with self.history.transaction("Eliminar texto"):
             self.window_.project.text_clips.remove(clip)
+            self._refresh_timeline()
         self.select(None)
 
     def pick_color(self):
@@ -161,7 +163,30 @@ class TextOverlayWidget(QWidget):
             self.set_property("color", chosen, "Color de texto")
         self.sync()
 
+    def _refresh_timeline(self):
+        timeline = self.window_.timeline
+        if hasattr(timeline, "refresh"):
+            timeline.refresh()
+            timeline._preview_at_cursor()
+
+    def follow_timeline(self, clip_id, selected):
+        """La selección cambió en la timeline."""
+        if selected:
+            self.selected_id = clip_id
+            if getattr(self.preview, "_selected", False):
+                self.preview._selected = False
+                self.preview.update()
+        elif self.selected_id == clip_id:
+            self.selected_id = None
+        self.sync()
+
     def select(self, clip_id):
+        items = getattr(self.window_.timeline, "_items_by_text_id", {})
+        if items:
+            if clip_id is not None:
+                self.window_.timeline.scene.clearSelection()
+            for item_id, item in items.items():
+                item.setSelected(item_id == clip_id)
         self.selected_id = clip_id
         if clip_id is not None and getattr(self.preview, "_selected", False):
             self.preview._selected = False
@@ -213,6 +238,8 @@ class TextOverlayWidget(QWidget):
             self.selected_id = self.editing_id = self._drag = None
             self._cache.clear()
             self.editor.hide()
+        for item in getattr(self.window_.timeline, "_items_by_text_id", {}).values():
+            item.update_geometry()      # el zoom puede cambiar sin refresh()
         if self.editing_id and not any(c.id == self.editing_id for c in self.visible_clips()):
             self.finish_edit()
         clips = self.visible_clips()
@@ -372,6 +399,7 @@ class TextOverlayWidget(QWidget):
         if commit and clip is not None and clip.text != text:
             with self.history.transaction("Editar texto"):
                 clip.text = text
+            self._refresh_timeline()
         self.sync()
 
 
@@ -379,6 +407,7 @@ def install_text_tool(window):
     """Añade el botón a la sección Texto y monta la capa sobre el preview."""
     overlay = TextOverlayWidget(window)
     window.text_overlay = overlay
+    window.timeline.text_overlay = overlay
 
     panel = QWidget()
     layout = QVBoxLayout(panel)

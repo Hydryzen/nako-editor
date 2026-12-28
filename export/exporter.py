@@ -232,6 +232,9 @@ def export_project(project, output_path: str, output_res: tuple = None):
         if ac_end > total_duration:
             total_duration = ac_end
 
+    for tc in getattr(project, "text_clips", []):
+        total_duration = max(total_duration, tc.timeline_start + tc.duration)
+
     if total_duration <= 0:
         raise ValueError("Duración total inválida del proyecto")
 

@@ -1,4 +1,8 @@
 ﻿from __future__ import annotations
+from timeline.text_track import (
+    TextTimelineItem, draw_text_headers, refresh_text_items, remove_selected_text,
+    split_text, text_area_height, text_end,
+)
 import copy
 import uuid
 import os
@@ -156,6 +160,8 @@ class _TrackHeaderWidget(QWidget):
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                 f"Pista {i + 1}",
             )
+
+        draw_text_headers(painter, tv, w, h)
 
         audio_font = QFont()
         audio_font.setPointSize(8)
@@ -345,7 +351,7 @@ class TimelineView(QGraphicsView):
             (a.timeline_start + a.duration for a in self.project.audio_clips),
             default=0.0,
         )
-        return max(vid_max, aud_max)
+        return max(vid_max, aud_max, text_end(self.project))
 
     def lane_count(self) -> int:
         return max(1, int(getattr(self.project, "num_audio_tracks", 1)))
@@ -368,11 +374,14 @@ class TimelineView(QGraphicsView):
             count = max(count, self._drag_preview_track + 1)
         return count
 
+    def video_top(self) -> float:
+        return TRACK_Y + text_area_height(self.project)
+
     def track_y(self, track_index: int) -> float:
-        return TRACK_Y + max(0, int(track_index)) * VIDEO_LANE_HEIGHT
+        return self.video_top() + max(0, int(track_index)) * VIDEO_LANE_HEIGHT
 
     def track_for_y(self, y: float) -> int:
-        raw = max(0, round((y - TRACK_Y) / VIDEO_LANE_HEIGHT))
+        raw = max(0, round((y - self.video_top()) / VIDEO_LANE_HEIGHT))
         return min(raw, self.base_video_lane_count())
 
     def set_drag_preview_track(self, track: Optional[int]):
@@ -728,6 +737,8 @@ class TimelineView(QGraphicsView):
                 if self.split_audio(ac, sec) is not None:
                     did_split = True
 
+        did_split = split_text(self, sec, selected) or did_split
+
         if did_split:
             self.refresh()
             for left_id, right_id in new_clip_pairs:
@@ -778,6 +789,7 @@ class TimelineView(QGraphicsView):
             item.transition.id for item in selected
             if isinstance(item, TransitionItem)
         }
+        remove_selected_text(self, selected)
         self.editing.delete_selected(clip_ids, audio_ids, detach_ids, transition_ids=transition_ids)
         self.refresh()
         self._preview_at_cursor()
@@ -941,6 +953,8 @@ class TimelineView(QGraphicsView):
                 item.transition = tr
                 item.update_geometry()
 
+        refresh_text_items(self)
+
         # Scene dimensions
         total = self.total_duration()
 
@@ -993,6 +1007,8 @@ class TimelineView(QGraphicsView):
                 selected.add(item.audio_clip_id or item.clip_id)
             elif isinstance(item, TransitionItem):
                 selected.add(item.transition.id)
+            elif isinstance(item, TextTimelineItem):
+                selected.add(item.clip.id)
         return State(
             model=snapshot_model(self.project),
             view={"magnetic": {t: True for t, on in self._magnetic_tracks.items() if on}},
@@ -1009,7 +1025,8 @@ class TimelineView(QGraphicsView):
         self._magnetic_tracks = dict(state.view["magnetic"])
         self.scene.clearSelection()
         self.refresh()
-        for items in (self._items_by_clip_id, self._items_by_audio_id, self._items_by_transition_id):
+        for items in (self._items_by_clip_id, self._items_by_audio_id, self._items_by_transition_id,
+                      getattr(self, "_items_by_text_id", {})):
             for item_id, item in items.items():
                 item.setSelected(item_id in state.selection)
         if callable(self.on_history_applied):
@@ -1235,11 +1252,11 @@ class TimelineView(QGraphicsView):
         audio_top = self.audio_base_y()
 
         if media_type == "video":
-            if not (TRACK_Y - 12 <= scene_pos.y() <= audio_top):
+            if not (self.video_top() - 12 <= scene_pos.y() <= audio_top):
                 return None
             track = min(
                 self.video_lane_count() - 1,
-                max(0, int((scene_pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
+                max(0, int((scene_pos.y() - self.video_top()) // VIDEO_LANE_HEIGHT)),
             )
             y = self.track_y(track)
             h = CLIP_H
@@ -1358,7 +1375,7 @@ class TimelineView(QGraphicsView):
             return
 
         pos = self.mapToScene(event.position().toPoint())
-        video_lane_top = TRACK_Y - 12
+        video_lane_top = self.video_top() - 12
         video_lane_bottom = self.audio_base_y()
         if not (video_lane_top <= pos.y() <= video_lane_bottom):
             event.ignore()
@@ -1377,7 +1394,7 @@ class TimelineView(QGraphicsView):
         start = max(0.0, pos.x() / self.pps)
         track = min(
             self.video_lane_count() - 1,
-            max(0, int((pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
+            max(0, int((pos.y() - self.video_top()) // VIDEO_LANE_HEIGHT)),
         )
         clip = Clip(
             id=str(uuid.uuid4()),
@@ -1429,7 +1446,7 @@ class TimelineView(QGraphicsView):
                 event.accept()
                 return
 
-            if isinstance(item, ClipItem):
+            if isinstance(item, (ClipItem, TextTimelineItem)):
                 self.cursor_x = max(0.0, pos.x())
                 self.refresh_cursor()
                 self._preview_at_cursor()
@@ -1631,7 +1648,7 @@ class TimelineView(QGraphicsView):
         elif self.track_y(0) <= pos.y() < self.audio_base_y():
             target_track = min(
                 self.video_lane_count() - 1,
-                max(0, int((pos.y() - TRACK_Y) // VIDEO_LANE_HEIGHT)),
+                max(0, int((pos.y() - self.video_top()) // VIDEO_LANE_HEIGHT)),
             )
         else:
             target_track = 0
