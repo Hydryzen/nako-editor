@@ -1,6 +1,8 @@
 from dataclasses import dataclass, asdict, field, fields
 from typing import List, Optional
 import json
+import math
+import re
 import uuid
 
 
@@ -70,6 +72,52 @@ class Transition:
     lead: Optional[float] = None   # segundos antes del corte
 
 
+TEXT_DEFAULT_DURATION = 5.0
+_HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+@dataclass
+class TextClip:
+    id: str
+    timeline_start: float
+    duration: float = TEXT_DEFAULT_DURATION
+    text: str = "Texto"
+    track: int = 0                 # carril de texto; se dibuja sobre el vídeo
+    # Geometría en píxeles del lienzo; x/y desplazan la caja desde el centro (como Clip)
+    x: float = 0.0
+    y: float = 0.0
+    width: float = 960.0
+    height: float = 200.0
+    font_size: float = 72.0        # píxeles del lienzo
+    color: str = "#FFFFFF"
+    font_family: Optional[str] = None
+
+    @classmethod
+    def new(cls, timeline_start: float, **props):
+        return cls(id=str(uuid.uuid4()), timeline_start=max(0.0, float(timeline_start)), **props)
+
+    def is_visible_at(self, time: float) -> bool:
+        return self.timeline_start <= time < self.timeline_start + self.duration
+
+
+def _load_text_clip(data: dict) -> TextClip:
+    clip = TextClip(**_filter_dataclass_fields(TextClip, data))
+    for name in ("timeline_start", "duration", "x", "y", "width", "height", "font_size"):
+        value = float(getattr(clip, name))
+        if not math.isfinite(value):
+            raise ValueError(f"{name} no es finito")
+        setattr(clip, name, value)
+    if min(clip.duration, clip.width, clip.height, clip.font_size) <= 0:
+        raise ValueError("duración, tamaño de caja y de fuente deben ser positivos")
+    if not isinstance(clip.id, str) or not isinstance(clip.text, str):
+        raise ValueError("id y texto deben ser cadenas")
+    clip.timeline_start = max(0.0, clip.timeline_start)
+    clip.track = _track_int(clip)
+    if not isinstance(clip.color, str) or not _HEX_COLOR.fullmatch(clip.color):
+        clip.color = "#FFFFFF"
+    return clip
+
+
 @dataclass
 class Project:
     version: str = "1.0"
@@ -79,6 +127,7 @@ class Project:
     audio_clips: List[AudioClip] = field(default_factory=list)
     transitions: List[Transition] = field(default_factory=list)
     num_audio_tracks: int = 1
+    text_clips: List[TextClip] = field(default_factory=list)
 
     def save(self, path: str):
         with open(path, "w", encoding="utf-8") as f:
@@ -174,6 +223,13 @@ class Project:
                         existing_pairs.add(pair_key)
                 clip.transition_after = None
 
+        text_clips = []
+        for t in data.get("text_clips", []):
+            try:
+                text_clips.append(_load_text_clip(t))
+            except (TypeError, ValueError, AttributeError) as e:
+                print(f"[Project.load] texto inválido, ignorado: {e}")
+
         return cls(
             version=data.get("version", "1.0"),
             resolution=tuple(data.get("resolution", (1920, 1080))),
@@ -182,4 +238,5 @@ class Project:
             audio_clips=audio_clips,
             transitions=transitions,
             num_audio_tracks=data.get("num_audio_tracks", 1),
+            text_clips=text_clips,
         )

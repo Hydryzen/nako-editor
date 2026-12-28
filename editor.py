@@ -125,6 +125,8 @@ class MainWindow(QMainWindow):
         self.ui.timeline_layout.addWidget(self.timeline, 1)
         self.ui.finish_timeline()
         self._install_global_shortcuts()
+        from ui.text_tool import install_text_tool
+        install_text_tool(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)

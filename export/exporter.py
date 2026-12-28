@@ -392,6 +392,11 @@ def export_project(project, output_path: str, output_res: tuple = None):
         filters.append(",".join(a_chain) + f"[{a_label}]")
         audio_labels.append(f"[{a_label}]")
 
+    from export.text_overlay import append_text_overlays, remove_text_temp
+    current_v, text_dir = append_text_overlays(
+        project, inputs, filters, current_v, input_idx, total_duration, fps
+    )
+
     # Conversión final a yuv420p
     if output_res is not None:
         if not isinstance(output_res, (tuple, list)) or len(output_res) != 2:
@@ -439,4 +444,7 @@ def export_project(project, output_path: str, output_res: tuple = None):
         "-b:a", "128k",
         output_path,
     ]
-    subprocess.run(cmd, check=True)
+    try:
+        subprocess.run(cmd, check=True)
+    finally:
+        remove_text_temp(text_dir)
