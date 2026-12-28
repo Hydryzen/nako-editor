@@ -128,10 +128,6 @@ class EditorUI:
         lbl.setObjectName("editorTitle")
         layout.addWidget(lbl)
 
-        proj_btn = QPushButton('Video Project 4  ▾')
-        proj_btn.setObjectName("projectButton")
-        layout.addWidget(proj_btn)
-
         layout.addStretch()
         layout.addWidget(self._btn('Guardar', click=self.window.save_project))
         layout.addWidget(self._btn('Abrir', click=self.window.load_project))
