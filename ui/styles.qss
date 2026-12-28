@@ -353,3 +353,17 @@ QPushButton#importBtn:pressed {
     background-color: #00A8B8;
     color: #101418;
 }
+/* =========================================
+   Estructura Camtasia (sin cambiar paleta)
+   ========================================= */
+QWidget#centerArea {
+    background: transparent;
+}
+
+QSplitter#mainSplitter::handle {
+    background: #303A42;
+    height: 3px;
+}
+QSplitter#mainSplitter::handle:hover {
+    background: #00A8B8;
+}

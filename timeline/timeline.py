@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Optional
 from PySide6.QtCore import Qt, QRectF, QPointF, QEvent
 from PySide6.QtGui import (
-    QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QKeySequence
+    QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QPainterPath, QKeySequence
 )
 from PySide6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsLineItem,
@@ -50,6 +50,73 @@ TRACK_HEADER_WIDTH = 96
 def fmt_time(sec: float) -> str:
     sec = max(0, int(sec))
     return f"{sec // 60}:{sec % 60:02d}"
+
+class _PlayheadItem(QGraphicsRectItem):
+    """Cyan playhead with a Camtasia-inspired ruler handle."""
+
+    def boundingRect(self):
+        r = self.rect()
+        return QRectF(
+            -8,
+            -RULER_H,
+            18,
+            r.height() + RULER_H
+        )
+
+    def shape(self):
+        path = QPainterPath()
+        path.addRect(self.rect())
+
+        cx = self.rect().center().x()
+        head = QPolygonF([
+            QPointF(cx - 7, -RULER_H),
+            QPointF(cx + 7, -RULER_H),
+            QPointF(cx + 7, -10),
+            QPointF(cx, 0),
+            QPointF(cx - 7, -10),
+        ])
+
+        path.addPolygon(head)
+        return path
+
+    def paint(self, painter, option, widget=None):
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        r = self.rect()
+        cx = r.center().x()
+
+        # Soft cyan glow around the vertical line.
+        for width, alpha in ((8, 28), (5, 65), (3, 110)):
+            pen = QPen(QColor(0, 217, 238, alpha), width)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            painter.setPen(pen)
+            painter.drawLine(
+                QPointF(cx, 0),
+                QPointF(cx, r.bottom())
+            )
+
+        # Main playhead line.
+        painter.setPen(QPen(QColor("#00D9EE"), 2))
+        painter.drawLine(
+            QPointF(cx, 0),
+            QPointF(cx, r.bottom())
+        )
+
+        # Ruler handle.
+        head = QPolygonF([
+            QPointF(cx - 7, -RULER_H),
+            QPointF(cx + 7, -RULER_H),
+            QPointF(cx + 7, -10),
+            QPointF(cx, 0),
+            QPointF(cx - 7, -10),
+        ])
+
+        painter.setBrush(QColor("#66F7FF"))
+        painter.setPen(QPen(QColor("#101719"), 1.2))
+        painter.drawPolygon(head)
+
+        painter.restore()
 
 class _RulerItem(QGraphicsRectItem):
     def __init__(self, timeline_view: "TimelineView"):
@@ -270,9 +337,8 @@ class TimelineView(QGraphicsView):
             QGraphicsView.ViewportAnchor.AnchorUnderMouse
         )
 
-        self._cursor_item = QGraphicsRectItem(0, 0, 2, 1)
-        self._cursor_item.setBrush(QBrush(QColor(PLAYHEAD_FILL)))
-        self._cursor_item.setPen(QPen(QColor(PLAYHEAD_BORDER), 1))
+        self._cursor_item = _PlayheadItem()
+        self._cursor_item.setRect(0, 0, 2, 1)
         self._cursor_item.setZValue(10)
         self.scene.addItem(self._cursor_item)
 

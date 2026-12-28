@@ -1,4 +1,4 @@
-import os
+﻿import os
 from PySide6.QtCore import Qt, QRectF, QPointF, QMimeData
 from PySide6.QtGui import QDrag
 from PySide6.QtGui import (
@@ -87,7 +87,23 @@ class EditorUI:
     def build(self):
         window = self.window
         window.setWindowTitle('Nako Editor')
-        window.resize(1450, 900)
+
+        # --- Tamaño inicial adaptado al área disponible ---
+        screen = QApplication.primaryScreen()
+        avail = screen.availableGeometry() if screen else None
+        if avail is not None:
+            w = min(1600, max(1, int(avail.width() * 0.92)))
+            h = min(960, max(1, int(avail.height() * 0.90)))
+        else:
+            w, h = 1280, 800
+
+        window.resize(w, h)
+        if avail is not None:
+            window.move(
+                avail.x() + max(0, (avail.width() - w) // 2),
+                avail.y() + max(0, (avail.height() - h) // 2),
+            )
+
         window.setStyleSheet(self._load_stylesheet())
 
         central = QWidget()
@@ -96,21 +112,66 @@ class EditorUI:
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
+        # 1) Top bar
         root.addWidget(self._build_top_bar())
-        
+
+        # 2) Body: rail + drawer + stage (sin timeline)
         body = QWidget()
         body_layout = QHBoxLayout(body)
+        body.setMinimumHeight(280)
         self.body_layout = body_layout
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(0)
-        root.addWidget(body, 1)
+
+        from PySide6.QtWidgets import QSplitter
 
         body_layout.addWidget(self._build_rail())
-        body_layout.addWidget(self._build_drawer())
-        
+
+        workspace = QSplitter(Qt.Orientation.Horizontal)
+        workspace.setObjectName("workspaceSplitter")
+        workspace.setChildrenCollapsible(False)
+
+        drawer = self._build_drawer()
         center_wrap = self._build_center_area()
         self.center_wrap = center_wrap
-        body_layout.addWidget(center_wrap, 1)
+        drawer.setMinimumWidth(170)
+        drawer.setMaximumWidth(300)
+        center_wrap.setMinimumWidth(360)
+
+        workspace.addWidget(drawer)
+        workspace.addWidget(center_wrap)
+        workspace.setStretchFactor(0, 0)
+        workspace.setStretchFactor(1, 1)
+        workspace.setHandleWidth(5)
+
+        self.workspace_splitter = workspace
+        body_layout.addWidget(workspace, 1)
+
+        # 3) Timeline a ancho completo
+        tl_wrap = QWidget()
+        tl_wrap_layout = QVBoxLayout(tl_wrap)
+        tl_wrap_layout.setContentsMargins(0, 0, 0, 0)
+        tl_wrap_layout.setSpacing(0)
+        tl_wrap_layout.addWidget(self._build_timeline_container(), 1)
+        self.timeline_full_wrap = tl_wrap
+
+        from PySide6.QtWidgets import QSplitter
+        splitter = QSplitter(Qt.Orientation.Vertical)
+        splitter.setObjectName("mainSplitter")
+        splitter.setChildrenCollapsible(False)
+        splitter.addWidget(body)
+        splitter.addWidget(tl_wrap)
+        splitter.setStretchFactor(0, 65)
+        splitter.setStretchFactor(1, 35)
+        splitter.setHandleWidth(6)
+
+        usable = max(400, h - 44)
+        splitter.setSizes([
+            int(usable * 0.65),
+            int(usable * 0.35),
+        ])
+        self.main_splitter = splitter
+        root.addWidget(splitter, 1)
 
         if "media" in self.rail_buttons:
             self.rail_buttons["media"].setChecked(True)
@@ -119,18 +180,20 @@ class EditorUI:
     def _build_top_bar(self):
         top_bar = QFrame()
         top_bar.setObjectName('topBar')
-        top_bar.setFixedHeight(48)
+        top_bar.setFixedHeight(44)
         layout = QHBoxLayout(top_bar)
-        layout.setContentsMargins(12, 6, 12, 6)
-        layout.setSpacing(10)
+        layout.setContentsMargins(12, 4, 12, 4)
+        layout.setSpacing(8)
 
         lbl = QLabel('Nako Editor')
         lbl.setObjectName("editorTitle")
         layout.addWidget(lbl)
 
-        layout.addStretch()
+        layout.addSpacing(18)
         layout.addWidget(self._btn('Guardar', click=self.window.save_project))
         layout.addWidget(self._btn('Abrir', click=self.window.load_project))
+        layout.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))
+        layout.addStretch()
         return top_bar
 
     def _build_rail(self):
@@ -158,7 +221,8 @@ class EditorUI:
     def _build_drawer(self):
         drawer = QFrame()
         drawer.setObjectName('drawer')
-        drawer.setFixedWidth(250)
+        drawer.setMinimumWidth(180)
+        drawer.setMaximumWidth(350)
         layout = QVBoxLayout(drawer)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
@@ -188,13 +252,12 @@ class EditorUI:
 
     def _build_center_area(self):
         wrap = QWidget()
+        wrap.setObjectName("centerArea")
         layout = QVBoxLayout(wrap)
         self.center_layout = layout
         layout.setContentsMargins(10, 10, 10, 10)
         layout.setSpacing(10)
-        
         layout.addWidget(self._build_stage(), 1)
-        layout.addWidget(self._build_timeline_container())
         return wrap
 
     def _build_media_panel(self):
@@ -261,6 +324,7 @@ class EditorUI:
     def _build_stage(self):
         stage = QFrame()
         stage.setObjectName('stage')
+        stage.setMinimumHeight(260)
         layout = QVBoxLayout(stage)
         layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(8)
@@ -335,43 +399,43 @@ class EditorUI:
         return stage
 
     def _build_timeline_container(self):
+
         tl_container = QFrame()
         self.timeline_container = tl_container
         tl_container.setObjectName('timelineContainer')
+        tl_container.setMinimumHeight(180)
         tl_v = QVBoxLayout(tl_container)
         tl_v.setContentsMargins(0, 0, 0, 0)
         tl_v.setSpacing(0)
 
         tool_bar = QFrame()
         tool_bar.setObjectName('timelineToolbar')
-        tool_bar.setFixedHeight(42)
+        tool_bar.setFixedHeight(38)
         tool_layout = QHBoxLayout(tool_bar)
-        tool_layout.setContentsMargins(12, 4, 12, 4)
-        tool_layout.setSpacing(8)
+        tool_layout.setContentsMargins(10, 2, 10, 2)
+        tool_layout.setSpacing(6)
 
-        # Izquierda
         edit_lbl = QLabel('EDIT')
         edit_lbl.setObjectName("editLabel")
         tool_layout.addWidget(edit_lbl)
-        
-        split_btn = self._btn('✂  Split', 'purple', self.window.split_selected_clip, fixed_size=(None, 30))
+
+        split_btn = self._btn('Ã¢Å“â€š  Split', 'purple', self.window.split_selected_clip, fixed_size=(None, 28))
         split_btn.setToolTip('Split selected clip at playhead (S)')
         tool_layout.addWidget(split_btn)
-        
+
         hint = QLabel('S')
         hint.setObjectName("shortcutHint")
         tool_layout.addWidget(hint)
-        
-        tool_layout.addWidget(self._btn('\uFF0B Pista', click=self.window.add_audio_track, fixed_size=(None, 30)))
-        tool_layout.addWidget(self._btn('\uFF0D Pista', click=self.window.remove_audio_track, fixed_size=(None, 30)))
-        
+
+        tool_layout.addWidget(self._btn('\uFF0B Pista', click=self.window.add_audio_track, fixed_size=(None, 28)))
+        tool_layout.addWidget(self._btn('\uFF0D Pista', click=self.window.remove_audio_track, fixed_size=(None, 28)))
+
         tool_layout.addStretch()
 
-        # Derecha (Zoom)
-        zoom_out = self._btn("−", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(32, 26))
-        zoom_in = self._btn("+", click=lambda: self.window.timeline.zoom_in() if hasattr(self.window, 'timeline') else None, fixed_size=(32, 26))
-        zoom_fit = self._btn("Fit", click=lambda: self.window.timeline.zoom_fit() if hasattr(self.window, 'timeline') else None, fixed_size=(42, 26))
-        
+        zoom_out = self._btn("Ã¢Ë†â€™", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
+        zoom_in  = self._btn("+",  click=lambda: self.window.timeline.zoom_in()  if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
+        zoom_fit = self._btn("Fit",click=lambda: self.window.timeline.zoom_fit() if hasattr(self.window, 'timeline') else None, fixed_size=(40, 24))
+
         tool_layout.addWidget(zoom_out)
         tool_layout.addWidget(zoom_in)
         tool_layout.addWidget(zoom_fit)
@@ -381,22 +445,42 @@ class EditorUI:
         return tl_container
 
     def finish_timeline(self):
-        if self.timeline_container.parent() is None:
-             self.center_layout.addWidget(self.timeline_container, 0)
-        
+        if getattr(self, "_right_rail_added", False):
+            return
         right_rail = QFrame()
         right_rail.setObjectName("rightRail")
-        right_rail.setFixedWidth(64)
+        right_rail.setMinimumWidth(150)
+        right_rail.setMaximumWidth(280)
         rr_layout = QVBoxLayout(right_rail)
         rr_layout.setContentsMargins(4, 12, 4, 12)
-        
-        sub_lbl = QLabel("CC\nSubtÃ­tulos")
+        sub_lbl = QLabel("Subtítulos")
         sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub_lbl.setObjectName("subtitleLabel")
         rr_layout.addWidget(sub_lbl)
         rr_layout.addStretch()
-        
-        self.body_layout.addWidget(right_rail)
+        self.workspace_splitter.addWidget(right_rail)
+
+        right_index = self.workspace_splitter.indexOf(right_rail)
+        self.workspace_splitter.setCollapsible(right_index, True)
+        self.workspace_splitter.setStretchFactor(right_index, 0)
+        self.workspace_splitter.setHandleWidth(5)
+
+        workspace_width = self.workspace_splitter.width()
+
+        drawer_width = min(250, max(170, int(workspace_width * 0.22)))
+        right_width = 180
+        center_width = max(
+            360,
+            workspace_width - drawer_width - right_width
+        )
+
+        self.workspace_splitter.setSizes([
+            drawer_width,
+            center_width,
+            right_width,
+        ])
+
+        self._right_rail_added = True
 
     def select_rail(self, key):
         for k, button in self.rail_buttons.items():
@@ -410,3 +494,7 @@ class EditorUI:
         
         self.drawer_title.setText(titles.get(key, ""))
         self.stack.setCurrentIndex(indices.get(key, 0)) 
+
+
+
+
