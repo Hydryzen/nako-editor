@@ -1,6 +1,7 @@
 # Nako Editor
 
 Nako Editor is an experimental video editor built with Python and C++.
+<img width="959" height="475" alt="nako" src="https://github.com/user-attachments/assets/8f2954d1-1176-47eb-b73d-0817186007a9" />
 
 ## Features
 
