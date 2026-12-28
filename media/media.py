@@ -1,3 +1,4 @@
+from runtime_paths import ffprobe_path
 import math
 import subprocess
 import shutil
@@ -58,7 +59,7 @@ def probe_info(path: str):
     try:
         r = subprocess.run(
             [
-                "ffprobe",
+                ffprobe_path(),
                 "-v", "error",
                 "-show_entries", "format=duration",
                 "-of", "csv=p=0",

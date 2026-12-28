@@ -21,6 +21,7 @@ from PySide6.QtGui import QImage, QPixmap, QPen, QBrush, QColor, QPainter, QFont
 from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFileDialog, QGraphicsView, QGraphicsScene, QGraphicsRectItem, QGraphicsLineItem, QMessageBox, QComboBox, QDoubleSpinBox, QInputDialog, QFrame, QSizePolicy, QStackedWidget, QToolButton, QCheckBox, QScrollArea, QGridLayout, QMenu, QSlider, QDialog, QDialogButtonBox
 import ctypes
 from debugger import info, exception
+from runtime_paths import resource_path, ffmpeg_path
 from project.history import recorded
 
 class Frame(ctypes.Structure):
@@ -592,7 +593,7 @@ class MainWindow(QMainWindow):
         if not self.project.clips:
             QMessageBox.warning(self, 'Sin clips', 'Agrega al menos un clip primero.')
             return
-        if not shutil.which('ffmpeg'):
+        if not ffmpeg_path():
             QMessageBox.critical(self, 'FFmpeg faltante', 'Instala FFmpeg: winget install Gyan.FFmpeg')
             return
         resolution_dialog = ExportResolutionDialog(self)
@@ -610,10 +611,7 @@ class MainWindow(QMainWindow):
         except Exception as e:
             QMessageBox.critical(self, 'Error al exportar', str(e))
 if __name__ == '__main__':
-    engine_path = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        "engine", "out", "engine.dll"
-    )
+    engine_path = resource_path("engine", "out", "engine.dll")
 
     _engine_dll_directory = os.add_dll_directory(
     os.path.dirname(engine_path)

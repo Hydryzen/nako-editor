@@ -1,3 +1,4 @@
+from runtime_paths import ffmpeg_path, ffprobe_path
 import json
 import math
 import os
@@ -24,7 +25,7 @@ def _probe_media_meta(path: str, cache: dict) -> tuple[bool, float]:
     if ext in IMAGE_EXTENSIONS:
         cache[path] = (False, 0.0)
         return cache[path]
-    if not shutil.which("ffprobe"):
+    if not ffprobe_path():
         cache[path] = (True, 0.0)
         return cache[path]
 
@@ -33,7 +34,7 @@ def _probe_media_meta(path: str, cache: dict) -> tuple[bool, float]:
     try:
         r_a = subprocess.run(
             [
-                "ffprobe", "-v", "error",
+                ffprobe_path(), "-v", "error",
                 "-select_streams", "a:0",
                 "-show_entries", "stream=codec_type",
                 "-of", "csv=p=0",
@@ -48,7 +49,7 @@ def _probe_media_meta(path: str, cache: dict) -> tuple[bool, float]:
     try:
         r_d = subprocess.run(
             [
-                "ffprobe", "-v", "error",
+                ffprobe_path(), "-v", "error",
                 "-show_entries", "format=duration",
                 "-of", "csv=p=0",
                 path,
@@ -74,7 +75,7 @@ def _probe_size(path: str) -> tuple[int, int]:
     try:
         r = subprocess.run(
             [
-                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                ffprobe_path(), "-v", "error", "-select_streams", "v:0",
                 "-show_entries", "stream=width,height:stream_side_data=rotation",
                 "-of", "json", path,
             ],
@@ -191,7 +192,7 @@ def _append_audio_transition_fades(a_chain, ext_start, left_plan, right_plan):
 
 
 def export_project(project, output_path: str, output_res: tuple = None):
-    if not shutil.which("ffmpeg"):
+    if not ffmpeg_path():
         raise RuntimeError(
             "FFmpeg not found in PATH. Install: winget install Gyan.FFmpeg"
         )
@@ -434,20 +435,38 @@ def export_project(project, output_path: str, output_res: tuple = None):
         audio_out = "abase"
 
     cmd = [
-        "ffmpeg", "-y",
+        ffmpeg_path(), "-y",
         *inputs,
         "-filter_complex", ";".join(filters),
         "-map", "[vout]",
         "-map", f"[{audio_out}]",
         "-t", f"{total_duration:.6f}",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "23",
+        "-c:v", "libopenh264",
+        "-b:v", "5M",
+        "-maxrate", "8M",
+        "-bufsize", "10M",
         "-c:a", "aac",
         "-b:a", "128k",
         output_path,
     ]
     try:
-        subprocess.run(cmd, check=True)
+        result = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace"
+        )
+        if result.returncode != 0:
+            from pathlib import Path
+            log_path = Path.home() / "Desktop" / "nako_ffmpeg_error.txt"
+            log_path.write_text(
+                            result.stdout + "\n" + result.stderr,
+                            encoding="utf-8"
+                        )
+            raise RuntimeError(
+                f"Error de FFmpeg ({result.returncode}).\n"
+                f"Diagnóstico guardado en:\n{log_path}"
+            )
     finally:
         remove_text_temp(text_dir)

@@ -1,3 +1,4 @@
+from runtime_paths import ffmpeg_path
 import os
 import subprocess
 import array
@@ -28,7 +29,7 @@ def _extract_raw_peaks(path: str, target_buckets: int = 2000) -> Tuple[List[floa
 
     try:
         cmd = [
-            'ffmpeg', '-i', path,
+            ffmpeg_path(), '-i', path,
             '-vn',                 # sin video
             '-ac', '1',            # mono
             '-ar', '8000',         # 8kHz es suficiente para visualizar
