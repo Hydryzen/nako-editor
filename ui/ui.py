@@ -188,12 +188,12 @@ class EditorUI:
         lbl = QLabel('Nako Editor')
         lbl.setObjectName("editorTitle")
         layout.addWidget(lbl)
+        layout.addWidget(self._btn('Nuevo Proyecto', click=self.window.new_project))
 
-        layout.addSpacing(18)
+        layout.addStretch()
         layout.addWidget(self._btn('Guardar', click=self.window.save_project))
         layout.addWidget(self._btn('Abrir', click=self.window.load_project))
         layout.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))
-        layout.addStretch()
         return top_bar
 
     def _build_rail(self):
@@ -419,7 +419,7 @@ class EditorUI:
         edit_lbl.setObjectName("editLabel")
         tool_layout.addWidget(edit_lbl)
 
-        split_btn = self._btn('Ã¢Å“â€š  Split', 'purple', self.window.split_selected_clip, fixed_size=(None, 28))
+        split_btn = self._btn('Split', 'purple', self.window.split_selected_clip, fixed_size=(None, 28))
         split_btn.setToolTip('Split selected clip at playhead (S)')
         tool_layout.addWidget(split_btn)
 
@@ -432,7 +432,7 @@ class EditorUI:
 
         tool_layout.addStretch()
 
-        zoom_out = self._btn("Ã¢Ë†â€™", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
+        zoom_out = self._btn("-", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
         zoom_in  = self._btn("+",  click=lambda: self.window.timeline.zoom_in()  if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
         zoom_fit = self._btn("Fit",click=lambda: self.window.timeline.zoom_fit() if hasattr(self.window, 'timeline') else None, fixed_size=(40, 24))
 

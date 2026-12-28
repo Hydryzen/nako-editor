@@ -117,7 +117,18 @@ class MainWindow(QMainWindow):
         self.timeline = TimelineView(self.project, self.ui.preview, self.on_cursor_moved, self.preview_clip_at)
         self.playback = PlaybackController(parent=self, preview=self.ui.preview, get_project=lambda: self.project, get_timeline=lambda: self.timeline, on_time_changed=self.update_time_label, on_playing_changed=self.ui.play_btn.set_playing)
         self.timeline.on_history_applied = self._on_history_applied
+        self.history.stack.cleanChanged.connect(
+            lambda clean: setattr(self, 'project_modified', not clean)
+        )
         self.timeline.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.project_modified = False
+
+        self.history.stack.cleanChanged.connect(
+            lambda clean: setattr(self, "project_modified", not clean)
+        )
+
+        self.history.stack.setClean()
+        self.history.stack.setClean()
         self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
         self.split_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.split_shortcut.activated.connect(self.split_selected_clip)
@@ -149,6 +160,32 @@ class MainWindow(QMainWindow):
         if before == after:
             QMessageBox.information(self, 'Pista no eliminada', 'La última pista está ocupada por un audio o es la única.\nMueve o elimina esos audios primero.')
 
+    def new_project(self):
+        if self.project_modified or self.media_files:
+            answer = QMessageBox.question(
+                self,
+                'Nuevo proyecto',
+                '¿Estás seguro de que quieres iniciar un nuevo proyecto? '
+                'Se perderán los cambios no guardados.',
+                QMessageBox.StandardButton.Yes |
+                QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No
+            )
+
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+
+        self.playback.stop()
+
+        self.project = Project()
+        self.timeline.set_project(self.project)
+        self.history.stack.setClean()
+
+        self.media_files.clear()
+        self.refresh_media_grid()
+        self.preview_clip_at(0.0)
+        self.update_time_label(0.0, self.timeline.total_duration())
+        
     def _install_global_shortcuts(self):
         for keys, slot in (
             ('Ctrl+Z', lambda: self.history.undo()),
@@ -175,6 +212,9 @@ class MainWindow(QMainWindow):
 
     def _on_volume_changed(self, value):
         self.playback.set_volume(value)
+
+    def mark_project_modified(self):
+        self.project_modified = True
 
     def _get_probe(self, path: str) -> Tuple[float, str]:
         if path not in self._probe_cache:
@@ -316,6 +356,7 @@ class MainWindow(QMainWindow):
         path, _ = QFileDialog.getSaveFileName(self, 'Guardar proyecto', 'project.meproj', 'Project (*.meproj *.json)')
         if path:
             self.project.save(path)
+            self.history.stack.setClean()
             QMessageBox.information(self, 'Guardado', f'Proyecto guardado en:\n{path}')
 
     def load_project(self):
@@ -329,6 +370,11 @@ class MainWindow(QMainWindow):
             if os.path.isfile(source) and source not in self.media_files:
                 self.media_files.append(source)
         self.timeline.set_project(self.project)
+        self.history.stack.setClean()
+        self.history.clear()
+        self.history.stack.setClean()
+        self.history.clear()
+        self.history.stack.setClean()
         self.refresh_media_grid()
         self.preview_clip_at(0.0)
         self.update_time_label(0.0, self.timeline.total_duration())
