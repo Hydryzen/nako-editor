@@ -234,6 +234,15 @@ class ClipItem(QGraphicsRectItem):
             90 * 16
         )
 
+        # Indicador de efectos activos
+        if any(e.get("enabled", True) for e in self.clip.effects) and r.width() >= 30:
+            badge = QRectF(r.right() - 24, r.top() + 3, 20, 13)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(theme_color('accent', '#00D9EE'))
+            painter.drawRoundedRect(badge, 3, 3)
+            painter.setPen(QColor('#101719'))
+            painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, 'fx')
+
         # Selection
         if self.isSelected():
 

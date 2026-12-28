@@ -216,7 +216,8 @@ class EditorUI:
         for key, label, kind in [
             ('media', 'Mi multimedia', 'media'), ('library', 'Biblioteca', 'library'),
             ('templates', 'Plantillas', 'templates'), ('text', 'Texto', 'text'),
-            ('transitions', 'Transiciones', 'transitions')
+            ('transitions', 'Transiciones', 'transitions'),
+            ('effects', 'Efectos', 'effects')
         ]:
             rb = RailButton(kind, label)
             rb.clicked.connect(lambda checked, k=key: self.select_rail(k))
@@ -497,9 +498,11 @@ class EditorUI:
         titles = {
             "media": "Mi multimedia", "library": "Biblioteca de contenido",
             "templates": "Plantillas", "text": "Texto", "transitions": "Transiciones",
+            "effects": "Efectos",
         }
         indices = {"media": 0, "transitions": 1, "library": 2, "templates": 3, "text": 4}
         
+        indices["effects"] = getattr(self, "effects_page", 0)
         self.drawer_title.setText(titles.get(key, ""))
         self.stack.setCurrentIndex(indices.get(key, 0)) 
 

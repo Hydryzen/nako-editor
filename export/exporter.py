@@ -1,4 +1,5 @@
 from runtime_paths import ffmpeg_path, ffprobe_path
+from effects.stack import ffmpeg_filters
 import json
 import math
 import os
@@ -291,6 +292,9 @@ def export_project(project, output_path: str, output_res: tuple = None):
             v_chain.append(f"scale={draw_w}:{draw_h}")
         else:
             v_chain.append(f"scale={w}:{h}:force_original_aspect_ratio=decrease")
+
+        # Efectos del clip (antes de opacidad y rotación, igual que la preview)
+        v_chain.extend(ffmpeg_filters(clip.effects, f"fx{i}"))
 
         # Opacidad
         raw_opacity = getattr(clip, "opacity", 1.0)

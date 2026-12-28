@@ -103,6 +103,7 @@ class TimelineEditing:
 
         right = copy.copy(clip)
         right.id = str(uuid.uuid4())
+        right.effects = copy.deepcopy(clip.effects)
         right.timeline_start = sec
         right.source_in = source_split
         right.source_out = clip.source_out

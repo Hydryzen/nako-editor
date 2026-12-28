@@ -1,3 +1,4 @@
+from effects.preview import EffectCache
 from runtime_paths import ffprobe_path
 import math
 import subprocess
@@ -325,6 +326,7 @@ class PreviewWidget(QLabel):
         self._cap_path = None
         self._video_frame = None
         self._video_frames = {}
+        self._fx_cache = EffectCache()
 
     def _get_canvas_size(self):
         if callable(self._get_resolution):
@@ -406,6 +408,7 @@ class PreviewWidget(QLabel):
         self._image_natural_size = None
         self._video_frame = None
         self._video_frames = {}
+        self._fx_cache.clear()
         self.clear()
         self.update()
 
@@ -549,15 +552,24 @@ class PreviewWidget(QLabel):
                 target = QRectF(-draw_width / 2.0, -draw_height / 2.0, draw_width, draw_height)
             else:
                 target = QRectF(x, y, draw_width, draw_height)
-            painter.drawImage(target, qimage)
+            painter.drawImage(target, self._fx_cache.apply(
+                key, qimage, getattr(clip, "effects", None), (draw_width, draw_height)
+            ))
             if white > 0.0:
                 painter.fillRect(target, QColor(255, 255, 255, round(min(1.0, white) * 255)))
             painter.restore()
 
         painter.end()
 
+        self._fx_cache.retain(self._layer_rects)
         self._sync_selected_layer_state()
         self._display_canvas_image(canvas)
+
+    def refresh_effects(self):
+        """Redibuja los fotogramas ya decodificados tras cambiar un efecto."""
+        if self._active_clips:
+            self._render_image_layers()
+            self.update()
 
     def _sync_active_clips_selection(self, new_clips):
         self._active_clips = new_clips

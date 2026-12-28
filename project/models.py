@@ -5,6 +5,8 @@ import math
 import re
 import uuid
 
+from effects.stack import sanitize_effects
+
 
 def _filter_dataclass_fields(cls, data: dict) -> dict:
     valid = {f.name for f in fields(cls)}
@@ -36,6 +38,7 @@ class Clip:
     height: Optional[float] = None
     rotation: float = 0.0
     opacity: float = 1.0
+    effects: list = field(default_factory=list)   # ver effects.stack; en orden de aplicación
 
     @property
     def duration(self) -> float:
@@ -142,7 +145,9 @@ class Project:
         for c in data.get("clips", []):
             filtered = _filter_dataclass_fields(Clip, c)
             try:
-                clips.append(Clip(**filtered))
+                clip = Clip(**filtered)
+                clip.effects = sanitize_effects(clip.effects)
+                clips.append(clip)
             except TypeError as e:
                 print(f"[Project.load] clip inválido, ignorado: {e}")
 

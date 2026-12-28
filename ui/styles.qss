@@ -367,3 +367,39 @@ QSplitter#mainSplitter::handle {
 QSplitter#mainSplitter::handle:hover {
     background: #00A8B8;
 }
+
+/* --- Panel de efectos --- */
+QListWidget#effectList {
+    background: #202328;
+    border: 1px solid #414B54;
+    border-radius: 6px;
+}
+
+QListWidget#effectList::item:hover,
+QListWidget#effectList::item:selected {
+    background: #12383F;
+    color: #66F7FF;
+}
+
+QPushButton#effectButton {
+    padding: 4px;
+}
+
+QLabel#effectTarget {
+    color: #9BAEB5;
+}
+
+QScrollArea#effectsScroll,
+QScrollArea#effectsScroll > QWidget,
+QScrollArea#effectsScroll > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+
+QLineEdit#effectSearch {
+    background: #202328;
+    border: 1px solid #414B54;
+    border-radius: 6px;
+    padding: 4px 6px;
+    color: #DCE5E8;
+}

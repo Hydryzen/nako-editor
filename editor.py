@@ -138,6 +138,8 @@ class MainWindow(QMainWindow):
         self._install_global_shortcuts()
         from ui.text_tool import install_text_tool
         install_text_tool(self)
+        from ui.effects_panel import install_effects_panel
+        install_effects_panel(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)

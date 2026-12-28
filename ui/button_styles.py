@@ -54,6 +54,12 @@ def draw_icon(painter, kind, cx, cy, color):
         path.lineTo(10, -5)
         path.moveTo(0, -5)
         path.lineTo(0, 8)
+    elif kind == "effects":
+        path.moveTo(-2, -11)
+        for x, y in [(1, -3), (9, 0), (1, 3), (-2, 11), (-5, 3), (-11, 0), (-5, -3)]:
+            path.lineTo(x, y)
+        path.closeSubpath()
+        path.addEllipse(QRectF(5, -10, 5, 5))
     elif kind == "transitions":
         path.moveTo(-11, -6)
         path.lineTo(-11, 7)
