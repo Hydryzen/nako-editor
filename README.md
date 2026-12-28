@@ -5,11 +5,14 @@ Nako Editor is an experimental video editor built with Python and C++.
 
 ## Features
 
-- Timeline-based video editing.
-- Media and clip management.
-- Audio playback engine.
+- Multi-track video and audio editing.
+- Timeline-based clip management.
+- Native audio playback engine.
 - Video playback and preview.
-- Basic transitions and video export.
+- Audio waveform visualization.
+- Basic transitions.
+- FFmpeg-based MP4 export.
+  
 
 The project is under active development. Features and internal architecture may change.
 
