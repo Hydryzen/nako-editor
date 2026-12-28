@@ -13,6 +13,13 @@ EDGE = 7.0
 SNAP_PX = 8.0
 MIN_DURATION = 0.1
 
+from timeline.theme import (
+    TEXT_CLIP_BACKGROUND, TEXT_CLIP_BORDER,
+    TEXT_CLIP_SELECTED_BORDER, TEXT_CLIP_TEXT,
+    TEXT_LANE_BACKGROUND, TEXT_ACCENT, TEXT_LANE_TEXT,
+)
+
+
 
 def text_lanes(project) -> int:
     return max((c.track + 1 for c in project.text_clips), default=0)
@@ -66,13 +73,13 @@ class TextTimelineItem(QGraphicsRectItem):
 
     def paint(self, painter, _option, _widget=None):
         rect = self.rect()
-        painter.setBrush(QBrush(QColor("#7c4a12")))
-        painter.setPen(QPen(QColor("#ffffff" if self.isSelected() else "#f59e0b"), 1.5))
+        painter.setBrush(QBrush(QColor(TEXT_CLIP_BACKGROUND)))
+        painter.setPen(QPen(QColor(TEXT_CLIP_SELECTED_BORDER if self.isSelected() else TEXT_CLIP_BORDER), 1.5))
         painter.drawRoundedRect(rect, 4, 4)
         font = QFont()
         font.setPointSize(8)
         painter.setFont(font)
-        painter.setPen(QColor("#fff7ed"))
+        painter.setPen(QColor(TEXT_CLIP_TEXT))
         label = "T  " + " ".join(self.clip.text.split())
         inner = rect.adjusted(8, 0, -8, 0)
         label = painter.fontMetrics().elidedText(label, Qt.TextElideMode.ElideRight, int(inner.width()))
@@ -207,7 +214,7 @@ def draw_text_headers(painter, view, width, height):
         if y + TEXT_H < 0 or y > height:
             continue
         area = QRectF(0, y, width - 1, TEXT_H)
-        painter.fillRect(area, QColor("#2a2118"))
-        painter.fillRect(QRectF(0, y, 3, TEXT_H), QColor("#f59e0b"))
-        painter.setPen(QColor("#fde7c3"))
+        painter.fillRect(area, QColor(TEXT_LANE_BACKGROUND))
+        painter.fillRect(QRectF(0, y, 3, TEXT_H), QColor(TEXT_ACCENT))
+        painter.setPen(QColor(TEXT_LANE_TEXT))
         painter.drawText(area.adjusted(10, 0, -6, 0), Qt.AlignmentFlag.AlignVCenter, f"Texto {lanes - row}")

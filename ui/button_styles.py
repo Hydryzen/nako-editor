@@ -1,4 +1,4 @@
-﻿from PySide6.QtCore import Qt, QRectF, QPointF
+from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
     QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF
 )
@@ -61,8 +61,23 @@ class RailButton(QToolButton):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        if self.isChecked():
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor("#12383F"))
+            painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 8, 8)
+
+            painter.setBrush(QColor("#00D9EE"))
+            painter.drawRoundedRect(
+                QRectF(1, 9, 3, self.height() - 18), 1.5, 1.5
+            )
+
+        elif self.underMouse():
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor("#123038"))
+            painter.drawRoundedRect(self.rect().adjusted(1, 1, -1, -1), 8, 8)
         cx = self.width() / 2
-        color = QColor("#ffffff") if self.isChecked() else QColor("#b9b4d0")
+        color = QColor("#66F7FF") if self.isChecked() else QColor("#84969E")
 
         draw_icon(painter, self.icon_kind, cx, 24, color)
         painter.setPen(QPen(color))

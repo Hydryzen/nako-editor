@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from PySide6.QtCore import Qt, QMimeData
 from PySide6.QtGui import QDrag
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QLabel, QApplication
@@ -17,7 +18,8 @@ class MediaCard(QFrame):
         self.setObjectName("mediaCard")
         
         # Estilos específicos de tarjeta
-        self._update_style(False)
+        style_path = Path(__file__).with_name("media_card.qss")
+        self.setStyleSheet(style_path.read_text(encoding="utf-8"))
 
         v = QVBoxLayout(self)
         v.setContentsMargins(4, 4, 4, 4)

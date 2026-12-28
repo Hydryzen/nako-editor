@@ -2,6 +2,7 @@ import math
 import subprocess
 import shutil
 import os
+from pathlib import Path
 import cv2
 import ctypes
 from PySide6.QtCore import (
@@ -316,11 +317,8 @@ class PreviewWidget(QLabel):
             QSizePolicy.Policy.Expanding
         )
 
-        self.setStyleSheet("""
-            background-color: #000000;
-            border: 1px solid #262140;
-            border-radius: 8px;
-        """)
+        style_path = Path(__file__).with_name("media.qss")
+        self.setStyleSheet(style_path.read_text(encoding="utf-8"))
 
         self._cap = None
         self._cap_path = None

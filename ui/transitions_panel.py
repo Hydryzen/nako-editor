@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 from PySide6.QtCore import Qt, QMimeData, QPoint
 from PySide6.QtGui import QDrag, QPixmap, QPainter, QColor, QFont
 from PySide6.QtWidgets import (
@@ -21,20 +22,8 @@ class _TransitionCard(QFrame):
         self._press_pos = QPoint()
 
         self.setCursor(Qt.CursorShape.OpenHandCursor)
-        self._style = (
-            f"""
-            QFrame {{
-                background: #221e38;
-                border: 1px solid #38325c;
-                border-left: 4px solid {color_hex};
-                border-radius: 6px;
-            }}
-            QFrame:hover {{
-                background: #2b2548;
-                border-color: {color_hex};
-            }}
-            """
-        )
+        self.setObjectName("transitionCard")
+        self.setProperty("mediaType", media_type)
         self.set_selected(False)
 
         layout = QVBoxLayout(self)
@@ -42,16 +31,17 @@ class _TransitionCard(QFrame):
         layout.setSpacing(2)
 
         lbl_title = QLabel(title)
-        lbl_title.setStyleSheet("font-weight: 600; color: #f3f0ff; border: none; background: transparent;")
+        lbl_title.setObjectName("transitionTitle")
         lbl_sub = QLabel(subtitle)
-        lbl_sub.setStyleSheet("font-size: 11px; color: #a7a0c8; border: none; background: transparent;")
+        lbl_sub.setObjectName("transitionSubtitle")
         layout.addWidget(lbl_title)
         layout.addWidget(lbl_sub)
 
     def set_selected(self, selected: bool):
-        extra = "QFrame { background: #3a3163; border-color: #fde047; }" if selected else ""
-        self.setStyleSheet(self._style + extra)
-
+        self.setProperty("selected", bool(selected))
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.update()
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self._press_pos = event.position().toPoint()
@@ -101,13 +91,15 @@ class TransitionsPanel(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        style_path = Path(__file__).with_name("transitions_panel.qss")
+        self.setStyleSheet(style_path.read_text(encoding="utf-8"))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
         hint = QLabel("Arrastra una transición sobre el corte entre dos clips consecutivos de la misma pista:")
         hint.setWordWrap(True)
-        hint.setStyleSheet("color: #9e96c4; font-size: 11px;")
+        hint.setObjectName("transitionHint")
         layout.addWidget(hint)
 
         dur_row = QHBoxLayout()
@@ -167,7 +159,7 @@ class TransitionsPanel(QWidget):
         scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setMinimumHeight(260)
-        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        scroll.setObjectName("transitionScroll")
         scroll.setWidget(cards)
         layout.addWidget(scroll, 1)
 

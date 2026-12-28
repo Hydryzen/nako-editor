@@ -24,6 +24,14 @@ VIDEO_AUDIO_GAP = AUDIO_Y - (TRACK_Y + CLIP_H)
 AUDIO_LANE_GAP = 8
 AUDIO_LANE_HEIGHT = AUDIO_H + AUDIO_LANE_GAP
 
+from timeline.theme import (
+    CLIP_BACKGROUND, CLIP_BORDER, CLIP_SELECTION,
+    AUDIO_CLIP_BACKGROUND, AUDIO_CLIP_BORDER,
+    AUDIO_VOLUME_OVERLAY, AUDIO_VOLUME_LINE,
+    AUDIO_WAVEFORM, AUDIO_LABEL, CONTROL_LINE,
+)
+
+
 
 # ────────────────────────────────────────────────────────────
 # VIDEO CLIP ITEM
@@ -68,8 +76,8 @@ class ClipItem(QGraphicsRectItem):
         self.setRect(0, 0, w, CLIP_H)
         self.setPos(clip.timeline_start * pps, y)
 
-        self.setBrush(QBrush(QColor("#1c1830")))
-        self.setPen(QPen(QColor("#322b52"), 1.5))
+        self.setBrush(QBrush(QColor(CLIP_BACKGROUND)))
+        self.setPen(QPen(QColor(CLIP_BORDER), 1.5))
 
         self.setFlag(
             QGraphicsRectItem.GraphicsItemFlag.ItemIsMovable,
@@ -168,7 +176,7 @@ class ClipItem(QGraphicsRectItem):
 
         # Relleno translúcido debajo de la línea
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(155, 107, 255, 75))
+        painter.setBrush(QColor(*AUDIO_VOLUME_OVERLAY))
 
         painter.drawRect(
             QRectF(
@@ -180,7 +188,7 @@ class ClipItem(QGraphicsRectItem):
         )
 
         # Línea de volumen
-        painter.setPen(QPen(QColor("#ffffff"), 2))
+        painter.setPen(QPen(QColor(CONTROL_LINE), 2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
 
         painter.drawLine(
@@ -204,7 +212,7 @@ class ClipItem(QGraphicsRectItem):
         )
 
         painter.setPen(
-            QPen(QColor("#ffffff"), 1.5)
+            QPen(QColor(CONTROL_LINE), 1.5)
         )
 
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -234,7 +242,7 @@ class ClipItem(QGraphicsRectItem):
         if self.isSelected():
 
             painter.setPen(
-                QPen(QColor("#9b6bff"), 2)
+                QPen(QColor(CLIP_SELECTION), 2)
             )
 
             painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -644,8 +652,8 @@ class AudioBlockItem(QGraphicsRectItem):
 
         self.label = label
 
-        self.setBrush(QBrush(QColor("#2c3c8f")))
-        self.setPen(QPen(QColor("#4d64d6"), 1))
+        self.setBrush(QBrush(QColor(AUDIO_CLIP_BACKGROUND)))
+        self.setPen(QPen(QColor(AUDIO_CLIP_BORDER), 1))
 
         self.setZValue(2)
 
@@ -1003,7 +1011,7 @@ class AudioBlockItem(QGraphicsRectItem):
             bar_w = r.width() / len(peaks)
 
             wave_pen = QPen(
-                QColor("#a5b4fc"),
+                QColor(AUDIO_WAVEFORM),
                 max(1.0, bar_w * 0.6)
             )
 
@@ -1027,7 +1035,7 @@ class AudioBlockItem(QGraphicsRectItem):
             volume_y = self._volume_line_y()
 
             painter.setPen(
-                QPen(QColor("#f8fafc"), 2)
+                QPen(QColor(AUDIO_VOLUME_LINE), 2)
             )
 
             painter.drawLine(
@@ -1059,7 +1067,7 @@ class AudioBlockItem(QGraphicsRectItem):
                 )
 
                 painter.setPen(
-                    QPen(QColor("#e5e7eb"))
+                    QPen(QColor(AUDIO_LABEL))
                 )
 
                 painter.setFont(
@@ -1076,7 +1084,7 @@ class AudioBlockItem(QGraphicsRectItem):
         if self.isSelected():
 
             painter.setPen(
-                QPen(QColor("#9b6bff"), 2)
+                QPen(QColor(CLIP_SELECTION), 2)
             )
 
             painter.setBrush(Qt.BrushStyle.NoBrush)

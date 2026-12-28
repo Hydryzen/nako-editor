@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 from timeline.text_track import (
     TextTimelineItem, draw_text_headers, refresh_text_items, remove_selected_text,
     split_text, text_area_height, text_end,
@@ -7,6 +7,7 @@ import copy
 import uuid
 import os
 import json
+from pathlib import Path
 from typing import Optional
 from PySide6.QtCore import Qt, QRectF, QPointF, QEvent
 from PySide6.QtGui import (
@@ -29,6 +30,20 @@ from timeline.timecode import fmt_time
 from project.history import History, State, recorded, restore_model, snapshot_model
 from media.media import probe_info, cache_thumbnail, is_image_file
 
+from timeline.theme import (
+    RULER_BACKGROUND, RULER_BORDER, RULER_MINOR_TICK,
+    RULER_MAJOR_TICK, RULER_TEXT, SNAP_COLOR,
+    HEADER_BACKGROUND, HEADER_RULER_BACKGROUND, HEADER_TEXT,
+    TRACK_SEPARATOR,
+    VIDEO_LANE_BACKGROUND, VIDEO_LANE_PREVIEW, VIDEO_ACCENT, VIDEO_TEXT,
+    AUDIO_LANE_BACKGROUND, AUDIO_ACCENT, AUDIO_TEXT,
+    TIMELINE_BACKGROUND, PLAYHEAD_FILL, PLAYHEAD_BORDER,
+    DROP_PREVIEW_AUDIO, DROP_PREVIEW_VIDEO,
+    VIDEO_SCENE_BACKGROUND, VIDEO_SCENE_BORDER,
+    AUDIO_SCENE_BACKGROUND, AUDIO_SCENE_BORDER,
+)
+
+
 PPS_DEFAULT = 50
 RULER_H = 24
 TRACK_HEADER_WIDTH = 96
@@ -40,16 +55,16 @@ class _RulerItem(QGraphicsRectItem):
     def __init__(self, timeline_view: "TimelineView"):
         super().__init__(0, 0, 1, RULER_H)
         self.timeline_view = timeline_view
-        self.setBrush(QBrush(QColor("#171426")))
-        self.setPen(QPen(QColor("#2a2540"), 1))
+        self.setBrush(QBrush(QColor(RULER_BACKGROUND)))
+        self.setPen(QPen(QColor(RULER_BORDER), 1))
         self.setZValue(5)
 
     def paint(self, painter, option, widget=None):
         r = self.rect()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.fillRect(r, QColor("#171426"))
+        painter.fillRect(r, QColor(RULER_BACKGROUND))
 
-        painter.setPen(QPen(QColor("#2a2540"), 1))
+        painter.setPen(QPen(QColor(RULER_BORDER), 1))
         painter.drawLine(QPointF(r.left(), r.bottom()),
                          QPointF(r.right(), r.bottom()))
 
@@ -72,7 +87,7 @@ class _RulerItem(QGraphicsRectItem):
         while t * pps <= right:
             x = t * pps
             if x >= left:
-                painter.setPen(QPen(QColor("#3a3560"), 1))
+                painter.setPen(QPen(QColor(RULER_MINOR_TICK), 1))
                 painter.drawLine(QPointF(x, r.bottom() - 4),
                                  QPointF(x, r.bottom()))
             t += minor
@@ -81,9 +96,9 @@ class _RulerItem(QGraphicsRectItem):
         while t * pps <= right:
             x = t * pps
             if x >= left:
-                painter.setPen(QPen(QColor("#6d688a"), 1))
+                painter.setPen(QPen(QColor(RULER_MAJOR_TICK), 1))
                 painter.drawLine(QPointF(x, 0), QPointF(x, r.bottom()))
-                painter.setPen(QPen(QColor("#b9b4d0")))
+                painter.setPen(QPen(QColor(RULER_TEXT)))
                 painter.drawText(QRectF(x + 3, 2, 60, RULER_H - 4),
                                  Qt.AlignmentFlag.AlignLeft |
                                  Qt.AlignmentFlag.AlignVCenter,
@@ -92,7 +107,7 @@ class _RulerItem(QGraphicsRectItem):
 
         if self.timeline_view.snap_line.isVisible():
             sx = self.timeline_view.snap_line.line().x1()
-            painter.setBrush(QBrush(QColor("#ff6b9d")))
+            painter.setBrush(QBrush(QColor(SNAP_COLOR)))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawPolygon(QPolygonF([
                 QPointF(sx, RULER_H),
@@ -114,13 +129,13 @@ class _TrackHeaderWidget(QWidget):
         h = self.height()
 
         painter = QPainter(self)
-        painter.fillRect(0, 0, w, h, QColor("#161326"))
+        painter.fillRect(0, 0, w, h, QColor(HEADER_BACKGROUND))
 
         ruler_y = tv.mapFromScene(QPointF(0.0, 0.0)).y()
         if ruler_y + RULER_H >= 0 and ruler_y <= h:
             corner_rect = QRectF(0, ruler_y, w - 1, RULER_H)
-            painter.fillRect(corner_rect, QColor("#1b1730"))
-            painter.setPen(QColor("#8e86b0"))
+            painter.fillRect(corner_rect, QColor(HEADER_RULER_BACKGROUND))
+            painter.setPen(QColor(HEADER_TEXT))
             font = QFont()
             font.setPointSize(8)
             font.setBold(True)
@@ -130,7 +145,7 @@ class _TrackHeaderWidget(QWidget):
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                 "PISTAS",
             )
-            painter.setPen(QPen(QColor("#2e274b"), 1))
+            painter.setPen(QPen(QColor(TRACK_SEPARATOR), 1))
             painter.drawLine(0, int(ruler_y + RULER_H), w - 1, int(ruler_y + RULER_H))
 
         video_font = QFont()
@@ -148,13 +163,13 @@ class _TrackHeaderWidget(QWidget):
                 and i == tv._drag_preview_track
                 and i >= base_video_count
             )
-            bg = QColor("#28204a") if is_preview else QColor("#1f1a36")
+            bg = QColor(VIDEO_LANE_PREVIEW) if is_preview else QColor(VIDEO_LANE_BACKGROUND)
             painter.fillRect(row, bg)
-            painter.fillRect(QRectF(0, vy, 3, CLIP_H), QColor("#8b5cf6"))
-            painter.setPen(QPen(QColor("#2e274b"), 1))
+            painter.fillRect(QRectF(0, vy, 3, CLIP_H), QColor(VIDEO_ACCENT))
+            painter.setPen(QPen(QColor(TRACK_SEPARATOR), 1))
             painter.drawLine(0, int(vy + CLIP_H), w - 1, int(vy + CLIP_H))
             painter.setFont(video_font)
-            painter.setPen(QColor("#ede9fe"))
+            painter.setPen(QColor(VIDEO_TEXT))
             painter.drawText(
                 row.adjusted(10, 0, -6, 0),
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
@@ -171,19 +186,19 @@ class _TrackHeaderWidget(QWidget):
             if vy + AUDIO_H < 0 or vy > h:
                 continue
             row = QRectF(0, vy, w - 1, AUDIO_H)
-            painter.fillRect(row, QColor("#141e2e"))
-            painter.fillRect(QRectF(0, vy, 3, AUDIO_H), QColor("#2dd4bf"))
-            painter.setPen(QPen(QColor("#223247"), 1))
+            painter.fillRect(row, QColor(AUDIO_LANE_BACKGROUND))
+            painter.fillRect(QRectF(0, vy, 3, AUDIO_H), QColor(AUDIO_ACCENT))
+            painter.setPen(QPen(QColor(TRACK_SEPARATOR), 1))
             painter.drawLine(0, int(vy + AUDIO_H), w - 1, int(vy + AUDIO_H))
             painter.setFont(audio_font)
-            painter.setPen(QColor("#cbd5e1"))
+            painter.setPen(QColor(AUDIO_TEXT))
             painter.drawText(
                 row.adjusted(10, 0, -6, 0),
                 Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
                 f"Audio {j_idx + 1}",
             )
 
-        painter.setPen(QPen(QColor("#2e274b"), 1))
+        painter.setPen(QPen(QColor(TRACK_SEPARATOR), 1))
         painter.drawLine(w - 1, 0, w - 1, h)
         painter.end()
 
@@ -191,6 +206,10 @@ class _TrackHeaderWidget(QWidget):
 class TimelineView(QGraphicsView):
     def __init__(self, project, preview, on_cursor_moved, preview_clip_at):
         super().__init__()
+
+        self.setObjectName("timelineView")
+        style_path = Path(__file__).with_name("timeline.qss")
+        self.setStyleSheet(style_path.read_text(encoding="utf-8"))
 
         self.project = project
         self.editing = TimelineEditing(project)
@@ -234,7 +253,7 @@ class TimelineView(QGraphicsView):
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-        self.setBackgroundBrush(QBrush(QColor("#121020")))
+        self.setBackgroundBrush(QBrush(QColor(TIMELINE_BACKGROUND)))
         self.setFrameShape(QGraphicsView.Shape.NoFrame)
         self.setViewportMargins(TRACK_HEADER_WIDTH, 0, 0, 0)
         self._track_header = _TrackHeaderWidget(self)
@@ -252,8 +271,8 @@ class TimelineView(QGraphicsView):
         )
 
         self._cursor_item = QGraphicsRectItem(0, 0, 2, 1)
-        self._cursor_item.setBrush(QBrush(QColor("#ffffff")))
-        self._cursor_item.setPen(QPen(QColor("#9b6bff"), 1))
+        self._cursor_item.setBrush(QBrush(QColor(PLAYHEAD_FILL)))
+        self._cursor_item.setPen(QPen(QColor(PLAYHEAD_BORDER), 1))
         self._cursor_item.setZValue(10)
         self.scene.addItem(self._cursor_item)
 
@@ -261,13 +280,13 @@ class TimelineView(QGraphicsView):
         self.scene.addItem(self._ruler)
 
         self.snap_line = QGraphicsLineItem()
-        self.snap_line.setPen(QPen(QColor("#ff6b9d"), 2))
+        self.snap_line.setPen(QPen(QColor(SNAP_COLOR), 2))
         self.snap_line.setZValue(9)
         self.snap_line.setVisible(False)
         self.scene.addItem(self.snap_line)
 
         self.snap_hline = QGraphicsLineItem()
-        self.snap_hline.setPen(QPen(QColor("#ff6b9d"), 1, Qt.PenStyle.DashLine))
+        self.snap_hline.setPen(QPen(QColor(SNAP_COLOR), 1, Qt.PenStyle.DashLine))
         self.snap_hline.setZValue(9)
         self.snap_hline.setVisible(False)
         self.scene.addItem(self.snap_hline)
@@ -1292,7 +1311,7 @@ class TimelineView(QGraphicsView):
             self._drop_cut_preview.setZValue(8)
             self._drop_cut_preview.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
             self.scene.addItem(self._drop_cut_preview)
-        color = QColor("#5eead4") if info["media_type"] == "audio" else QColor("#c4b5fd")
+        color = QColor(DROP_PREVIEW_AUDIO) if info["media_type"] == "audio" else QColor(DROP_PREVIEW_VIDEO)
         fill = QColor(color)
         fill.setAlpha(95)
         self._drop_cut_preview.setPen(QPen(color, 2.0, Qt.PenStyle.DashLine))
@@ -1700,8 +1719,8 @@ class TimelineView(QGraphicsView):
             sy = self.track_y(i)
             if sy + CLIP_H < rect.top() or sy > rect.bottom():
                 continue
-            painter.fillRect(QRectF(x0, sy, w, CLIP_H), QColor("#171429"))
-            painter.setPen(QPen(QColor("#272142"), 1))
+            painter.fillRect(QRectF(x0, sy, w, CLIP_H), QColor(VIDEO_SCENE_BACKGROUND))
+            painter.setPen(QPen(QColor(VIDEO_SCENE_BORDER), 1))
             painter.drawLine(QPointF(x0, sy + CLIP_H), QPointF(x1, sy + CLIP_H))
 
         audio_base = self.audio_base_y()
@@ -1709,8 +1728,8 @@ class TimelineView(QGraphicsView):
             sy = audio_base + j_idx * AUDIO_LANE_HEIGHT
             if sy + AUDIO_H < rect.top() or sy > rect.bottom():
                 continue
-            painter.fillRect(QRectF(x0, sy, w, AUDIO_H), QColor("#131a27"))
-            painter.setPen(QPen(QColor("#203044"), 1))
+            painter.fillRect(QRectF(x0, sy, w, AUDIO_H), QColor(AUDIO_SCENE_BACKGROUND))
+            painter.setPen(QPen(QColor(AUDIO_SCENE_BORDER), 1))
             painter.drawLine(QPointF(x0, sy + AUDIO_H), QPointF(x1, sy + AUDIO_H))
 
     def scrollContentsBy(self, dx: int, dy: int):
