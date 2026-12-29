@@ -10,7 +10,6 @@ TEXT_H = 30.0
 TEXT_LANE_H = 36.0
 TEXT_GAP = 6.0
 EDGE = 7.0
-SNAP_PX = 8.0
 MIN_DURATION = 0.1
 
 from timeline.theme import (
@@ -108,16 +107,15 @@ class TextTimelineItem(QGraphicsRectItem):
                       lanes, self.view.video_top() - text_area_height(self.view.project))
         event.accept()
 
-    def _snap(self, value, offsets=(0.0,)):
-        """Ajusta value para que value+offset toque el cabezal o un borde cercano."""
-        view, clip = self.view, self.clip
-        others = [*view.project.clips, *view.project.audio_clips,
-                  *(c for c in view.project.text_clips if c is not clip)]
-        targets = [0.0, view.cursor_x / view.pps]
-        for c in others:
-            targets += [c.timeline_start, c.timeline_start + c.duration]
-        best = min(((t - value - o, t - o) for t in targets for o in offsets), key=lambda p: abs(p[0]))
-        return best[1] if abs(best[0]) * view.pps <= SNAP_PX else value
+    def _snap(self, value, offsets=(0.0,), valid=None):
+        """Adaptador en segundos del motor único (timeline/snapping.py)."""
+        view, pps = self.view, self.view.pps
+        result = view.snap_manager.snap(
+            ("text", self.clip.id), value * pps,
+            offsets=tuple(o * pps for o in offsets), exclude=(self,),
+            validator=None if valid is None else (lambda x: valid(x / pps)),
+        )
+        return result.x / pps if result.snapped else value
 
     def mouseMoveEvent(self, event):
         if self._drag is None or self.view.pps <= 0:
@@ -130,18 +128,30 @@ class TextTimelineItem(QGraphicsRectItem):
         if mode == "move":
             row = int((event.scenePos().y() - top) // TEXT_LANE_H)
             new_track = max(0, min(lanes - 1, lanes - 1 - row))
-            target = self._snap(start + delta, (0.0, duration))
-            clip.timeline_start = free_start(_neighbors(project, clip, new_track), target, duration)
+            taken = _neighbors(project, clip, new_track)
+            target = self._snap(
+                start + delta, (0.0, duration),
+                lambda s: abs(free_start(taken, s, duration) - s) <= 1e-6,
+            )
+            clip.timeline_start = free_start(taken, target, duration)
             clip.track = new_track
         elif mode == "left":
             end = start + duration
             limit = max((b for _a, b in _neighbors(project, clip, track) if b <= start + 1e-9), default=0.0)
-            new_start = min(max(self._snap(start + delta), limit, 0.0), end - MIN_DURATION)
+            target = self._snap(
+                start + delta,
+                valid=lambda s: limit - 1e-6 <= s <= end - MIN_DURATION + 1e-6,
+            )
+            new_start = min(max(target, limit, 0.0), end - MIN_DURATION)
             clip.timeline_start, clip.duration = new_start, end - new_start
         else:
             limit = min((a for a, _b in _neighbors(project, clip, track)
                          if a >= start + duration - 1e-9), default=float("inf"))
-            new_end = max(min(self._snap(start + duration + delta), limit), start + MIN_DURATION)
+            target = self._snap(
+                start + duration + delta,
+                valid=lambda e: start + MIN_DURATION - 1e-6 <= e <= limit + 1e-6,
+            )
+            new_end = max(min(target, limit), start + MIN_DURATION)
             clip.duration = new_end - start
         self.update_geometry()
         self.update()

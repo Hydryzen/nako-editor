@@ -25,7 +25,9 @@ from timeline.items import (
     AUDIO_Y, AUDIO_H,
     AUDIO_LANE_HEIGHT, AUDIO_LANE_GAP,
 )
-from timeline.editing import TimelineEditing, EPS, has_overlap, same_track_bounds
+from timeline.editing import (
+    TimelineEditing, EPS, has_overlap, resolve_move_start, same_track_bounds,
+)
 from timeline.timecode import fmt_time
 from project.history import History, State, recorded, restore_model, snapshot_model
 from media.media import probe_info, cache_thumbnail, is_image_file
@@ -359,7 +361,7 @@ class TimelineView(QGraphicsView):
         self.snap_hline.setZValue(9)
         self.snap_hline.setVisible(False)
         self.scene.addItem(self.snap_hline)
-        self.snap_manager = SnapManager(self)
+        self.snap_manager = SnapManager(self, guide_top=RULER_H)
         self.apply_theme()
 
         self.refresh()
@@ -1144,6 +1146,7 @@ class TimelineView(QGraphicsView):
 
     def _apply_state(self, state: State):
         self.end_ripple()
+        self.snap_manager.reset()
         self._group_drag = None
         self._group_drag_lead_id = None
         self._dragged_clip_id = None
@@ -1171,192 +1174,138 @@ class TimelineView(QGraphicsView):
         if callable(self.on_cursor_moved):
             self.on_cursor_moved(sec, total)
 
-    def _snap_threshold_scene(self) -> float:
-        return 8.0
-    def _snap_candidates_x(
-        self,
-        exclude_items=(),
-        track_index: Optional[int] = None,
-    ) -> list[float]:
-        excluded = set(exclude_items)
-        xs: list[float] = [0.0]
+    # -------------------------------------------------------------- snapping
+    # Adaptadores del motor único (timeline/snapping.py): solo aportan qué se
+    # mueve junto y qué posiciones son válidas.
+    def _can_move_to(self, item, x: float) -> bool:
+        """Misma regla de colisión que aplica el itemChange del elemento."""
+        if x < -1e-6 or self.pps <= 0:
+            return False
+        start = max(0.0, x) / self.pps
+        if isinstance(item, AudioBlockItem):
+            model = item.audio_clip
+            if model is None:
+                return True
+            lane = max(0, round((item.pos().y() - self.audio_base_y()) / AUDIO_LANE_HEIGHT))
+            cur_track = model.track or 0
+            ref_track = cur_track if item._drag_ref_track is None else item._drag_ref_track
+            ref_start = None
+            if lane == ref_track:
+                ref_start = (model.timeline_start if item._drag_ref_start is None
+                             else item._drag_ref_start)
+            intervals = self.editing.audio_intervals(lane, exclude_ids={model.id})
+        else:
+            model = item.clip
+            track = self.track_for_y(item.pos().y())
+            ref_track = (self.clip_track(model) if item._drag_ref_track is None
+                         else item._drag_ref_track)
+            ref_start = None
+            if track == ref_track:
+                ref_start = (model.timeline_start if item._drag_ref_start is None
+                             else item._drag_ref_start)
+            intervals = self.editing.clip_intervals(track, exclude_ids={model.id})
+        resolved = resolve_move_start(intervals, start, model.duration, ref_start=ref_start)
+        return abs(resolved - start) <= 1e-6
 
-        if self.cursor_x > 0:
-            xs.append(self.cursor_x)
+    def _shift_followers(self, followers, dx: float):
+        """Aplica a la selección que acompaña el mismo ajuste que al arrastrado."""
+        prev_updating = self._updating_items
+        self._updating_items = True
+        try:
+            for item in followers:
+                item.setPos(item.pos().x() + dx, item.pos().y())
+                if item._drag_ref_start is not None:
+                    item._drag_ref_start = max(0.0, item.pos().x()) / self.pps
+        finally:
+            self._updating_items = prev_updating
 
-        for item in self.scene.items():
-            if item in excluded or not isinstance(
-                item, (ClipItem, AudioBlockItem, TextTimelineItem)
-            ):
-                continue
-
-            x = item.pos().x()
-            w = item.rect().width()
-
-            xs.append(x)
-            xs.append(x + w)
-
-            if isinstance(item, ClipItem):
-                xs.append(x + w / 2.0)
-        return xs
     def snap_clip(
         self,
         clip_item: ClipItem,
         threshold_px: Optional[float] = None,
         track_index: Optional[int] = None,
     ):
-        self._dragged_clip_id = clip_item.clip.id
-        target_track = (
-            self.clip_track(clip_item.clip)
-            if track_index is None
-            else max(0, int(track_index))
-        )
-        threshold = (self._snap_threshold_scene()
-                     if threshold_px is None else threshold_px)
-
-        is_group = not self._ripple_active and self.has_group_drag(clip_item.clip.id)
-        selected_items = [
-            it for it in self.scene.selectedItems()
-            if isinstance(it, ClipItem)
-        ]
-        selected_ids = (
-            set(self._group_drag.keys())
-            if is_group and self._group_drag is not None
-            else {clip_item.clip.id}
-        )
-        exclude = [clip_item] + [it for it in selected_items if it is not clip_item]
-        if getattr(clip_item, "audio_item", None) is not None:
-            exclude.append(clip_item.audio_item)
-        candidates = self._snap_candidates_x(exclude)
-
-        best_delta = threshold
-        snap_x: Optional[float] = None
-        new_x: Optional[float] = None
-
-        left = clip_item.pos().x()
-        w = max(0.0, clip_item.clip.duration * self.pps) if self.pps > 0 else clip_item.rect().width()
-        right = left + w
-        center = left + w / 2.0
+        """Vídeo e imagen: clip suelto, grupo o ripple."""
+        if self.pps <= 0:
+            return
+        clip = clip_item.clip
+        self._dragged_clip_id = clip.id
+        x, width = self.snap_manager.span(clip_item)
+        moving = self.snap_manager.moving_items(clip_item)
+        exclude = list(moving)
+        followers = [it for it in moving[1:] if isinstance(it, AudioBlockItem)]
+        is_group = not self._ripple_active and self.has_group_drag(clip.id)
 
         if self._ripple_active:
-            ripple_ex = set(self._ripple_snapshot.keys()) | {clip_item.clip.id}
-            intervals = self.editing.clip_intervals(target_track, exclude_ids=ripple_ex)
+            track = self.clip_track(clip) if track_index is None else max(0, int(track_index))
+            ripple_ids = set(self._ripple_snapshot) | {clip.id}
+            intervals = self.editing.clip_intervals(track, exclude_ids=ripple_ids)
+            # Los clips que el ripple arrastra no pueden ser objetivo.
+            for clip_id in self._ripple_snapshot:
+                exclude += [self._items_by_clip_id.get(clip_id),
+                            self._clip_audio_by_id.get(clip_id)]
+            followers = []
+
+            def fits(cand_x):
+                start = cand_x / self.pps
+                return (start >= self._ripple_min_start - 1e-6
+                        and not has_overlap(intervals, start, clip.duration))
+        elif is_group:
+            orig_start = self._group_drag[clip.id][0]
+            exclude += [self._items_by_clip_id.get(cid) for cid in self._group_drag]
+
+            def fits(cand_x):
+                dt = cand_x / self.pps - orig_start
+                res_dt, res_dtrack = self._resolve_group_delta(dt, self._group_drag_ref_dtrack)
+                return res_dtrack == self._group_drag_ref_dtrack and abs(res_dt - dt) <= EPS
         else:
-            intervals = self.editing.clip_intervals(target_track, exclude_ids=selected_ids)
+            followers = moving[1:]
 
-        for cx in candidates:
-            for edge, offset in ((left, 0.0), (right, w), (center, w / 2.0)):
-                d = abs(edge - cx)
-                cand_x = cx - offset
-                if cand_x < -1e-6:
-                    continue
-                if self.pps > 0:
-                    cand_start = max(0.0, cand_x) / self.pps
-                    if is_group and self._group_drag is not None:
-                        orig_s, _ = self._group_drag[clip_item.clip.id]
-                        cand_dt = cand_start - orig_s
-                        res_dt, res_dtrack = self._resolve_group_delta(
-                            cand_dt, self._group_drag_ref_dtrack
-                        )
-                        if res_dtrack != self._group_drag_ref_dtrack or abs(res_dt - cand_dt) > EPS:
-                            continue
-                    elif has_overlap(intervals, cand_start, clip_item.clip.duration):
-                        continue
-                if d < best_delta:
-                    best_delta = d
-                    snap_x = cx
-                    new_x = cand_x
+            def fits(cand_x):
+                return self._can_move_to(clip_item, cand_x)
 
-        if new_x is not None and new_x >= -1e-6:
-            if is_group and self._group_drag is not None and self.pps > 0:
-                orig_s, _ = self._group_drag[clip_item.clip.id]
-                cand_dt = max(0.0, new_x) / self.pps - orig_s
-                self._set_group_positions(cand_dt, self._group_drag_ref_dtrack)
-            else:
-                clip_item.setPos(max(0.0, new_x), clip_item.pos().y())
+        def valid(cand_x):
+            return fits(cand_x) and all(
+                self._can_move_to(it, it.pos().x() + cand_x - x) for it in followers
+            )
 
-        if snap_x is not None:
-            self.snap_line.setLine(snap_x, RULER_H, snap_x,
-                                   self.scene.sceneRect().height())
-            self.snap_line.setVisible(True)
+        result = self.snap_manager.snap(
+            ("video", clip.id), x, offsets=(0.0, width, width / 2.0),
+            exclude=exclude, validator=valid, threshold_px=threshold_px,
+        )
+        dx = result.x - x
+        if not result.snapped or abs(dx) <= 0.001:
+            return
+        if is_group:
+            self._set_group_positions(
+                result.x / self.pps - self._group_drag[clip.id][0],
+                self._group_drag_ref_dtrack,
+            )
         else:
-            self.snap_line.setVisible(False)
-        self._ruler.update()
+            clip_item.setPos(result.x, clip_item.pos().y())
+        self._shift_followers(followers, dx)
 
     def snap_audio(self, audio_item: AudioBlockItem, event=None,
                    threshold_px: Optional[float] = None):
+        """Audio independiente (suelto o dentro de una selección)."""
         if self.pps <= 0:
             return
+        x, width = self.snap_manager.span(audio_item)
+        moving = self.snap_manager.moving_items(audio_item)
 
-        ac = audio_item.audio_clip
-
-        exclude = [audio_item]
-        if audio_item.clip_id and audio_item.clip_id in self._items_by_clip_id:
-            exclude.append(self._items_by_clip_id[audio_item.clip_id])
-
-        lane = max(
-            0,
-            round(
-                (audio_item.pos().y() - self.audio_base_y())
-                / AUDIO_LANE_HEIGHT
-            ),
-        )
-
-        ref_start = None
-
-        if ac is not None:
-            cur_track = ac.track if ac.track is not None else 0
-            ref_track = (
-                audio_item._drag_ref_track
-                if audio_item._drag_ref_track is not None
-                else cur_track
+        def valid(cand_x):
+            return self._can_move_to(audio_item, cand_x) and all(
+                self._can_move_to(it, it.pos().x() + cand_x - x) for it in moving[1:]
             )
 
-            if lane == ref_track:
-                ref_start = (
-                    audio_item._drag_ref_start
-                    if audio_item._drag_ref_start is not None
-                    else ac.timeline_start
-                )
-
-        key = ("audio", id(audio_item))
-
-        def validate(candidate_x):
-            if candidate_x < -1e-6:
-                return False
-
-            if ac is None:
-                return True
-
-            candidate_start = max(0.0, candidate_x) / self.pps
-
-            return self.editing.can_place_audio(
-                ac,
-                lane,
-                candidate_start,
-                ref_start=ref_start,
-                tol=0.5 / self.pps,
-            )
-
-        result = self.snap_manager.resolve(
-            key=key,
-            proposed_x=audio_item.pos().x(),
-            offsets=(0.0, audio_item.rect().width()),
-            exclude=exclude,
-            threshold_px=threshold_px,
-            validator=validate,
+        result = self.snap_manager.snap(
+            ("audio", audio_item.audio_clip_id), x, offsets=(0.0, width),
+            exclude=moving, validator=valid, threshold_px=threshold_px,
         )
-
-        if result.snapped:
-            target_x = max(0.0, result.x)
-
-            if abs(audio_item.pos().x() - target_x) > 0.001:
-                audio_item.setPos(
-                    target_x,
-                    audio_item.pos().y(),
-                )
-
-        self.snap_hline.setVisible(False)
+        dx = result.x - x
+        if result.snapped and abs(dx) > 0.001:
+            audio_item.setPos(result.x, audio_item.pos().y())
+            self._shift_followers(moving[1:], dx)
 
     def _find_free_audio_lane(self, start: float, end: float) -> int:
         return self.editing.find_free_audio_lane(start, end)
@@ -1601,6 +1550,7 @@ class TimelineView(QGraphicsView):
         # Todo lo que se arrastre hasta soltar el botón es una sola operación.
         if event.button() == Qt.MouseButton.LeftButton:
             self.history.begin_interaction()
+            self.snap_manager.reset()
         self._handle_mouse_press(event)
 
     def mouseDoubleClickEvent(self, event):
@@ -1710,9 +1660,7 @@ class TimelineView(QGraphicsView):
 
         super().mouseReleaseEvent(event)
 
-        self.snap_line.setVisible(False)
-        self.snap_hline.setVisible(False)
-        self._ruler.update()
+        self.snap_manager.reset()
         was_ripple = self._ripple_active
         self.end_ripple()
         self._group_drag = None
