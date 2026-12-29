@@ -4,7 +4,10 @@ Para añadir un efecto basta con un `register(EffectDef(...))`: la interfaz, la
 persistencia, la preview y la exportación lo toman de aquí. `build(values)`
 devuelve las operaciones de imagen (ver effects.ops) o [] si es neutro.
 """
-
+from effects.ops import (
+    Blur, EdgeCrop, Lut, Matrix, Sharpen,
+    Vignette, Zoom, ChromaticAberration
+)
 import math
 from dataclasses import dataclass
 from typing import Callable, Tuple
@@ -171,7 +174,7 @@ def _visual(key, name, default, build):
 _visual("blur", "Desenfoque gaussiano", 20, lambda k: Blur(30.0 * k))
 _visual("vignette", "Viñeta", 45, lambda k: Vignette(k * math.pi / 2))
 _visual("grayscale", "Escala de grises", 100, lambda k: Matrix(saturation_matrix(1.0 - k)))
-
+_visual("chromatic_aberration", "Aberración cromática", 30, lambda k: ChromaticAberration(round(k * 20)))
 
 # ------------------------------------------------------------- recorte y zoom
 

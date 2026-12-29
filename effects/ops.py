@@ -174,3 +174,32 @@ class Zoom:
             f"scale=w='floor(iw*{z}+0.5)':h='floor(ih*{z}+0.5)':flags=bilinear,"
             f"crop=w='floor(iw/{z}+0.5)':h='floor(ih/{z}+0.5)'"
         ]
+
+class ChromaticAberration:
+    pixel_size = True
+
+    def __init__(self, offset):
+        self.offset = int(offset)
+
+    def apply(self, rgb):
+        h, w = rgb.shape[:2]
+        out = rgb.copy()
+        d = min(self.offset, w - 1)
+
+        if d > 0:
+            # Rojo hacia la derecha
+            out[:, d:, 0] = rgb[:, :-d, 0]
+            out[:, :d, 0] = rgb[:, :1, 0]
+
+            # Azul hacia la izquierda
+            out[:, :-d, 2] = rgb[:, d:, 2]
+            out[:, -d:, 2] = rgb[:, -1:, 2]
+
+        return out
+
+    def ffmpeg(self, _tag):
+        return [
+            f"format=gbrap,"
+            f"rgbashift=rh={self.offset}:bh={-self.offset}:edge=smear,"
+            f"format=rgba"
+        ]
