@@ -15,7 +15,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QGraphicsView, QGraphicsScene, QGraphicsLineItem,
-    QGraphicsRectItem, QMenu, QWidget
+    QGraphicsRectItem, QMenu, QWidget, QApplication
 )
 from project.models import Clip, AudioClip
 from transitions.transitions import TransitionItem, TRANSITION_MIME
@@ -295,6 +295,7 @@ class TimelineView(QGraphicsView):
         self._scrubbing = False
         self._updating_items = False
         self._media_duration_cache: dict[str, Optional[float]] = {}
+        self._clipboard: Optional[dict] = None   # ver TimelineEditing.copy_items
         self._dragged_clip_id: Optional[str] = None
         self._drag_preview_track: Optional[int] = None
 
@@ -922,6 +923,52 @@ class TimelineView(QGraphicsView):
         self.editing.delete_selected(clip_ids, audio_ids, detach_ids, transition_ids=transition_ids)
         self.refresh()
         self._preview_at_cursor()
+    # -------------------------------------------------------------- portapapeles
+    def copy_selection(self) -> bool:
+        ids = set()
+        for item in self.scene.selectedItems():
+            if isinstance(item, (ClipItem, TextTimelineItem)):
+                ids.add(item.clip.id)
+            elif isinstance(item, AudioBlockItem) and item.audio_clip_id:
+                ids.add(item.audio_clip_id)
+        data = self.editing.copy_items(ids)
+        if data is None:
+            return False     # no vaciar el portapapeles sin nada que copiar
+        self._clipboard = data
+        return True
+
+    @recorded("Cortar")
+    def cut_selection(self) -> bool:
+        if not self.copy_selection():
+            return False
+        # Una transición seleccionada suelta no se copia, así que no se corta.
+        for item in self.scene.selectedItems():
+            if isinstance(item, TransitionItem):
+                item.setSelected(False)
+        self.delete_selected()
+        return True
+
+    @recorded("Pegar")
+    def paste_clipboard(self) -> bool:
+        if self._clipboard is None or self.pps <= 0:
+            return False
+        new_ids = self.editing.paste_items(self._clipboard, self.cursor_x / self.pps)
+        self.scene.clearSelection()
+        self.refresh()
+        pasted = [
+            table[item_id]
+            for table in (self._items_by_clip_id, self._items_by_audio_id,
+                          getattr(self, "_items_by_text_id", {}))
+            for item_id in new_ids if item_id in table
+        ]
+        for item in pasted:
+            item.setSelected(True)
+        if pasted:           # puede haber quedado fuera de la vista
+            first = min(pasted, key=lambda item: item.pos().x())
+            self.ensureVisible(first.pos().x(), first.pos().y(), 1.0, 1.0)
+        self._preview_at_cursor()
+        return True
+
     def _sync_dicts_from_scene(self):
         self._items_by_clip_id = {}
         self._items_by_audio_id = {}
@@ -1709,6 +1756,19 @@ class TimelineView(QGraphicsView):
         ):
             if self.scene.selectedItems():
                 self.delete_selected()
+                event.accept()
+                return
+
+        for keys, action in (
+            (QKeySequence.StandardKey.Copy, self.copy_selection),
+            (QKeySequence.StandardKey.Cut, self.cut_selection),
+            (QKeySequence.StandardKey.Paste, self.paste_clipboard),
+        ):
+            if event.matches(keys):
+                # Ni repetición por tecla mantenida ni en mitad de un arrastre.
+                if (not event.isAutoRepeat()
+                        and QApplication.mouseButtons() == Qt.MouseButton.NoButton):
+                    action()
                 event.accept()
                 return
 

@@ -1,7 +1,7 @@
 ﻿import copy
 import uuid
 from typing import Optional
-from project.models import Clip, AudioClip, Transition
+from project.models import Clip, AudioClip, TextClip, Transition
 from transitions.timing import (
     MIN_TRANSITION_DURATION, cut_time, fit_sides, is_image_source,
     side_limits, transition_sides,
@@ -412,6 +412,72 @@ class TimelineEditing:
         if sync:
             self.sync_transitions()
         return valid_start
+
+    # ------------------------------------------------------------ portapapeles
+
+    def copy_items(self, ids) -> Optional[dict]:
+        """Copia profunda de los elementos con esos ids; None si no hay ninguno.
+
+        Una transición acompaña a la copia solo si se copian sus dos extremos.
+        """
+        ids = set(ids)
+        data = {
+            name: copy.deepcopy([it for it in getattr(self.project, name) if it.id in ids])
+            for name in ("clips", "audio_clips", "text_clips")
+        }
+        if not any(data.values()):
+            return None
+        data["transitions"] = copy.deepcopy([
+            tr for tr in self.project.transitions
+            if tr.from_clip_id in ids and tr.to_clip_id in ids
+        ])
+        return data
+
+    def paste_items(self, data: dict, at_time: float) -> list[str]:
+        """Inserta copias nuevas a partir de at_time y devuelve sus ids.
+
+        Se conservan pistas y separación temporal. Si algo se solaparía, el
+        bloque entero se desplaza hacia delante hasta el primer hueco válido.
+        """
+        data = copy.deepcopy(data)   # cada pegado es independiente
+        items = data["clips"] + data["audio_clips"] + data["text_clips"]
+        base = min(it.timeline_start for it in items)
+
+        occupied = []   # (intervalos de la pista destino, desfase, duración)
+        for name in ("clips", "audio_clips", "text_clips"):
+            for it in data[name]:
+                track = _clip_track(it)
+                intervals = _track_intervals(getattr(self.project, name), track, _clip_track)
+                occupied.append((intervals, it.timeline_start - base, it.duration))
+
+        at_time = max(0.0, float(at_time))
+        candidates = {at_time}
+        for intervals, rel, _duration in occupied:
+            candidates.update(end - rel for _begin, end in intervals if end - rel > at_time)
+        start = next(
+            c for c in sorted(candidates)
+            if not any(has_overlap(iv, c + rel, dur) for iv, rel, dur in occupied)
+        )
+        shift = start - base
+
+        new_ids = {it.id: str(uuid.uuid4()) for it in items}
+        for it in items:
+            it.id = new_ids[it.id]
+            it.timeline_start += shift
+        for audio in data["audio_clips"]:
+            audio.source_clip_id = new_ids.get(audio.source_clip_id, audio.source_clip_id)
+            lanes = _clip_track(audio) + 1
+            self.project.num_audio_tracks = max(self.project.num_audio_tracks, lanes)
+        for tr in data["transitions"]:
+            tr.id = str(uuid.uuid4())
+            tr.from_clip_id = new_ids[tr.from_clip_id]
+            tr.to_clip_id = new_ids[tr.to_clip_id]
+            tr.timeline_start += shift
+
+        for name in ("clips", "audio_clips", "text_clips", "transitions"):
+            getattr(self.project, name).extend(data[name])
+        self.sync_transitions()
+        return list(new_ids.values())
 
     # ------------------------------------------------------------ transiciones
 
