@@ -312,7 +312,7 @@ class PreviewWidget(QLabel):
         self.setMouseTracking(True)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.setMinimumSize(320, 180)
+        self.setMinimumSize(240, 135)
 
         self.setSizePolicy(
             QSizePolicy.Policy.Expanding,
@@ -339,6 +339,7 @@ class PreviewWidget(QLabel):
         return 1920, 1080
 
     def _display_canvas_image(self, img: QImage):
+        self._canvas = img
         pix = QPixmap.fromImage(img)
         self.setPixmap(
             pix.scaled(
@@ -348,6 +349,12 @@ class PreviewWidget(QLabel):
                 Qt.TransformationMode.SmoothTransformation
             )
         )
+
+    def resizeEvent(self, event):
+        """El último fotograma se reajusta al cambiar el tamaño del reproductor."""
+        super().resizeEvent(event)
+        if getattr(self, "_canvas", None) is not None:
+            self._display_canvas_image(self._canvas)
 
     @staticmethod
     def _clip_key(clip):
@@ -409,6 +416,7 @@ class PreviewWidget(QLabel):
         self._video_frame = None
         self._video_frames = {}
         self._fx_cache.clear()
+        self._canvas = None
         self.clear()
         self.update()
 

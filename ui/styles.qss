@@ -362,36 +362,29 @@ QWidget#centerArea {
 
 QSplitter#mainSplitter::handle {
     background: #303A42;
-    height: 3px;
+    height: 6px;
 }
 QSplitter#mainSplitter::handle:hover {
     background: #00A8B8;
 }
 
-/* --- Panel de efectos --- */
-QListWidget#effectList {
-    background: #202328;
-    border: 1px solid #414B54;
-    border-radius: 6px;
+/* --- Separadores redimensionables --- */
+QSplitter#workspaceSplitter::handle {
+    background: #303A42;
 }
 
-QListWidget#effectList::item:hover,
-QListWidget#effectList::item:selected {
-    background: #12383F;
-    color: #66F7FF;
+QSplitter#workspaceSplitter::handle:hover,
+QSplitter#mainSplitter::handle:hover {
+    background: #00D9EE;
 }
 
-QPushButton#effectButton {
-    padding: 4px;
-}
-
-QLabel#effectTarget {
-    color: #9BAEB5;
-}
-
+/* --- Catálogo de efectos y propiedades --- */
 QScrollArea#effectsScroll,
 QScrollArea#effectsScroll > QWidget,
-QScrollArea#effectsScroll > QWidget > QWidget {
+QScrollArea#effectsScroll > QWidget > QWidget,
+QScrollArea#propertiesScroll,
+QScrollArea#propertiesScroll > QWidget,
+QScrollArea#propertiesScroll > QWidget > QWidget {
     background: transparent;
     border: none;
 }
@@ -404,27 +397,69 @@ QLineEdit#effectSearch {
     color: #DCE5E8;
 }
 
-QTabWidget#effectTabs::pane {
+QListWidget#effectGrid {
+    background: transparent;
     border: none;
+    font-size: 11px;
 }
 
-QTabWidget#effectTabs QTabBar::tab {
-    background: #202328;
-    border: 1px solid #414B54;
-    padding: 4px 6px;
+QListWidget#effectGrid::item {
+    border: 1px solid transparent;
+    border-radius: 6px;
     color: #DCE5E8;
 }
 
-QTabWidget#effectTabs QTabBar::tab:selected {
+QListWidget#effectGrid::item:hover,
+QListWidget#effectGrid::item:selected {
+    background: #12383F;
+    border: 1px solid #00D9EE;
+    color: #66F7FF;
+}
+
+QToolButton#sectionHeader {
+    background: transparent;
+    border: none;
+    color: #DCE5E8;
+    font-weight: 600;
+    padding: 3px 0px;
+}
+
+QToolButton#cardButton {
+    background: #292E34;
+    border: 1px solid #414B54;
+    border-radius: 4px;
+    min-width: 20px;
+    min-height: 20px;
+    color: #DCE5E8;
+}
+
+QToolButton#cardButton:hover {
+    background: #12383F;
+    border: 1px solid #00D9EE;
+    color: #66F7FF;
+}
+
+QLabel#effectTarget {
+    color: #9BAEB5;
+}
+
+QScrollArea#propertiesScroll QDoubleSpinBox {
+    padding: 2px;
+}
+
+QTabWidget#sideTabs QTabBar::tab {
+    background: #202328;
+    border: 1px solid #414B54;
+    padding: 5px 10px;
+    color: #DCE5E8;
+}
+
+QTabWidget#sideTabs QTabBar::tab:selected {
     background: #12383F;
     color: #66F7FF;
 }
 
-QTabWidget#effectTabs > QStackedWidget,
-QTabWidget#effectTabs > QStackedWidget > QWidget {
+QTabWidget#sideTabs > QStackedWidget,
+QTabWidget#sideTabs > QStackedWidget > QWidget {
     background: transparent;
-}
-
-QScrollArea#effectsScroll QDoubleSpinBox {
-    padding: 2px;
 }

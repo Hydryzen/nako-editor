@@ -140,6 +140,8 @@ class MainWindow(QMainWindow):
         install_text_tool(self)
         from ui.effects_panel import install_effects_panel
         install_effects_panel(self)
+        from ui.workspace import install_workspace
+        install_workspace(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)
@@ -265,7 +267,8 @@ class MainWindow(QMainWindow):
                 continue
 
             card = MediaCard(path, dur, self._add_path, self.ui.select_media)
-            self.ui.media_grid.addWidget(card, i // 2, i % 2)
+            columns = self.ui.media_grid.parentWidget().columns()
+            self.ui.media_grid.addWidget(card, i // columns, i % columns)
 
 
     def _add_path(self, path: str):

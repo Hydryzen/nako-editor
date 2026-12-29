@@ -152,7 +152,9 @@ class TimelineTests(unittest.TestCase):
     def test_panel_edits_model_with_undo_redo(self):
         history = self.timeline.history
         self.panel.apply_effect("brightness")
-        slider = self.panel._controls[0][2]
+        properties = self.window.properties_panel
+        (effect_id, card), = properties.cards.items()
+        slider = card["controls"]["value"][0]
         slider.sliderPressed.emit()
         for value in (10, 25, 50):
             slider.setValue(value)
@@ -166,29 +168,35 @@ class TimelineTests(unittest.TestCase):
         history.redo()
         self.assertEqual(self.clip.effects[0]["params"]["value"], 50)
 
-        history_count = history.stack.count()
         self.timeline._items_by_clip_id[self.clip.id].setSelected(True)
-        self.panel.refresh()
-        self.panel.applied.item(0).setCheckState(__import__("PySide6").QtCore.Qt.CheckState.Unchecked)
+        properties.refresh()
+        count = history.stack.count()
+        properties.cards[effect_id]["enabled"].setChecked(False)
         self.assertFalse(self.clip.effects[0]["enabled"])
-        self.assertEqual(history.stack.count(), history_count + 1)
-        self.panel._edit("Eliminar efecto", stack.remove_effect)
+        self.assertEqual(history.stack.count(), count + 1)
+        properties.cards[effect_id]["remove"].click()
         self.assertEqual(self.clip.effects, [])
         history.undo()
         self.assertEqual(len(self.clip.effects), 1)
 
+    def test_original_card_removes_only_filters(self):
+        self.panel.apply_effect("brightness")
+        self.panel.apply_effect("sepia")
+        self.panel.apply_effect("original")
+        self.assertEqual([e["type"] for e in self.clip.effects], ["brightness"])
+
     def test_transform_edits_clip_fields_with_undo(self):
-        self.panel._media_sizes[self.clip.source] = (1280, 720)
+        self.window.properties_panel._media_sizes[self.clip.source] = (1280, 720)
         history = self.timeline.history
-        self.panel.set_transform("scale", 50)
+        self.window.properties_panel.set_transform("scale", 50)
         self.assertAlmostEqual(self.clip.width, 960)
         self.assertAlmostEqual(self.clip.height, 540)
-        self.panel.set_transform("opacity", 40)
-        self.panel.set_transform("x", 100)
+        self.window.properties_panel.set_transform("opacity", 40)
+        self.window.properties_panel.set_transform("x", 100)
         self.assertEqual((self.clip.opacity, self.clip.x), (0.4, 100.0))
         history.undo()
         self.assertEqual(self.clip.x, 0.0)
-        self.panel.reset_transform()
+        self.window.properties_panel.reset_transform()
         self.assertEqual((self.clip.width, self.clip.opacity), (None, 1.0))
         history.undo()
         self.assertAlmostEqual(self.clip.width, 960)

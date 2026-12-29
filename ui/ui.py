@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
     QFrame, QStackedWidget, QToolButton, QCheckBox,
     QScrollArea, QGridLayout, QComboBox, QDoubleSpinBox,
-    QSlider, QSizePolicy, QMenu
+    QSlider, QSizePolicy, QMenu, QTabWidget
 )
 from media.media import get_thumb, PreviewWidget
 from ui.button_styles import RailButton, PlayButton
@@ -35,9 +35,27 @@ RESOLUTION_PRESETS = [
 
 
 class MediaGridContainer(QWidget):
+    CARD_WIDTH = 114      # tarjeta + separación
+
     def __init__(self, on_empty_click):
         super().__init__()
         self.on_empty_click = on_empty_click
+
+    def columns(self):
+        return max(1, (self.width() + 8) // self.CARD_WIDTH)
+
+    def reflow(self):
+        grid = self.layout()
+        cards = [grid.itemAt(i).widget() for i in range(grid.count())]
+        for card in cards:
+            grid.removeWidget(card)
+        for i, card in enumerate(cards):
+            grid.addWidget(card, i // self.columns(), i % self.columns())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self.layout() is not None and event.size().width() != event.oldSize().width():
+            self.reflow()
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton:
             self.on_empty_click()
@@ -107,19 +125,21 @@ class EditorUI:
         root.setSpacing(0)
 
         # 1) Top bar
-        root.addWidget(self._build_top_bar())
+        self.top_bar = self._build_top_bar()
+        root.addWidget(self.top_bar)
 
         # 2) Body: rail + drawer + stage (sin timeline)
         body = QWidget()
         body_layout = QHBoxLayout(body)
-        body.setMinimumHeight(280)
+        body.setMinimumHeight(220)
         self.body_layout = body_layout
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(0)
 
         from PySide6.QtWidgets import QSplitter
 
-        body_layout.addWidget(self._build_rail())
+        self.rail = self._build_rail()
+        body_layout.addWidget(self.rail)
 
         workspace = QSplitter(Qt.Orientation.Horizontal)
         workspace.setObjectName("workspaceSplitter")
@@ -128,15 +148,15 @@ class EditorUI:
         drawer = self._build_drawer()
         center_wrap = self._build_center_area()
         self.center_wrap = center_wrap
-        drawer.setMinimumWidth(170)
-        drawer.setMaximumWidth(300)
+        self.drawer = drawer
+        drawer.setMinimumWidth(180)
         center_wrap.setMinimumWidth(360)
 
         workspace.addWidget(drawer)
         workspace.addWidget(center_wrap)
         workspace.setStretchFactor(0, 0)
         workspace.setStretchFactor(1, 1)
-        workspace.setHandleWidth(5)
+        workspace.setHandleWidth(6)
 
         self.workspace_splitter = workspace
         body_layout.addWidget(workspace, 1)
@@ -231,7 +251,6 @@ class EditorUI:
         drawer = QFrame()
         drawer.setObjectName('drawer')
         drawer.setMinimumWidth(180)
-        drawer.setMaximumWidth(350)
         layout = QVBoxLayout(drawer)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
@@ -333,17 +352,20 @@ class EditorUI:
     def _build_stage(self):
         stage = QFrame()
         stage.setObjectName('stage')
-        stage.setMinimumHeight(260)
+        stage.setMinimumHeight(220)
         layout = QVBoxLayout(stage)
         layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(8)
 
         # Top Bar Stage
         top = QHBoxLayout()
-        for icon in ['↶', '↷']:
-            lbl = QLabel(icon)
-            lbl.setObjectName("historyLabel")
-            top.addWidget(lbl)
+        for icon, tip, action in (('↶', 'Deshacer (Ctrl+Z)', 'undo'), ('↷', 'Rehacer (Ctrl+Y)', 'redo')):
+            button = QToolButton()
+            button.setObjectName("cardButton")
+            button.setText(icon)
+            button.setToolTip(tip)
+            button.clicked.connect(lambda _=False, a=action: getattr(self.window.history, a)())
+            top.addWidget(button)
         top.addStretch()
         
         # Botones simples sin estilos inline redundantes
@@ -352,6 +374,10 @@ class EditorUI:
         top.addStretch()
         top.addWidget(self._btn('Compartir  ▾'))
         top.addWidget(self._btn('Exportar', 'exportBtn', self.window.export_video))
+        self.stage_tools = QHBoxLayout()
+        self.maximize_button = self._btn('⛶', tip='Vista previa ampliada (F11)')
+        self.stage_tools.addWidget(self.maximize_button)
+        top.addLayout(self.stage_tools)
         layout.addLayout(top)
         # Preview
         preview_row = QHBoxLayout()
@@ -412,7 +438,7 @@ class EditorUI:
         tl_container = QFrame()
         self.timeline_container = tl_container
         tl_container.setObjectName('timelineContainer')
-        tl_container.setMinimumHeight(180)
+        tl_container.setMinimumHeight(140)
         tl_v = QVBoxLayout(tl_container)
         tl_v.setContentsMargins(0, 0, 0, 0)
         tl_v.setSpacing(0)
@@ -458,36 +484,33 @@ class EditorUI:
             return
         right_rail = QFrame()
         right_rail.setObjectName("rightRail")
-        right_rail.setMinimumWidth(150)
-        right_rail.setMaximumWidth(280)
+        right_rail.setMinimumWidth(200)
         rr_layout = QVBoxLayout(right_rail)
-        rr_layout.setContentsMargins(4, 12, 4, 12)
+        rr_layout.setContentsMargins(6, 8, 6, 8)
+
+        tabs = QTabWidget()
+        tabs.setObjectName("sideTabs")
+        tabs.setDocumentMode(True)
+        tabs.tabBar().setDrawBase(False)
+        properties = QWidget()
+        self.properties_host = QVBoxLayout(properties)
+        self.properties_host.setContentsMargins(0, 6, 0, 0)
+        tabs.addTab(properties, "Propiedades")
+        subtitles = QWidget()
+        sub_layout = QVBoxLayout(subtitles)
         sub_lbl = QLabel("Subtítulos")
         sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub_lbl.setObjectName("subtitleLabel")
-        rr_layout.addWidget(sub_lbl)
-        rr_layout.addStretch()
+        sub_layout.addWidget(sub_lbl)
+        sub_layout.addStretch()
+        tabs.addTab(subtitles, "Subtítulos")
+        rr_layout.addWidget(tabs)
+        self.right_rail = right_rail
         self.workspace_splitter.addWidget(right_rail)
 
         right_index = self.workspace_splitter.indexOf(right_rail)
-        self.workspace_splitter.setCollapsible(right_index, True)
+        self.workspace_splitter.setCollapsible(right_index, False)
         self.workspace_splitter.setStretchFactor(right_index, 0)
-        self.workspace_splitter.setHandleWidth(5)
-
-        workspace_width = self.workspace_splitter.width()
-
-        drawer_width = min(250, max(170, int(workspace_width * 0.22)))
-        right_width = 180
-        center_width = max(
-            360,
-            workspace_width - drawer_width - right_width
-        )
-
-        self.workspace_splitter.setSizes([
-            drawer_width,
-            center_width,
-            right_width,
-        ])
 
         self._right_rail_added = True
 
