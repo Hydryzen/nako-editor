@@ -229,6 +229,25 @@ class TimelineEditing:
 
         return audio
 
+
+    def get_global_snap_points(project, exclude_id=None):
+        """Devuelve una lista ordenada de todos los inicios y fines de todos los medios."""
+        points = []
+        
+        # 1. Bordes de Video e Imagen
+        for clip in project.clips:
+            if clip.id == exclude_id: continue
+            points.append(clip.timeline_start)
+            points.append(clip.timeline_start + clip.duration)
+            
+        # 2. Bordes de Audio (¡Aquí está la clave!)
+        for audio in project.audio_clips:
+            if audio.id == exclude_id: continue
+            points.append(audio.timeline_start)
+            points.append(audio.timeline_start + audio.duration)
+            
+        return sorted(points)
+
     def magnetize_track(self, track_index: int = 0, dragged_clip_id=None):
         clips = [
             clip for clip in self.project.clips

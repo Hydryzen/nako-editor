@@ -1352,6 +1352,7 @@ class TimelineView(QGraphicsView):
         self._ruler.update()
         self.snap_hline.setVisible(False)
 
+
     def _find_free_audio_lane(self, start: float, end: float) -> int:
         return self.editing.find_free_audio_lane(start, end)
     @recorded("Separar audio")
