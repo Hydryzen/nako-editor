@@ -43,7 +43,7 @@ from timeline.theme import (
     AUDIO_SCENE_BACKGROUND, AUDIO_SCENE_BORDER,
     theme_color, theme_overlay, theme_qss,
 )
-
+from timeline.snapping import SnapManager
 
 PPS_DEFAULT = 50
 RULER_H = 24
@@ -359,6 +359,7 @@ class TimelineView(QGraphicsView):
         self.snap_hline.setZValue(9)
         self.snap_hline.setVisible(False)
         self.scene.addItem(self.snap_hline)
+        self.snap_manager = SnapManager(self)
         self.apply_theme()
 
         self.refresh()
@@ -1284,24 +1285,25 @@ class TimelineView(QGraphicsView):
 
     def snap_audio(self, audio_item: AudioBlockItem, event=None,
                    threshold_px: Optional[float] = None):
-        threshold = (self._snap_threshold_scene()
-                     if threshold_px is None else threshold_px)
+        if self.pps <= 0:
+            return
+
+        ac = audio_item.audio_clip
 
         exclude = [audio_item]
         if audio_item.clip_id and audio_item.clip_id in self._items_by_clip_id:
             exclude.append(self._items_by_clip_id[audio_item.clip_id])
-        candidates = self._snap_candidates_x(exclude)
 
-        best_delta = threshold
-        snap_x: Optional[float] = None
-        new_x: Optional[float] = None
+        lane = max(
+            0,
+            round(
+                (audio_item.pos().y() - self.audio_base_y())
+                / AUDIO_LANE_HEIGHT
+            ),
+        )
 
-        left = audio_item.pos().x()
-        w = audio_item.rect().width()
-        right = left + w
-        lane = max(0, round((audio_item.pos().y() - self.audio_base_y()) / AUDIO_LANE_HEIGHT))
-        ac = audio_item.audio_clip
         ref_start = None
+
         if ac is not None:
             cur_track = ac.track if ac.track is not None else 0
             ref_track = (
@@ -1309,6 +1311,7 @@ class TimelineView(QGraphicsView):
                 if audio_item._drag_ref_track is not None
                 else cur_track
             )
+
             if lane == ref_track:
                 ref_start = (
                     audio_item._drag_ref_start
@@ -1316,42 +1319,44 @@ class TimelineView(QGraphicsView):
                     else ac.timeline_start
                 )
 
-        for cx in candidates:
-            for edge, offset in ((left, 0.0), (right, w)):
-                d = abs(edge - cx)
-                if d < best_delta:
-                    cand_x = cx - offset
-                    if cand_x < -1e-6:
-                        continue
-                    if ac is not None and self.pps > 0:
-                        cand_start = max(0.0, cand_x) / self.pps
-                        if not self.editing.can_place_audio(
-                            ac,
-                            lane,
-                            cand_start,
-                            ref_start=ref_start,
-                            tol=0.5 / self.pps,
-                        ):
-                            continue
-                    best_delta = d
-                    snap_x = cx
-                    new_x = cand_x
+        key = ("audio", id(audio_item))
 
-        if new_x is not None and new_x >= -1e-6:
-            target_x = max(0.0, new_x)
-            audio_item.setPos(target_x, audio_item.pos().y())
-            if abs(audio_item.pos().x() - target_x) > 0.5:
-                snap_x = None
+        def validate(candidate_x):
+            if candidate_x < -1e-6:
+                return False
 
-        if snap_x is not None:
-            self.snap_line.setLine(snap_x, RULER_H, snap_x,
-                                   self.scene.sceneRect().height())
-            self.snap_line.setVisible(True)
-        else:
-            self.snap_line.setVisible(False)
-        self._ruler.update()
+            if ac is None:
+                return True
+
+            candidate_start = max(0.0, candidate_x) / self.pps
+
+            return self.editing.can_place_audio(
+                ac,
+                lane,
+                candidate_start,
+                ref_start=ref_start,
+                tol=0.5 / self.pps,
+            )
+
+        result = self.snap_manager.resolve(
+            key=key,
+            proposed_x=audio_item.pos().x(),
+            offsets=(0.0, audio_item.rect().width()),
+            exclude=exclude,
+            threshold_px=threshold_px,
+            validator=validate,
+        )
+
+        if result.snapped:
+            target_x = max(0.0, result.x)
+
+            if abs(audio_item.pos().x() - target_x) > 0.001:
+                audio_item.setPos(
+                    target_x,
+                    audio_item.pos().y(),
+                )
+
         self.snap_hline.setVisible(False)
-
 
     def _find_free_audio_lane(self, start: float, end: float) -> int:
         return self.editing.find_free_audio_lane(start, end)
