@@ -17,7 +17,7 @@ import cv2
 import numpy as np
 
 from effects.registry import FILTER_CATEGORY, get_effect
-
+from effects.animation import evaluate_value
 
 def sanitize_effects(data) -> list:
     """Descarta entradas corruptas sin perder efectos desconocidos."""
@@ -106,6 +106,24 @@ def set_param(clip, instance_id, key, value):
         _replace(clip, instance_id, params={**instance["params"], key: value})
 
 
+def set_animation(clip, instance_id, key, animation):
+    """Actualiza la animación de un parámetro de un efecto."""
+    instance = find_effect(clip, instance_id)
+    if instance is None:
+        return
+
+    animations = copy.deepcopy(instance.get("animations", {}))
+    if not isinstance(animations, dict):
+        animations = {}
+
+    if animation is None:
+        animations.pop(key, None)
+    else:
+        animations[key] = copy.deepcopy(animation)
+
+    _replace(clip, instance_id, animations=animations)
+
+
 def set_enabled(clip, instance_id, enabled: bool):
     _replace(clip, instance_id, enabled=bool(enabled))
 
@@ -131,26 +149,61 @@ def move_effect(clip, instance_id, delta: int):
     clip.effects = effects
 
 
-def active_ops(effects) -> list:
-    """Operaciones de imagen a ejecutar, en orden. Lo neutro no aparece."""
+def active_ops(effects, time_seconds=0.0) -> list:
+    """Operaciones de imagen evaluadas según el tiempo de reproducción."""
     ops = []
+
     for instance in effects or []:
         if not instance.get("enabled", True):
             continue
+
         definition = get_effect(instance.get("type"))
-        if definition is not None:
-            ops.extend(definition.build(param_values(instance)))
+        if definition is None:
+            continue
+
+        values = param_values(instance)
+        animations = instance.get("animations", {})
+
+        if isinstance(animations, dict):
+            for param in definition.params:
+                animation = animations.get(param.key)
+
+                if isinstance(animation, dict):
+                    values[param.key] = evaluate_value(
+                        values[param.key],
+                        animation,
+                        time_seconds,
+                        param.minimum,
+                        param.maximum,
+                    )
+
+        ops.extend(definition.build(values))
+
     return ops
 
-
-def signature(effects) -> str:
-    """Cambia solo cuando cambia el resultado visual (para la caché de preview)."""
+def signature(effects, time_seconds=0.0) -> str:
+    """Firma visual de los efectos, incluyendo sus valores animados."""
     return repr([
-        (e.get("type"), sorted(param_values(e).items()))
+        (
+            e.get("type"),
+            sorted({
+                **param_values(e),
+                **{
+                    param.key: evaluate_value(
+                        param_values(e)[param.key],
+                        (e.get("animations") or {}).get(param.key),
+                        time_seconds,
+                        param.minimum,
+                        param.maximum,
+                    )
+                    for param in get_effect(e.get("type")).params
+                    if isinstance((e.get("animations") or {}).get(param.key), dict)
+                },
+            }.items()),
+        )
         for e in effects or []
         if e.get("enabled", True) and get_effect(e.get("type")) is not None
     ])
-
 
 def apply_ops(rgba: np.ndarray, ops) -> np.ndarray:
     """Aplica las operaciones a una imagen RGBA (alto, ancho, 4) sin modificarla."""

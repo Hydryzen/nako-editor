@@ -327,6 +327,7 @@ class PreviewWidget(QLabel):
         self._video_frame = None
         self._video_frames = {}
         self._fx_cache = EffectCache()
+        self._timeline_time = 0.0
 
     def _get_canvas_size(self):
         if callable(self._get_resolution):
@@ -560,9 +561,16 @@ class PreviewWidget(QLabel):
                 target = QRectF(-draw_width / 2.0, -draw_height / 2.0, draw_width, draw_height)
             else:
                 target = QRectF(x, y, draw_width, draw_height)
-            painter.drawImage(target, self._fx_cache.apply(
-                key, qimage, getattr(clip, "effects", None), (draw_width, draw_height)
-            ))
+            painter.drawImage(
+                target,
+                self._fx_cache.apply(
+                    key,
+                    qimage,
+                    getattr(clip, "effects", None),
+                    (draw_width, draw_height),
+                    self._timeline_time,
+                ),
+            )
             if white > 0.0:
                 painter.fillRect(target, QColor(255, 255, 255, round(min(1.0, white) * 255)))
             painter.restore()
@@ -603,7 +611,7 @@ class PreviewWidget(QLabel):
                 self._active_guides_x = []
                 self._active_guides_y = []
 
-    def show_layers(self, clips, video_frames=None, decode_times=None, layer_effects=None):
+    def show_layers(self, clips, video_frames=None, decode_times=None, layer_effects=None, timeline_time=0.0):
         new_clips = list(clips or [])
         active_keys = {self._clip_key(c) for c in new_clips}
 
@@ -649,6 +657,7 @@ class PreviewWidget(QLabel):
 
         self._layer_effects = dict(layer_effects) if layer_effects else {}
         self._sync_active_clips_selection(new_clips)
+        self._timeline_time = float(timeline_time)
         self._render_image_layers()
         self.update()
 

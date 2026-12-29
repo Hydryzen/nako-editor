@@ -29,21 +29,33 @@ class EffectCache:
     def retain(self, keys):
         self._entries = {k: v for k, v in self._entries.items() if k in keys}
 
-    def apply(self, key, image: QImage, effects, draw_size) -> QImage:
-        ops = active_ops(effects)
+    def apply(self, key, image: QImage, effects, draw_size, time_seconds=0.0) -> QImage:
+        ops = active_ops(effects, time_seconds)
+
         if not ops:
             self._entries.pop(key, None)
             return image
-        # Los efectos que dependen del píxel se calculan al tamaño final, como al exportar.
+
+        # Los efectos que dependen del píxel se calculan al tamaño final.
         size = draw_size if any(getattr(op, "pixel_size", False) for op in ops) else None
-        tag = (image.cacheKey(), signature(effects), size)
+
+        tag = (image.cacheKey(), signature(effects, time_seconds), size)
+
         entry = self._entries.get(key)
         if entry is not None and entry[0] == tag:
             return entry[1]
+
         source = image
+
         if size is not None and (image.width(), image.height()) != size:
-            source = image.scaled(size[0], size[1], Qt.AspectRatioMode.IgnoreAspectRatio,
-                                  Qt.TransformationMode.SmoothTransformation)
+            source = image.scaled(
+                size[0],
+                size[1],
+                Qt.AspectRatioMode.IgnoreAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+
         result = process_qimage(source, ops)
         self._entries[key] = (tag, result)
+
         return result

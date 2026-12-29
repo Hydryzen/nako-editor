@@ -5,7 +5,12 @@ import math
 import os
 import shutil
 import subprocess
-
+import tempfile
+from export.animated_clip import has_animations, render_animated_clip
+from export.animated_clip import (
+    has_animations,
+    render_animated_clip,
+)
 from transitions.timing import (
     DIRECTIONS, build_plans, circle_mask, extended_clip_window, role_window, wipe_rect,
 )
@@ -249,6 +254,7 @@ def export_project(project, output_path: str, output_res: tuple = None):
     input_idx = 0
     current_v = "base0"
     audio_labels = []
+    animated_temp = tempfile.TemporaryDirectory(prefix="nako_animated_")
 
     for i, (clip, start, duration, end, is_image) in enumerate(clip_meta):
         in_idx = input_idx
@@ -259,6 +265,7 @@ def export_project(project, output_path: str, output_res: tuple = None):
         ext_start, ext_in, ext_out, ext_end = extended_clip_window(clip, lp, rp, is_image=is_image)
         ext_dur = max(0.001, ext_end - ext_start)
 
+
         if is_image:
             inputs += [
                 "-loop", "1",
@@ -266,35 +273,72 @@ def export_project(project, output_path: str, output_res: tuple = None):
                 "-t", f"{ext_dur:.6f}",
                 "-i", clip.source,
             ]
-            v_chain = [
-                f"[{in_idx}:v]trim=duration={ext_dur:.6f}",
-                "setpts=PTS-STARTPTS",
-                f"fps={fps}",
-                "setsar=1",
-                "format=rgba",
-            ]
         else:
             inputs += ["-i", clip.source]
-            v_chain = [
-                f"[{in_idx}:v]trim=start={ext_in:.6f}:end={ext_out:.6f}",
-                "setpts=PTS-STARTPTS",
-                f"fps={fps}",
-                "setsar=1",
-                "format=rgba",
-            ]
 
-        # Dimensiones
+        # El índice original se conserva para el audio.
         raw_w = getattr(clip, "width", None)
         raw_h = getattr(clip, "height", None)
+
         if raw_w is not None and raw_h is not None and raw_w > 0 and raw_h > 0:
             draw_w = max(1, round(raw_w))
             draw_h = max(1, round(raw_h))
-            v_chain.append(f"scale={draw_w}:{draw_h}")
         else:
-            v_chain.append(f"scale={w}:{h}:force_original_aspect_ratio=decrease")
+            source_w, source_h = _probe_size(clip.source)
+            scale = min(w / source_w, h / source_h)
+            draw_w = max(1, round(source_w * scale))
+            draw_h = max(1, round(source_h * scale))
 
-        # Efectos del clip (antes de opacidad y rotación, igual que la preview)
-        v_chain.extend(ffmpeg_filters(clip.effects, f"fx{i}"))
+        if has_animations(clip.effects):
+            animated_path = os.path.join(
+                animated_temp.name,
+                f"clip_{i}.mov",
+            )
+
+            render_animated_clip(
+                source=clip.source,
+                output_path=animated_path,
+                fps=fps,
+                duration=ext_dur,
+                timeline_start=ext_start,
+                effects=clip.effects,
+                width=draw_w,
+                height=draw_h,
+                source_in=ext_in,
+                is_image=is_image,
+            )
+
+            video_idx = input_idx
+            inputs += ["-i", animated_path]
+            input_idx += 1
+
+            v_chain = [
+                f"[{video_idx}:v]setpts=PTS-STARTPTS",
+                "setsar=1",
+                "format=rgba",
+            ]
+
+        else:
+            if is_image:
+                v_chain = [
+                    f"[{in_idx}:v]trim=duration={ext_dur:.6f}",
+                    "setpts=PTS-STARTPTS",
+                    f"fps={fps}",
+                    "setsar=1",
+                    "format=rgba",
+                ]
+            else:
+                v_chain = [
+                    f"[{in_idx}:v]trim=start={ext_in:.6f}:end={ext_out:.6f}",
+                    "setpts=PTS-STARTPTS",
+                    f"fps={fps}",
+                    "setsar=1",
+                    "format=rgba",
+                ]
+
+            v_chain.append(f"scale={draw_w}:{draw_h}")
+            v_chain.extend(ffmpeg_filters(clip.effects, f"fx{i}"))
+
 
         # Opacidad
         raw_opacity = getattr(clip, "opacity", 1.0)
@@ -473,4 +517,7 @@ def export_project(project, output_path: str, output_res: tuple = None):
                 f"Diagnóstico guardado en:\n{log_path}"
             )
     finally:
-        remove_text_temp(text_dir)
+        try:
+            remove_text_temp(text_dir)
+        finally:
+            animated_temp.cleanup()

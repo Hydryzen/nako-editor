@@ -123,12 +123,6 @@ class MainWindow(QMainWindow):
         )
         self.timeline.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.project_modified = False
-
-        self.history.stack.cleanChanged.connect(
-            lambda clean: setattr(self, "project_modified", not clean)
-        )
-
-        self.history.stack.setClean()
         self.history.stack.setClean()
         self.split_shortcut = QShortcut(QKeySequence('S'), self.timeline)
         self.split_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
@@ -376,9 +370,6 @@ class MainWindow(QMainWindow):
             if os.path.isfile(source) and source not in self.media_files:
                 self.media_files.append(source)
         self.timeline.set_project(self.project)
-        self.history.stack.setClean()
-        self.history.clear()
-        self.history.stack.setClean()
         self.history.clear()
         self.history.stack.setClean()
         self.refresh_media_grid()
@@ -667,24 +658,6 @@ if __name__ == '__main__':
         raise RuntimeError("No se pudo inicializar el motor C++")
 
     info("ENGINE", f"Version: {engine.engine_version().decode('utf-8')}")
-
-    try:
-        frame = engine.frame_create(640, 360)
-
-        if not frame:
-            raise RuntimeError("Framebuffer allocation failed")
-
-        engine.frame_fill(frame, 255, 0, 0, 255)
-
-        info("ENGINE", f"Dimensions: {frame.contents.width}x{frame.contents.height}")
-        info("ENGINE", f"Stride: {frame.contents.stride}")
-        info("ENGINE", f"First pixel: {list(frame.contents.pixels[:4])}")
-
-        engine.frame_destroy(frame)
-
-    except Exception:
-        exception("ENGINE", "Framebuffer test failed")
-        raise
 
     app = QApplication(sys.argv)
 

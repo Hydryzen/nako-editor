@@ -15,7 +15,7 @@ import numpy as np
 from PySide6.QtCore import QByteArray, QEvent, QMimeData, QObject, QSize, Qt
 from PySide6.QtGui import QDrag, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
+    QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
     QListWidget, QListWidgetItem, QPushButton, QScrollArea, QSlider, QToolButton,
     QVBoxLayout, QWidget,
 )
@@ -266,6 +266,11 @@ class PropertiesPanel(QWidget):
         self.effects_layout = QVBoxLayout()
         self.effects_layout.setSpacing(4)
         layout.addLayout(self.effects_layout)
+
+        self.animation_section = Section("Animación")
+        self._build_animation(self.animation_section.content)
+        layout.addWidget(self.animation_section)
+
         layout.addStretch()
         self.refresh()
 
@@ -392,36 +397,222 @@ class PropertiesPanel(QWidget):
         button.setToolTip(tip)
         return button
 
+
     def refresh(self, *_):
         if self._sliding:
             return
+
         clip = self.target_clip()
         effects = clip.effects if clip is not None else []
+
         if clip is None:
-            self.title.setText("Selecciona un clip en la línea de tiempo para ver sus propiedades.")
+            self.title.setText(
+                "Selecciona un clip en la línea de tiempo para ver sus propiedades."
+            )
         else:
-            self.title.setText(os.path.basename(clip.source.replace("\\", "/")))
+            self.title.setText(
+                os.path.basename(clip.source.replace("\\", "/"))
+            )
+
         self.transform_section.setVisible(clip is not None)
         self._refresh_transform(clip)
 
         key = tuple((clip.id, e["id"]) for e in effects) if clip is not None else ()
+
         if key != self._cards_key:
             for card in self.cards.values():
                 card["widget"].hide()
                 self.effects_layout.removeWidget(card["widget"])
                 card["widget"].deleteLater()
+
             self.cards = {}
+
             for instance in effects:
                 card = self.cards[instance["id"]] = self._make_card(instance)
                 self.effects_layout.addWidget(card["widget"])
+
             self._cards_key = key
+
         for instance in effects:
             card = self.cards[instance["id"]]
+
             card["enabled"].blockSignals(True)
             card["enabled"].setChecked(instance["enabled"])
             card["enabled"].blockSignals(False)
+
             for name, value in stack.param_values(instance).items():
                 self._show_value(*card["controls"][name], value)
+
+        # Actualizar sección de animación
+        self.animation_section.setVisible(clip is not None)
+
+        self.animation_effect.blockSignals(True)
+        previous = self.animation_effect.currentData()
+        self.animation_effect.clear()
+
+        for instance in effects:
+            definition = registry.get_effect(instance["type"])
+            if definition:
+                self.animation_effect.addItem(
+                    definition.name, instance["id"]
+                )
+
+        index = self.animation_effect.findData(previous)
+        if index >= 0:
+            self.animation_effect.setCurrentIndex(index)
+
+        self.animation_effect.blockSignals(False)
+        self._refresh_animation_params()
+
+
+    def _build_animation(self, layout):
+        self.animation_effect = QComboBox()
+        self.animation_param = QComboBox()
+        self.animation_enabled = QCheckBox("Activar animación")
+        self.animation_type = QComboBox()
+        self.animation_type.addItem("Pulso", "pulse")
+        self.animation_type.addItem("Oscilación", "oscillation")
+        self.animation_type.addItem("Vibración", "vibration")
+        self.animation_type.addItem("Keyframes", "keyframes")
+
+        layout.addWidget(QLabel("Efecto"))
+        layout.addWidget(self.animation_effect)
+        layout.addWidget(QLabel("Propiedad"))
+        layout.addWidget(self.animation_param)
+        layout.addWidget(self.animation_enabled)
+        layout.addWidget(QLabel("Tipo"))
+        layout.addWidget(self.animation_type)
+
+        self.animation_speed = QDoubleSpinBox()
+        self.animation_speed.setRange(0.0, 20.0)
+        self.animation_speed.setSingleStep(0.1)
+        self.animation_speed.setValue(1.0)
+
+        self.animation_amplitude = QDoubleSpinBox()
+        self.animation_amplitude.setRange(0.0, 2.0)
+        self.animation_amplitude.setSingleStep(0.05)
+        self.animation_amplitude.setValue(0.5)
+
+        self.animation_phase = QDoubleSpinBox()
+        self.animation_phase.setRange(-360.0, 360.0)
+        self.animation_phase.setSuffix("°")
+
+        for label, widget in (
+            ("Velocidad", self.animation_speed),
+            ("Amplitud", self.animation_amplitude),
+            ("Fase", self.animation_phase),
+        ):
+            layout.addWidget(QLabel(label))
+            layout.addWidget(widget)
+
+        self.animation_effect.currentIndexChanged.connect(
+            self._refresh_animation_params
+        )
+        self.animation_param.currentIndexChanged.connect(
+            self._refresh_animation_controls
+        )
+
+        self.animation_enabled.toggled.connect(self._save_animation)
+        self.animation_type.currentIndexChanged.connect(self._save_animation)
+        self.animation_speed.valueChanged.connect(self._save_animation)
+        self.animation_amplitude.valueChanged.connect(self._save_animation)
+        self.animation_phase.valueChanged.connect(self._save_animation)
+
+    def _animation_selection(self):
+        clip = self.target_clip()
+        if clip is None:
+            return None, None, None
+
+        effect_id = self.animation_effect.currentData()
+        key = self.animation_param.currentData()
+
+        instance = stack.find_effect(clip, effect_id) if effect_id else None
+        if instance is None or key is None:
+            return clip, None, None
+
+        return clip, instance, key
+
+    def _refresh_animation_params(self, *_):
+        clip = self.target_clip()
+        effect_id = self.animation_effect.currentData()
+        instance = stack.find_effect(clip, effect_id) if clip and effect_id else None
+
+        self.animation_param.blockSignals(True)
+        self.animation_param.clear()
+
+        if instance:
+            definition = registry.get_effect(instance["type"])
+            if definition:
+                for param in definition.params:
+                    self.animation_param.addItem(param.label, param.key)
+
+        self.animation_param.blockSignals(False)
+        self._refresh_animation_controls()
+
+    def _refresh_animation_controls(self, *_):
+        clip, instance, key = self._animation_selection()
+        enabled = instance is not None
+
+        for widget in (
+            self.animation_param,
+            self.animation_enabled,
+            self.animation_type,
+            self.animation_speed,
+            self.animation_amplitude,
+            self.animation_phase,
+        ):
+            widget.setEnabled(enabled)
+
+        if not enabled:
+            return
+
+        animation = (instance.get("animations") or {}).get(key, {})
+        if not isinstance(animation, dict):
+            animation = {}
+
+        widgets = (
+            (self.animation_enabled, animation.get("enabled", False)),
+            (self.animation_type, animation.get("type", "pulse")),
+            (self.animation_speed, animation.get("speed", 1.0)),
+            (self.animation_amplitude, animation.get("amplitude", 0.5)),
+            (self.animation_phase, animation.get("phase", 0.0)),
+        )
+
+        for widget, value in widgets:
+            widget.blockSignals(True)
+            if isinstance(widget, QCheckBox):
+                widget.setChecked(bool(value))
+            elif isinstance(widget, QComboBox):
+                index = widget.findData(value)
+                widget.setCurrentIndex(max(0, index))
+            else:
+                widget.setValue(float(value))
+            widget.blockSignals(False)
+
+        keyframes = self.animation_type.currentData() == "keyframes"
+        self.animation_speed.setEnabled(not keyframes)
+        self.animation_amplitude.setEnabled(not keyframes)
+        self.animation_phase.setEnabled(not keyframes)
+
+    def _save_animation(self, *_):
+        clip, instance, key = self._animation_selection()
+        if instance is None:
+            return
+
+        animation = {
+            "enabled": self.animation_enabled.isChecked(),
+            "type": self.animation_type.currentData(),
+            "speed": self.animation_speed.value(),
+            "amplitude": self.animation_amplitude.value(),
+            "phase": self.animation_phase.value(),
+        }
+
+        with self.window.history.transaction("Configurar animación"):
+            stack.set_animation(clip, instance["id"], key, animation)
+
+        self._changed()
+
+
 
     # ------------------------------------------------------ transformaciones
     # Editan los campos del propio clip: los mismos que mueven los controles

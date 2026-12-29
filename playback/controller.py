@@ -406,7 +406,15 @@ class PlaybackController(QObject):
         active = self._active_clips(timeline_time)
         keys = [self.preview._clip_key(c) for c in active]
         effects = self._layer_effects_at(timeline_time, active)
-        changed = refresh or keys != self._layer_ids or effects != self._last_effects
+        time_changed = timeline_time != getattr(self, "_last_preview_time", None)
+        self._last_preview_time = timeline_time
+
+        changed = (
+            refresh
+            or keys != self._layer_ids
+            or effects != self._last_effects
+            or time_changed
+        )
         video_keys = [k for k in keys if k in self._clip_indices]
 
         if refresh:
@@ -435,7 +443,12 @@ class PlaybackController(QObject):
             if changed:
                 self.preview.clear_frame()
         elif changed or frames:
-            self.preview.show_layers(active, video_frames=frames, layer_effects=effects)
+            self.preview.show_layers(
+                active,
+                video_frames=frames,
+                layer_effects=effects,
+                timeline_time=timeline_time,
+            )
 
     def _move_cursor(self, seconds):
         timeline = self.get_timeline()
