@@ -37,7 +37,9 @@ _thumb_pending = set()
 _thumb_pool = QThreadPool.globalInstance()
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
-
+AUDIO_EXTENSIONS = {
+    ".mp3", ".wav", ".aac", ".m4a", ".flac", ".ogg"
+}
 IMAGE_DEFAULT_DURATION = 5.0
 
 
@@ -110,7 +112,6 @@ class ThumbnailSignals(QObject):
 
 
 class ThumbnailWorker(QRunnable):
-
     def __init__(self, key):
         super().__init__()
         self.key = key
@@ -119,71 +120,69 @@ class ThumbnailWorker(QRunnable):
     def run(self):
         path, time_sec, w, h = self.key
 
+        # 1. Manejo explícito de imágenes estáticas
         if is_image_file(path):
             img = QImage(path)
-
             if img.isNull():
                 self.signals.ready.emit(self.key, QImage())
                 return
-
-            img = img.scaled(
-                w,
-                h,
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation
-            )
-
+            img = img.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
             self.signals.ready.emit(self.key, img)
             return
 
-        cap = cv2.VideoCapture(path)
-
+        # 2. PROTECCIÓN TOTAL PARA VIDEO/AUDIO
+        cap = None
         try:
+            # MOVER VideoCapture DENTRO del try
+            cap = cv2.VideoCapture(path)
+
+            # Validación crítica: ¿Se abrió realmente como video?
             if not cap.isOpened():
+                # Es probable que sea solo audio o formato no soportado por CV2
                 self.signals.ready.emit(self.key, QImage())
                 return
 
-            cap.set(
-                cv2.CAP_PROP_POS_MSEC,
-                max(0.0, time_sec) * 1000
-            )
+            # Validación de FPS para evitar "divide by zero" lógico
+            fps = cap.get(cv2.CAP_PROP_FPS)
+            if fps <= 0:
+                # Archivo abierto pero sin stream de video válido (ej. MP3)
+                cap.release()
+                self.signals.ready.emit(self.key, QImage())
+                return
+
+            # Ahora es seguro hacer seek
+            cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, time_sec) * 1000)
 
             ok, frame = cap.read()
 
-            if not ok:
+            if not ok or frame is None:
                 self.signals.ready.emit(self.key, QImage())
                 return
 
-            frame = cv2.cvtColor(
-                frame,
-                cv2.COLOR_BGR2RGB
-            )
-
+            # Conversión a QImage
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             fh, fw, ch = frame.shape
-
-            img = QImage(
-                frame.data,
-                fw,
-                fh,
-                ch * fw,
-                QImage.Format.Format_RGB888
-            ).copy()
-
-            img = img.scaled(
-                w,
-                h,
-                Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                Qt.TransformationMode.SmoothTransformation
-            )
-
+            
+            img = QImage(frame.data, fw, fh, ch * fw, QImage.Format.Format_RGB888).copy()
+            img = img.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
+            
             self.signals.ready.emit(self.key, img)
 
+        except Exception as e:
+            # Captura CUALQUIER error (incluido el divide by zero de C++)
+            # Esto evita que el hilo mate la aplicación
+            print(f"[WARN] ThumbnailWorker error en {path}: {e}")
+            self.signals.ready.emit(self.key, QImage())
+        
         finally:
-            cap.release()
-
+            if cap is not None and cap.isOpened():
+                cap.release()
 
 def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
     key = (path, round(time_sec, 1), w, h)
+
+    if os.path.splitext(path)[1].lower() in AUDIO_EXTENSIONS:
+        return QPixmap()
 
     if key in _thumb_cache:
         return _thumb_cache[key]

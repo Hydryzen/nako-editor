@@ -48,9 +48,7 @@ from timeline.theme import (
 PPS_DEFAULT = 50
 RULER_H = 24
 TRACK_HEADER_WIDTH = 96
-def fmt_time(sec: float) -> str:
-    sec = max(0, int(sec))
-    return f"{sec // 60}:{sec % 60:02d}"
+
 
 class _PlayheadItem(QGraphicsRectItem):
     """Cyan playhead with a Camtasia-inspired ruler handle."""
@@ -1181,24 +1179,25 @@ class TimelineView(QGraphicsView):
     ) -> list[float]:
         excluded = set(exclude_items)
         xs: list[float] = [0.0]
+
         if self.cursor_x > 0:
             xs.append(self.cursor_x)
+
         for item in self.scene.items():
-            if item in excluded or not isinstance(item, (ClipItem, AudioBlockItem)):
+            if item in excluded or not isinstance(
+                item, (ClipItem, AudioBlockItem, TextTimelineItem)
+            ):
                 continue
-            if track_index is not None:
-                if not isinstance(item, ClipItem):
-                    continue
-                if self.clip_track(item.clip) != track_index:
-                    continue
+
             x = item.pos().x()
             w = item.rect().width()
+
             xs.append(x)
             xs.append(x + w)
+
             if isinstance(item, ClipItem):
                 xs.append(x + w / 2.0)
         return xs
-
     def snap_clip(
         self,
         clip_item: ClipItem,
@@ -1227,10 +1226,7 @@ class TimelineView(QGraphicsView):
         exclude = [clip_item] + [it for it in selected_items if it is not clip_item]
         if getattr(clip_item, "audio_item", None) is not None:
             exclude.append(clip_item.audio_item)
-        candidates = self._snap_candidates_x(
-            exclude,
-            track_index=target_track,
-        )
+        candidates = self._snap_candidates_x(exclude)
 
         best_delta = threshold
         snap_x: Optional[float] = None
@@ -1503,11 +1499,14 @@ class TimelineView(QGraphicsView):
             return
 
         pos = self.mapToScene(event.position().toPoint())
+
         video_lane_top = self.video_top() - 12
-        video_lane_bottom = self.audio_base_y()
-        if not (video_lane_top <= pos.y() <= video_lane_bottom):
+        audio_base = self.audio_base_y()
+
+        if pos.y() < video_lane_top:
             event.ignore()
             return
+
         if self.pps <= 0:
             event.ignore()
             return
@@ -1520,23 +1519,70 @@ class TimelineView(QGraphicsView):
             return
 
         start = max(0.0, pos.x() / self.pps)
-        track = min(
-            self.video_lane_count() - 1,
-            max(0, int((pos.y() - self.video_top()) // VIDEO_LANE_HEIGHT)),
-        )
-        clip = Clip(
-            id=str(uuid.uuid4()),
-            source=os.path.abspath(path),
-            timeline_start=start,
-            source_in=0.0,
-            source_out=duration,
-            track=track,
-        )
-        if not self.editing.insert_clip(clip, track_index=track, allow_shift=True):
-            event.ignore()
-            return
+        ext = os.path.splitext(path)[1].lower()
 
-        placed_start = clip.timeline_start
+        audio_extensions = {
+            ".mp3", ".wav", ".aac", ".m4a",
+            ".flac", ".ogg",
+        }
+
+        if ext in audio_extensions:
+            lane = self.editing.find_free_audio_lane(
+                start, start + duration
+            )
+
+            audio = AudioClip(
+                id=str(uuid.uuid4()),
+                source_clip_id="",
+                source=os.path.abspath(path),
+                timeline_start=start,
+                source_in=0.0,
+                source_out=duration,
+                track=lane,
+            )
+
+            self.project.audio_clips.append(audio)
+            self.project.num_audio_tracks = max(
+                self.project.num_audio_tracks, lane + 1
+            )
+
+        else:
+            video_lane_bottom = audio_base
+
+            if pos.y() > video_lane_bottom:
+                event.ignore()
+                return
+
+            track = min(
+                self.video_lane_count() - 1,
+                max(
+                    0,
+                    int(
+                        (pos.y() - self.video_top())
+                        // VIDEO_LANE_HEIGHT
+                    ),
+                ),
+            )
+
+            clip = Clip(
+                id=str(uuid.uuid4()),
+                source=os.path.abspath(path),
+                timeline_start=start,
+                source_in=0.0,
+                source_out=duration,
+                track=track,
+            )
+
+            if not self.editing.insert_clip(
+                clip, track_index=track, allow_shift=True
+            ):
+                event.ignore()
+                return
+
+
+        placed_start = start
+        if ext not in audio_extensions:
+            placed_start = clip.timeline_start
         self.refresh()
         self.cursor_x = placed_start * self.pps
         self.refresh_cursor()
