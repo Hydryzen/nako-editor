@@ -14,7 +14,6 @@ from PySide6.QtCore import (
     QThreadPool,
     Signal
 )
-from debugger import info
 from PySide6.QtGui import  QImage, QPixmap
 
 from PySide6.QtWidgets import (
@@ -22,7 +21,6 @@ from PySide6.QtWidgets import (
     QSizePolicy,
     QMenu
 )
-from numpy import clip
 
 from PySide6.QtCore import QRectF, QPointF
 
@@ -325,6 +323,7 @@ class PreviewWidget(QLabel):
         self._cap_path = None
         self._video_frame = None
         self._video_frames = {}
+        self._image_cache = {}   # ruta -> (versión del archivo, QImage)
         self._fx_cache = EffectCache()
         self._timeline_time = 0.0
 
@@ -415,6 +414,7 @@ class PreviewWidget(QLabel):
         self._image_natural_size = None
         self._video_frame = None
         self._video_frames = {}
+        self._image_cache = {}
         self._fx_cache.clear()
         self._canvas = None
         self.clear()
@@ -450,6 +450,18 @@ class PreviewWidget(QLabel):
         if qimg.format() != QImage.Format.Format_RGBA8888:
             qimg = qimg.convertToFormat(QImage.Format.Format_RGBA8888)
         return qimg
+
+    def _layer_image(self, path: str):
+        """Imagen fija ya decodificada; se relee solo si el archivo cambia."""
+        try:
+            stat = os.stat(path)
+        except OSError:
+            return None
+        version = (stat.st_mtime_ns, stat.st_size)
+        cached = self._image_cache.get(path)
+        if cached is None or cached[0] != version:
+            cached = self._image_cache[path] = (version, self._load_image_qimage(path))
+        return cached[1]
 
     def _sync_selected_layer_state(self):
         if self.current_clip is None:
@@ -513,7 +525,7 @@ class PreviewWidget(QLabel):
         for clip in self._active_clips:
             key = self._clip_key(clip)
             if is_image_file(clip.source):
-                qimage = self._load_image_qimage(clip.source)
+                qimage = self._layer_image(clip.source)
             else:
                 qimage = self._video_frames.get(key)
             if qimage is None or qimage.isNull():
@@ -577,6 +589,9 @@ class PreviewWidget(QLabel):
         painter.end()
 
         self._fx_cache.retain(self._layer_rects)
+        # Solo se conservan las imágenes en pantalla, para no acumular memoria.
+        used = {clip.source for clip in self._active_clips}
+        self._image_cache = {p: v for p, v in self._image_cache.items() if p in used}
         self._sync_selected_layer_state()
         self._display_canvas_image(canvas)
 

@@ -4,7 +4,6 @@ from PySide6.QtGui import (
     QPen, QBrush, QColor, QPainter, QFont, QPainterPath
 )
 from PySide6.QtWidgets import QGraphicsRectItem, QMenu
-from wcwidth import clip
 from project.models import Clip
 from media.media import get_thumb_async
 from media.waveform import request_extract, is_ready, get_peaks

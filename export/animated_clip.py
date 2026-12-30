@@ -7,25 +7,6 @@ from runtime_paths import ffmpeg_path
 from effects.stack import active_ops, apply_ops
 
 
-def has_animations(effects):
-    """Indica si el clip tiene al menos una animación habilitada."""
-    for effect in effects or []:
-        if not effect.get("enabled", True):
-            continue
-
-        animations = effect.get("animations", {})
-        if not isinstance(animations, dict):
-            continue
-
-        if any(
-            isinstance(animation, dict) and animation.get("enabled", False)
-            for animation in animations.values()
-        ):
-            return True
-
-    return False
-
-
 def render_animated_clip(
     source,
     output_path,

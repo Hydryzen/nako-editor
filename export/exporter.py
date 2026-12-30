@@ -1,21 +1,18 @@
 from runtime_paths import ffmpeg_path, ffprobe_path
-from effects.stack import ffmpeg_filters
+from effects.stack import ffmpeg_filters, has_animations
 import json
 import math
 import os
 import shutil
 import subprocess
 import tempfile
-from export.animated_clip import has_animations, render_animated_clip
-from export.animated_clip import (
-    has_animations,
-    render_animated_clip,
-)
+from export.animated_clip import render_animated_clip
 from transitions.timing import (
     DIRECTIONS, build_plans, circle_mask, extended_clip_window, role_window, wipe_rect,
 )
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
+MAX_COMMAND_LENGTH = 30000
 
 
 def _track_value(clip) -> int:
@@ -497,6 +494,14 @@ def export_project(project, output_path: str, output_res: tuple = None):
         "-b:a", "128k",
         output_path,
     ]
+    # Windows admite 32 767 caracteres por orden. Si se acerca, el grafo se pasa en
+    # un archivo (requiere FFmpeg 7 o posterior; los proyectos cortos no cambian).
+    if len(subprocess.list2cmdline(cmd)) > MAX_COMMAND_LENGTH:
+        graph_path = os.path.join(animated_temp.name, "filtros.txt")
+        with open(graph_path, "w", encoding="utf-8") as f:
+            f.write(";".join(filters))
+        at = cmd.index("-filter_complex")
+        cmd[at:at + 2] = ["-/filter_complex", graph_path]
     try:
         result = subprocess.run(
             cmd,
@@ -507,7 +512,10 @@ def export_project(project, output_path: str, output_res: tuple = None):
         )
         if result.returncode != 0:
             from pathlib import Path
-            log_path = Path.home() / "Desktop" / "nako_ffmpeg_error.txt"
+            folder = Path.home() / "Desktop"
+            if not folder.is_dir():   # p. ej. Escritorio redirigido a OneDrive
+                folder = Path(tempfile.gettempdir())
+            log_path = folder / "nako_ffmpeg_error.txt"
             log_path.write_text(
                             result.stdout + "\n" + result.stderr,
                             encoding="utf-8"

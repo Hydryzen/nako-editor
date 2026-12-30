@@ -57,7 +57,8 @@ class CoreTests(unittest.TestCase):
     def test_neutral_values_do_nothing(self):
         for definition in registry.all_effects():
             neutral = {"blur": {"value": 0}, "vignette": {"value": 0}, "grayscale": {"value": 0},
-                       "zoom": {"value": 100}, "crop": dict(left=0, top=0, right=0, bottom=0)}
+                       "zoom": {"value": 100},
+                       "chromatic_aberration": {"value": 0}, "crop": dict(left=0, top=0, right=0, bottom=0)}
             if definition.category == registry.FILTER_CATEGORY:
                 instance = with_values(definition.id, intensity=0)
             else:

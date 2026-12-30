@@ -149,6 +149,25 @@ def move_effect(clip, instance_id, delta: int):
     clip.effects = effects
 
 
+def has_animations(effects):
+    """Indica si el clip tiene al menos una animación habilitada."""
+    for effect in effects or []:
+        if not effect.get("enabled", True):
+            continue
+
+        animations = effect.get("animations", {})
+        if not isinstance(animations, dict):
+            continue
+
+        if any(
+            isinstance(animation, dict) and animation.get("enabled", False)
+            for animation in animations.values()
+        ):
+            return True
+
+    return False
+
+
 def active_ops(effects, time_seconds=0.0) -> list:
     """Operaciones de imagen evaluadas según el tiempo de reproducción."""
     ops = []

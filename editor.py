@@ -29,7 +29,6 @@ from timeline.timeline import TimelineView, fmt_time
 from media.media import probe_info
 from export.exporter import export_project
 from playback.controller import PlaybackController
-from debugger import info
 from runtime_paths import resource_path, ffmpeg_path
 
 class Frame(ctypes.Structure):
@@ -393,17 +392,61 @@ class MainWindow(QMainWindow):
 
     def save_project(self):
         path, _ = QFileDialog.getSaveFileName(self, 'Guardar proyecto', 'project.meproj', 'Project (*.meproj *.json)')
-        if path:
+        if not path:
+            return False
+        try:
             self.project.save(path)
-            self.history.stack.setClean()
-            QMessageBox.information(self, 'Guardado', f'Proyecto guardado en:\n{path}')
+        except (OSError, TypeError, ValueError) as exc:
+            QMessageBox.critical(self, 'No se pudo guardar', str(exc))
+            return False
+        self.history.stack.setClean()
+        QMessageBox.information(self, 'Guardado', f'Proyecto guardado en:\n{path}')
+        return True
+
+    def _confirm_discard(self, action: str) -> bool:
+        """True si se puede continuar sin perder cambios que el usuario quiera conservar."""
+        overlay = getattr(self, 'text_overlay', None)
+        if overlay is not None:
+            overlay.finish_edit()   # un texto a medio editar también cuenta
+        if not self.project_modified:
+            return True
+        box = QMessageBox(
+            QMessageBox.Icon.Warning, 'Cambios sin guardar',
+            f'¿Quieres guardar los cambios del proyecto antes de {action}?',
+            parent=self,
+        )
+        save = box.addButton('Guardar', QMessageBox.ButtonRole.AcceptRole)
+        discard = box.addButton('Descartar', QMessageBox.ButtonRole.DestructiveRole)
+        cancel = box.addButton('Cancelar', QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(save)
+        box.setEscapeButton(cancel)
+        box.exec()
+        clicked = box.clickedButton()
+        if clicked is save:
+            return self.save_project()
+        return clicked is discard
+
+    def closeEvent(self, event):
+        if self._confirm_discard('salir'):
+            super().closeEvent(event)
+        else:
+            event.ignore()
 
     def load_project(self):
+        # Antes del selector: si se elige Guardar, el archivo se abre ya actualizado.
+        if not self._confirm_discard('abrir otro proyecto'):
+            return
         path, _ = QFileDialog.getOpenFileName(self, 'Abrir proyecto', '', 'Project (*.meproj *.json)')
         if not path:
             return
+        try:
+            project = Project.load(path)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            QMessageBox.critical(self, 'No se pudo abrir el proyecto', str(exc))
+            return
         self.playback.stop()
-        self.project = Project.load(path)
+        self.project = project
+        self.media_files.clear()
         for clip in self.project.clips:
             source = os.path.abspath(clip.source)
             if os.path.isfile(source) and source not in self.media_files:
@@ -699,7 +742,7 @@ if __name__ == '__main__':
     if engine.engine_init() != 0:
         raise RuntimeError("No se pudo inicializar el motor C++")
 
-    info("ENGINE", f"Version: {engine.engine_version().decode('utf-8')}")
+    print(f"[ENGINE] Version: {engine.engine_version().decode('utf-8')}")
 
     app = QApplication(sys.argv)
 

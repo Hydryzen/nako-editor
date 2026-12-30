@@ -2,7 +2,9 @@ from dataclasses import dataclass, asdict, field, fields
 from typing import List, Optional
 import json
 import math
+import os
 import re
+import tempfile
 import uuid
 
 from effects.stack import sanitize_effects
@@ -133,13 +135,26 @@ class Project:
     text_clips: List[TextClip] = field(default_factory=list)
 
     def save(self, path: str):
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(asdict(self), f, indent=2, ensure_ascii=False)
+        """Escribe en un temporal y reemplaza: un fallo no daña el archivo anterior."""
+        data = json.dumps(asdict(self), indent=2, ensure_ascii=False)
+        folder = os.path.dirname(os.path.abspath(path))
+        handle, temp = tempfile.mkstemp(prefix=".nako_", suffix=".tmp", dir=folder)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(temp, path)
+        finally:
+            if os.path.exists(temp):
+                os.remove(temp)
 
     @classmethod
     def load(cls, path: str):
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("El archivo no contiene un proyecto de Nako Editor")
 
         clips = []
         for c in data.get("clips", []):

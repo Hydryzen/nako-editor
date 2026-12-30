@@ -8,6 +8,7 @@ componiendo las capas (posición, tamaño, rotación y opacidad).
 from PySide6.QtCore import QCoreApplication, QElapsedTimer, QObject, QTimer
 from PySide6.QtGui import QImage
 
+from effects.stack import has_animations
 from engine.native_audio import NakoAudioPlayer
 from media.media import is_image_file
 from transitions.timing import (
@@ -406,7 +407,12 @@ class PlaybackController(QObject):
         active = self._active_clips(timeline_time)
         keys = [self.preview._clip_key(c) for c in active]
         effects = self._layer_effects_at(timeline_time, active)
-        time_changed = timeline_time != getattr(self, "_last_preview_time", None)
+        # El paso del tiempo solo cambia la imagen si hay efectos animados; los
+        # fotogramas nuevos y las transiciones se detectan aparte.
+        time_changed = (
+            timeline_time != getattr(self, "_last_preview_time", None)
+            and any(has_animations(c.effects) for c in active)
+        )
         self._last_preview_time = timeline_time
 
         changed = (

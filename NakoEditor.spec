@@ -45,7 +45,6 @@ a = Analysis(
         "shiboken6",
         "PySide6.QtMultimedia",
         "PySide6.QtMultimediaWidgets",
-        "debugger",
         "engine.native_audio",
     ],
     hookspath=[],
