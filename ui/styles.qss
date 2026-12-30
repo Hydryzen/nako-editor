@@ -109,6 +109,11 @@ QFrame#timelineToolbar {
     border-bottom: 1px solid #00A8B8;
 }
 
+/* Botones de zoom: sin relleno, o el texto queda recortado. */
+QPushButton#zoomBtn {
+    padding: 0px;
+}
+
 /* --- Inputs --- */
 QComboBox, QDoubleSpinBox {
     background: #252A30;

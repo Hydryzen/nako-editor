@@ -1,20 +1,11 @@
-﻿import os
-from PySide6.QtCore import Qt, QRectF, QPointF, QMimeData
-from PySide6.QtGui import QDrag
-from PySide6.QtGui import (
-    QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF, QAction
-)
+﻿from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel,
-    QFrame, QStackedWidget, QToolButton, QCheckBox,
-    QScrollArea, QGridLayout, QComboBox, QDoubleSpinBox,
-    QSlider, QSizePolicy, QMenu, QTabWidget
+    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QLabel, QFrame, QStackedWidget,
+    QToolButton, QCheckBox, QScrollArea, QGridLayout, QComboBox, QSlider, QMenu, QTabWidget,
 )
-from media.media import get_thumb, PreviewWidget
-from ui.button_styles import RailButton, PlayButton
+from media.media import PreviewWidget
 from ui.theme_manager import ThemeManager, ThemeDialog
-from ui.media_card import MediaCard
-from timeline.timecode import fmt_time
 from ui.button_styles import RailButton, PlayButton, SeekButton
 RESOLUTION_PRESETS = [
     ('360p', (640, 360)),
@@ -467,9 +458,9 @@ class EditorUI:
 
         tool_layout.addStretch()
 
-        zoom_out = self._btn("-", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
-        zoom_in  = self._btn("+",  click=lambda: self.window.timeline.zoom_in()  if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24))
-        zoom_fit = self._btn("Fit",click=lambda: self.window.timeline.zoom_fit() if hasattr(self.window, 'timeline') else None, fixed_size=(40, 24))
+        zoom_out = self._btn("-", click=lambda: self.window.timeline.zoom_out() if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24), obj_name='zoomBtn')
+        zoom_in  = self._btn("+",  click=lambda: self.window.timeline.zoom_in()  if hasattr(self.window, 'timeline') else None, fixed_size=(30, 24), obj_name='zoomBtn')
+        zoom_fit = self._btn("Fit",click=lambda: self.window.timeline.zoom_fit() if hasattr(self.window, 'timeline') else None, fixed_size=(40, 24), obj_name='zoomBtn')
 
         tool_layout.addWidget(zoom_out)
         tool_layout.addWidget(zoom_in)

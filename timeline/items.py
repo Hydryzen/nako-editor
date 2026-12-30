@@ -1,3 +1,4 @@
+import math
 from typing import Optional
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
@@ -5,7 +6,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QGraphicsRectItem, QMenu
 from project.models import Clip
-from media.media import get_thumb_async
+from media.media import get_thumb_async, is_image_file
 from media.waveform import request_extract, is_ready, get_peaks
 
 TRACK_Y = 54
@@ -20,11 +21,8 @@ AUDIO_LANE_GAP = 8
 AUDIO_LANE_HEIGHT = AUDIO_H + AUDIO_LANE_GAP
 
 from timeline.theme import (
-    CLIP_BACKGROUND, CLIP_BORDER, CLIP_SELECTION,
-    AUDIO_CLIP_BACKGROUND, AUDIO_CLIP_BORDER,
-    AUDIO_VOLUME_OVERLAY, AUDIO_VOLUME_LINE,
-    AUDIO_WAVEFORM, AUDIO_LABEL, CONTROL_LINE,
-    theme_color, theme_overlay,
+    CLIP_BACKGROUND, CLIP_BORDER, CLIP_SELECTION, AUDIO_CLIP_BACKGROUND, AUDIO_CLIP_BORDER,
+    AUDIO_VOLUME_LINE, AUDIO_WAVEFORM, AUDIO_LABEL, CONTROL_LINE, theme_color, theme_overlay,
 )
 
 
@@ -56,8 +54,7 @@ class ClipItem(QGraphicsRectItem):
         self._trim_original_in = 0.0
         self._trim_original_out = 0.0
         self._trim_original_width = 0.0
-        self._thumb_anchor_in = clip.source_in
-        self._thumb_anchor_out = clip.source_out
+        self._thumb_anchor_in = clip.source_in   # origen de la rejilla de miniaturas
         self._trim_max_source_out: Optional[float] = None
         self._drag_target_track: Optional[int] = None
         self._drag_ref_start: Optional[float] = None
@@ -90,6 +87,8 @@ class ClipItem(QGraphicsRectItem):
         )
 
         self.setZValue(2)
+        # paint() recibe la zona expuesta y solo pide las miniaturas de esa zona.
+        self.setFlag(QGraphicsRectItem.GraphicsItemFlag.ItemUsesExtendedStyleOption, True)
 
     def _volume_line_y(self):
         r = self.rect()
@@ -117,26 +116,19 @@ class ClipItem(QGraphicsRectItem):
         thumb_h = int(CLIP_H)
         thumb_w = int(thumb_h * 16 / 9)
 
-        # Mantener las miniaturas ancladas al origen original
-        # aunque el usuario recorte el clip.
-        anchor_in = self._thumb_anchor_in
-        anchor_out = self._thumb_anchor_out
-
-        offset = (
-            self.clip.source_in - anchor_in
-        ) * self.pps
-
-        original_width = (
-            anchor_out - anchor_in
-        ) * self.pps
+        # La rejilla se ancla a un punto fijo del medio para que las miniaturas
+        # no se desplacen al recortar, y cubre también lo que se alargue.
+        offset = (self.clip.source_in - self._thumb_anchor_in) * self.pps
+        visible = option.exposedRect.intersected(r)
+        first = math.floor((visible.left() + offset) / thumb_w)
+        last = math.ceil((visible.right() + offset) / thumb_w)
+        still = is_image_file(self.clip.source)   # una imagen: una sola miniatura
 
         painter.translate(-offset, 0)
 
-        x = 0.0
-
-        while x < original_width:
-
-            t = anchor_in + x / max(1.0, self.pps)
+        for index in range(first, last):
+            x = index * thumb_w
+            t = 0.0 if still else max(0.0, self._thumb_anchor_in + x / max(1.0, self.pps))
 
             pix = get_thumb_async(
                 self.clip.source,
@@ -147,9 +139,7 @@ class ClipItem(QGraphicsRectItem):
             )
 
             if not pix.isNull():
-                painter.drawPixmap(int(x), 0, pix)
-
-            x += thumb_w
+                painter.drawPixmap(x, 0, pix)
 
         painter.fillRect(
             QRectF(offset, 0, r.width(), r.height()),

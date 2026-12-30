@@ -1,20 +1,8 @@
 from PySide6.QtCore import Qt, QRectF, QPointF
 from PySide6.QtGui import (
-    QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF
+    QPen, QColor, QPainter, QFont, QPainterPath, QPolygonF, QCursor
 )
-from PySide6.QtWidgets import QToolButton, QPushButton, QApplication, QApplication
-from PySide6.QtWidgets import QPushButton
-from PySide6.QtGui import QPainter, QColor, QPolygonF, QCursor
-from PySide6.QtCore import Qt, QRectF
-
-def theme_color(role, fallback):
-    app = QApplication.instance()
-    theme = app.property("nako_theme") if app else None
-
-    if isinstance(theme, dict):
-        return QColor(theme.get(role, fallback))
-
-    return QColor(fallback)
+from PySide6.QtWidgets import QToolButton, QPushButton, QApplication
 
 def theme_color(role, fallback):
     app = QApplication.instance()

@@ -1,6 +1,5 @@
 import sys
 import os
-import uuid
 import ctypes
 
 from typing import Optional, Tuple
@@ -22,10 +21,11 @@ from PySide6.QtWidgets import (
 
 from ui.ui import EditorUI
 from ui.media_card import MediaCard
-from project.models import Clip, AudioClip, Project
+from project.models import Project
 from project.history import recorded
 from timeline.items import ClipItem, AudioBlockItem
-from timeline.timeline import TimelineView, fmt_time
+from timeline.timeline import TimelineView
+from timeline.timecode import fmt_time
 from media.media import probe_info
 from export.exporter import export_project
 from playback.controller import PlaybackController
@@ -219,9 +219,6 @@ class MainWindow(QMainWindow):
     def _on_volume_changed(self, value):
         self.playback.set_volume(value)
 
-    def mark_project_modified(self):
-        self.project_modified = True
-
     def _get_probe(self, path: str) -> Tuple[float, str]:
         if path not in self._probe_cache:
             self._probe_cache[path] = probe_info(path)
@@ -291,64 +288,6 @@ class MainWindow(QMainWindow):
 
         self.media_files.append(path)
         self.refresh_media_grid()
-
-    @recorded("Añadir medio a timeline")
-    def add_to_timeline(self, path: str):
-        if not path or not os.path.isfile(path):
-            QMessageBox.warning(self, 'Archivo no encontrado', str(path))
-            return
-
-        try:
-            duration, _ = self._get_probe(path)
-        except Exception as exc:
-            QMessageBox.warning(self, 'Medio no válido', str(exc))
-            return
-
-        start = self.timeline.total_duration()
-
-        audio_extensions = {".mp3", ".wav", ".aac", ".m4a", ".flac", ".ogg"}
-        ext = os.path.splitext(path)[1].lower()
-
-        if ext in audio_extensions:
-            lane = self.timeline.editing.find_free_audio_lane(
-                start, start + duration
-            )
-
-            self.project.num_audio_tracks = max(
-                self.project.num_audio_tracks, lane + 1
-            )
-
-            audio = AudioClip(
-                id=str(uuid.uuid4()),
-                source_clip_id="",
-                source=path,
-                timeline_start=start,
-                source_in=0.0,
-                source_out=duration,
-                track=lane,
-            )
-
-            self.project.audio_clips.append(audio)
-
-        else:
-            clip = Clip(
-                id=str(uuid.uuid4()),
-                source=path,
-                timeline_start=start,
-                source_in=0.0,
-                source_out=duration,
-            )
-
-            if not self.timeline.editing.insert_clip(
-                clip, track_index=0, allow_shift=True
-            ):
-                return
-
-            start = clip.timeline_start
-
-        self.timeline.refresh()
-        self.preview_clip_at(start)
-        self.update_time_label(start, self.timeline.total_duration())
 
     def add_clip(self):
         paths, _ = QFileDialog.getOpenFileNames(

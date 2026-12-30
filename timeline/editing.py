@@ -1,7 +1,7 @@
 ﻿import copy
 import uuid
 from typing import Optional
-from project.models import Clip, AudioClip, TextClip, Transition
+from project.models import Clip, AudioClip, Transition
 from transitions.timing import (
     MIN_TRANSITION_DURATION, cut_time, fit_sides, is_image_source,
     side_limits, transition_sides,
@@ -230,24 +230,6 @@ class TimelineEditing:
         return audio
 
 
-    def get_global_snap_points(project, exclude_id=None):
-        """Devuelve una lista ordenada de todos los inicios y fines de todos los medios."""
-        points = []
-        
-        # 1. Bordes de Video e Imagen
-        for clip in project.clips:
-            if clip.id == exclude_id: continue
-            points.append(clip.timeline_start)
-            points.append(clip.timeline_start + clip.duration)
-            
-        # 2. Bordes de Audio (¡Aquí está la clave!)
-        for audio in project.audio_clips:
-            if audio.id == exclude_id: continue
-            points.append(audio.timeline_start)
-            points.append(audio.timeline_start + audio.duration)
-            
-        return sorted(points)
-
     def magnetize_track(self, track_index: int = 0, dragged_clip_id=None):
         clips = [
             clip for clip in self.project.clips
@@ -292,20 +274,6 @@ class TimelineEditing:
 
     def audio_intervals(self, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
         return _track_intervals(self.project.audio_clips, track_index, _clip_track, exclude_ids)
-
-    def can_place_audio(
-        self,
-        audio: AudioClip,
-        track_index: int,
-        start: float,
-        ref_start: Optional[float] = None,
-        tol: float = 1e-4,
-    ) -> bool:
-        intervals = self.audio_intervals(track_index, exclude_ids={audio.id})
-        resolved = resolve_move_start(
-            intervals, start, audio.duration, ref_start=ref_start
-        )
-        return abs(resolved - max(0.0, start)) <= tol
 
     def _intervals_for(self, item, track_index: int, exclude_ids=None) -> list[tuple[float, float]]:
         if isinstance(item, AudioClip):

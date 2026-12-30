@@ -3,7 +3,6 @@ from timeline.text_track import (
     TextTimelineItem, draw_text_headers, refresh_text_items, remove_selected_text,
     split_text, text_area_height, text_end,
 )
-import copy
 import uuid
 import os
 import json
@@ -14,40 +13,35 @@ from PySide6.QtGui import (
     QPen, QBrush, QColor, QPainter, QFont, QPolygonF, QPainterPath, QKeySequence
 )
 from PySide6.QtWidgets import (
-    QGraphicsView, QGraphicsScene, QGraphicsLineItem,
+    QGraphicsItem, QGraphicsView, QGraphicsScene, QGraphicsLineItem,
     QGraphicsRectItem, QMenu, QWidget, QApplication
 )
 from project.models import Clip, AudioClip
 from transitions.transitions import TransitionItem, TRANSITION_MIME
 from timeline.items import (
-    ClipItem, AudioBlockItem,
-    TRACK_Y, CLIP_H, VIDEO_LANE_HEIGHT, VIDEO_AUDIO_GAP,
-    AUDIO_Y, AUDIO_H,
-    AUDIO_LANE_HEIGHT, AUDIO_LANE_GAP,
+    ClipItem, AudioBlockItem, TRACK_Y, CLIP_H, VIDEO_LANE_HEIGHT, VIDEO_AUDIO_GAP, AUDIO_H,
+    AUDIO_LANE_HEIGHT,
 )
 from timeline.editing import (
     TimelineEditing, EPS, has_overlap, resolve_move_start, same_track_bounds,
 )
-from timeline.timecode import fmt_time
+from timeline.timecode import ruler_label
 from project.history import History, State, recorded, restore_model, snapshot_model
 from media.media import probe_info, cache_thumbnail, is_image_file
+from media.waveform import signaler as waveform_signaler
 
 from timeline.theme import (
-    RULER_BACKGROUND, RULER_BORDER, RULER_MINOR_TICK,
-    RULER_MAJOR_TICK, RULER_TEXT, SNAP_COLOR,
-    HEADER_BACKGROUND, HEADER_RULER_BACKGROUND, HEADER_TEXT,
-    TRACK_SEPARATOR,
-    VIDEO_LANE_BACKGROUND, VIDEO_LANE_PREVIEW, VIDEO_ACCENT, VIDEO_TEXT,
-    AUDIO_LANE_BACKGROUND, AUDIO_ACCENT, AUDIO_TEXT,
-    TIMELINE_BACKGROUND, PLAYHEAD_FILL, PLAYHEAD_BORDER,
-    DROP_PREVIEW_AUDIO, DROP_PREVIEW_VIDEO,
-    VIDEO_SCENE_BACKGROUND, VIDEO_SCENE_BORDER,
-    AUDIO_SCENE_BACKGROUND, AUDIO_SCENE_BORDER,
+    RULER_BACKGROUND, RULER_BORDER, RULER_MINOR_TICK, RULER_MAJOR_TICK, RULER_TEXT, SNAP_COLOR,
+    HEADER_BACKGROUND, HEADER_RULER_BACKGROUND, HEADER_TEXT, TRACK_SEPARATOR,
+    VIDEO_LANE_BACKGROUND, VIDEO_LANE_PREVIEW, VIDEO_ACCENT, VIDEO_TEXT, AUDIO_LANE_BACKGROUND,
+    AUDIO_ACCENT, AUDIO_TEXT, TIMELINE_BACKGROUND, DROP_PREVIEW_AUDIO, DROP_PREVIEW_VIDEO,
+    VIDEO_SCENE_BACKGROUND, VIDEO_SCENE_BORDER, AUDIO_SCENE_BACKGROUND, AUDIO_SCENE_BORDER,
     theme_color, theme_overlay, theme_qss,
 )
 from timeline.snapping import SnapManager
 
 PPS_DEFAULT = 50
+ZOOM_MIN, ZOOM_MAX = 0.02, 8.0
 RULER_H = 24
 TRACK_HEADER_WIDTH = 96
 
@@ -126,6 +120,7 @@ class _RulerItem(QGraphicsRectItem):
         self.setBrush(QBrush(theme_color('panel', RULER_BACKGROUND)))
         self.setPen(QPen(theme_color('border', RULER_BORDER), 1))
         self.setZValue(5)
+        self.setFlag(QGraphicsItem.GraphicsItemFlag.ItemUsesExtendedStyleOption)
 
     def paint(self, painter, option, widget=None):
         r = self.rect()
@@ -149,29 +144,27 @@ class _RulerItem(QGraphicsRectItem):
         minor = major / 5.0
 
         painter.setFont(QFont("Segoe UI", 7))
-        left, right = r.left(), r.right()
+        # Solo lo visible. El margen cubre la etiqueta que empieza fuera.
+        exposed = option.exposedRect
+        left = max(r.left(), exposed.left() - 70)
+        right = min(r.right(), exposed.right())
 
-        t = max(0.0, (int(left / (pps * minor))) * minor)
-        while t * pps <= right:
-            x = t * pps
-            if x >= left:
-                painter.setPen(QPen(theme_color('text_muted', RULER_MINOR_TICK), 1))
-                painter.drawLine(QPointF(x, r.bottom() - 4),
-                                 QPointF(x, r.bottom()))
-            t += minor
+        # Índices enteros: sumar decimales acumula error y repite etiquetas.
+        for i in range(max(0, int(left / (pps * minor))), int(right / (pps * minor)) + 1):
+            x = i * minor * pps
+            painter.setPen(QPen(theme_color('text_muted', RULER_MINOR_TICK), 1))
+            painter.drawLine(QPointF(x, r.bottom() - 4), QPointF(x, r.bottom()))
 
-        t = max(0.0, (int(left / (pps * major))) * major)
-        while t * pps <= right:
-            x = t * pps
-            if x >= left:
-                painter.setPen(QPen(theme_color('text_muted', RULER_MAJOR_TICK), 1))
-                painter.drawLine(QPointF(x, 0), QPointF(x, r.bottom()))
-                painter.setPen(QPen(theme_color('text', RULER_TEXT)))
-                painter.drawText(QRectF(x + 3, 2, 60, RULER_H - 4),
-                                 Qt.AlignmentFlag.AlignLeft |
-                                 Qt.AlignmentFlag.AlignVCenter,
-                                 fmt_time(t))
-            t += major
+        for i in range(max(0, int(left / (pps * major))), int(right / (pps * major)) + 1):
+            x = i * major * pps
+            painter.setPen(QPen(theme_color('text_muted', RULER_MAJOR_TICK), 1))
+            painter.drawLine(QPointF(x, 0), QPointF(x, r.bottom()))
+            painter.setPen(QPen(theme_color('text', RULER_TEXT)))
+            # La primera etiqueta se aparta del cabezal de reproducción.
+            painter.drawText(QRectF(x + (10 if i == 0 else 3), 2, 60, RULER_H - 4),
+                             Qt.AlignmentFlag.AlignLeft |
+                             Qt.AlignmentFlag.AlignVCenter,
+                             ruler_label(i * major, major))
 
         if self.timeline_view.snap_line.isVisible():
             sx = self.timeline_view.snap_line.line().x1()
@@ -365,7 +358,15 @@ class TimelineView(QGraphicsView):
         self.snap_manager = SnapManager(self, guide_top=RULER_H)
         self.apply_theme()
 
+        # La forma de onda se calcula en segundo plano: repintar al terminar.
+        waveform_signaler.ready.connect(self.on_waveform_ready)
+
         self.refresh()
+
+    def on_waveform_ready(self, path: str):
+        for item in self._items_by_audio_id.values():
+            if item.source == path:
+                item.update()
 
     def on_thumbnail_ready(self, key, image):
         """Receive a thumbnail from the worker and refresh the timeline."""
@@ -379,8 +380,8 @@ class TimelineView(QGraphicsView):
     def zoom(self) -> float:
         return self.pps / PPS_DEFAULT
 
-    def set_zoom(self, target: float):
-        target = max(0.25, min(8.0, target))
+    def set_zoom(self, target: float, anchor_time: Optional[float] = None):
+        target = max(ZOOM_MIN, min(ZOOM_MAX, target))
 
         old_pps = self.pps
         new_pps = PPS_DEFAULT * target
@@ -388,10 +389,11 @@ class TimelineView(QGraphicsView):
         if abs(old_pps - new_pps) < 0.01:
             return
 
-        # Conservar el tiempo situado en el centro de la vista
-        center = self.viewport().rect().center()
-        center_scene = self.mapToScene(center)
-        center_time = center_scene.x() / old_pps
+        # El instante "ancla" no se mueve en pantalla (por defecto, el centro).
+        if anchor_time is None:
+            center = self.viewport().rect().center()
+            anchor_time = self.mapToScene(center).x() / old_pps
+        anchor_x = anchor_time * old_pps - self.horizontalScrollBar().value()
 
         # Conservar la posición temporal del cursor
         cursor_time = self.cursor_x / old_pps
@@ -405,19 +407,22 @@ class TimelineView(QGraphicsView):
         # Actualizar geometría de clips, regla y escena
         self.refresh()
 
-        # Mantener centrada la misma posición temporal
-        self.centerOn(
-            center_time * new_pps,
-            center_scene.y()
-        )
+        self.horizontalScrollBar().setValue(round(anchor_time * new_pps - anchor_x))
 
         self.viewport().update()
 
+    def _playhead_anchor(self) -> Optional[float]:
+        """Tiempo del cursor si está a la vista; los botones amplían sobre él."""
+        x = self.cursor_x - self.horizontalScrollBar().value()
+        if 0 <= x <= self.viewport().width():
+            return self.cursor_x / self.pps
+        return None
+
     def zoom_in(self):
-        self.set_zoom(self.zoom * 1.25)
+        self.set_zoom(self.zoom * 1.25, self._playhead_anchor())
 
     def zoom_out(self):
-        self.set_zoom(self.zoom / 1.25)
+        self.set_zoom(self.zoom / 1.25, self._playhead_anchor())
 
     def zoom_fit(self):
         total = self.total_duration()
@@ -500,18 +505,24 @@ class TimelineView(QGraphicsView):
             if abs(item.pos().y() - new_y) > 0.5:
                 item.setPos(item.pos().x(), new_y)
 
-        scene_w = self.scene.sceneRect().width()
-        scene_h = max(
-            400.0,
-            audio_base_y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0,
-        )
-        if abs(self.scene.sceneRect().height() - scene_h) > 0.5:
-            self.scene.setSceneRect(0, 0, scene_w, scene_h)
+        self._update_scene_rect()
 
         self.refresh_cursor()
         self.viewport().update()
         if hasattr(self, "_track_header"):
             self._track_header.update()
+
+    def _update_scene_rect(self):
+        """La escena cubre al menos la vista: regla y pistas llegan al borde."""
+        view = self.viewport()
+        scene_w = max(float(view.width()), (self.total_duration() + 5.0) * self.pps)
+        scene_h = max(
+            float(view.height()),
+            self.audio_base_y() + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0,
+        )
+        self.scene.setSceneRect(0, 0, scene_w, scene_h)
+        self._ruler.setRect(0, 0, scene_w, RULER_H)
+        self._ruler.setPos(0, 0)
 
     def apply_theme(self):
         """Actualiza la apariencia sin modificar el estado de edición."""
@@ -1131,34 +1142,7 @@ class TimelineView(QGraphicsView):
 
         refresh_text_items(self)
 
-        # Scene dimensions
-        total = self.total_duration()
-
-        scene_w = max(
-            800.0,
-            (total + 5.0) * self.pps
-        )
-
-        scene_h = max(
-            400.0,
-            audio_base_y + self.lane_count() * AUDIO_LANE_HEIGHT + 40.0
-        )
-
-        self.scene.setSceneRect(
-            0,
-            0,
-            scene_w,
-            scene_h
-        )
-
-        self._ruler.setRect(
-            0,
-            0,
-            scene_w,
-            RULER_H
-        )
-
-        self._ruler.setPos(0, 0)
+        self._update_scene_rect()
 
         self.refresh_cursor()
         self.viewport().update()
@@ -1354,8 +1338,6 @@ class TimelineView(QGraphicsView):
             audio_item.setPos(result.x, audio_item.pos().y())
             self._shift_followers(moving[1:], dx)
 
-    def _find_free_audio_lane(self, start: float, end: float) -> int:
-        return self.editing.find_free_audio_lane(start, end)
     @recorded("Separar audio")
     def separate_audio(self, clip: Clip):
         audio = self.editing.separate_audio(clip)
@@ -1916,7 +1898,6 @@ class TimelineView(QGraphicsView):
         super().resizeEvent(event)
         if hasattr(self, "_track_header"):
             self._update_track_header_geometry()
+        if hasattr(self, "_ruler"):
+            self._update_scene_rect()
         self.refresh_cursor()
-
-
-

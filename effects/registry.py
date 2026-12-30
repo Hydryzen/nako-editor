@@ -12,7 +12,6 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Tuple
 
-from effects.ops import Blur, EdgeCrop, Lut, Matrix, Sharpen, Vignette, Zoom
 
 FILTER_CATEGORY = "Filtros"
 CATEGORIES = ("Ajustes", FILTER_CATEGORY, "Visuales", "Recorte y zoom")

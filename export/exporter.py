@@ -3,7 +3,6 @@ from effects.stack import ffmpeg_filters, has_animations
 import json
 import math
 import os
-import shutil
 import subprocess
 import tempfile
 from export.animated_clip import render_animated_clip
@@ -67,10 +66,6 @@ def _probe_media_meta(path: str, cache: dict) -> tuple[bool, float]:
 
     cache[path] = (has_audio, duration)
     return cache[path]
-
-
-def _has_audio_stream(path: str) -> bool:
-    return _probe_media_meta(path, {})[0]
 
 
 def _probe_size(path: str) -> tuple[int, int]:

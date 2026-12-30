@@ -2,11 +2,11 @@ from effects.preview import EffectCache
 from runtime_paths import ffprobe_path
 import math
 import subprocess
-import shutil
 import os
 from pathlib import Path
 import cv2
 import ctypes
+from collections import OrderedDict
 from PySide6.QtCore import (
     Qt,
     QObject,
@@ -30,7 +30,9 @@ from project.history import recorded
 # THUMBNAIL CACHE
 # ============================================================
 
-_thumb_cache = {}
+# Las usadas hace más tiempo se descartan primero.
+THUMB_CACHE_LIMIT = 600
+_thumb_cache = OrderedDict()
 _thumb_pending = set()
 _thumb_pool = QThreadPool.globalInstance()
 
@@ -115,6 +117,12 @@ class ThumbnailWorker(QRunnable):
         self.key = key
         self.signals = ThumbnailSignals()
 
+    def _emit(self, image):
+        try:
+            self.signals.ready.emit(self.key, image)
+        except RuntimeError:
+            pass  # la aplicación se está cerrando: ya no hay quien reciba
+
     def run(self):
         path, time_sec, w, h = self.key
 
@@ -122,10 +130,10 @@ class ThumbnailWorker(QRunnable):
         if is_image_file(path):
             img = QImage(path)
             if img.isNull():
-                self.signals.ready.emit(self.key, QImage())
+                self._emit(QImage())
                 return
             img = img.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
-            self.signals.ready.emit(self.key, img)
+            self._emit(img)
             return
 
         # 2. PROTECCIÓN TOTAL PARA VIDEO/AUDIO
@@ -137,7 +145,7 @@ class ThumbnailWorker(QRunnable):
             # Validación crítica: ¿Se abrió realmente como video?
             if not cap.isOpened():
                 # Es probable que sea solo audio o formato no soportado por CV2
-                self.signals.ready.emit(self.key, QImage())
+                self._emit(QImage())
                 return
 
             # Validación de FPS para evitar "divide by zero" lógico
@@ -145,7 +153,7 @@ class ThumbnailWorker(QRunnable):
             if fps <= 0:
                 # Archivo abierto pero sin stream de video válido (ej. MP3)
                 cap.release()
-                self.signals.ready.emit(self.key, QImage())
+                self._emit(QImage())
                 return
 
             # Ahora es seguro hacer seek
@@ -154,7 +162,7 @@ class ThumbnailWorker(QRunnable):
             ok, frame = cap.read()
 
             if not ok or frame is None:
-                self.signals.ready.emit(self.key, QImage())
+                self._emit(QImage())
                 return
 
             # Conversión a QImage
@@ -164,17 +172,31 @@ class ThumbnailWorker(QRunnable):
             img = QImage(frame.data, fw, fh, ch * fw, QImage.Format.Format_RGB888).copy()
             img = img.scaled(w, h, Qt.AspectRatioMode.KeepAspectRatioByExpanding, Qt.TransformationMode.SmoothTransformation)
             
-            self.signals.ready.emit(self.key, img)
+            self._emit(img)
 
         except Exception as e:
             # Captura CUALQUIER error (incluido el divide by zero de C++)
             # Esto evita que el hilo mate la aplicación
             print(f"[WARN] ThumbnailWorker error en {path}: {e}")
-            self.signals.ready.emit(self.key, QImage())
+            self._emit(QImage())
         
         finally:
             if cap is not None and cap.isOpened():
                 cap.release()
+
+def _cached_thumb(key):
+    pix = _thumb_cache.get(key)
+    if pix is not None:
+        _thumb_cache.move_to_end(key)
+    return pix
+
+
+def _store_thumb(key, pix):
+    _thumb_cache[key] = pix
+    _thumb_cache.move_to_end(key)
+    while len(_thumb_cache) > THUMB_CACHE_LIMIT:
+        _thumb_cache.popitem(last=False)
+
 
 def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
     key = (path, round(time_sec, 1), w, h)
@@ -182,8 +204,9 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
     if os.path.splitext(path)[1].lower() in AUDIO_EXTENSIONS:
         return QPixmap()
 
-    if key in _thumb_cache:
-        return _thumb_cache[key]
+    cached = _cached_thumb(key)
+    if cached is not None:
+        return cached
 
     if is_image_file(path):
         img = QImage(path)
@@ -198,7 +221,7 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
             Qt.TransformationMode.SmoothTransformation
         )
 
-        _thumb_cache[key] = pix
+        _store_thumb(key, pix)
         return pix
 
     cap = cv2.VideoCapture(path)
@@ -236,7 +259,7 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
             Qt.TransformationMode.SmoothTransformation
         )
 
-        _thumb_cache[key] = pix
+        _store_thumb(key, pix)
         return pix
 
     finally:
@@ -245,8 +268,9 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
 def get_thumb_async(path, time_sec, w, h, timeline_view):
     key = (path, round(time_sec, 1), w, h)
 
-    if key in _thumb_cache:
-        return _thumb_cache[key]
+    cached = _cached_thumb(key)
+    if cached is not None:
+        return cached
 
     if key not in _thumb_pending:
         _thumb_pending.add(key)
@@ -272,7 +296,7 @@ def cache_thumbnail(key, image):
     else:
         pix = QPixmap.fromImage(image)
 
-    _thumb_cache[key] = pix
+    _store_thumb(key, pix)
     return pix
 # ============================================================
 # PREVIEW WIDGET
@@ -319,8 +343,6 @@ class PreviewWidget(QLabel):
         style_path = Path(__file__).with_name("media.qss")
         self.setStyleSheet(style_path.read_text(encoding="utf-8"))
 
-        self._cap = None
-        self._cap_path = None
         self._video_frame = None
         self._video_frames = {}
         self._image_cache = {}   # ruta -> (versión del archivo, QImage)
@@ -386,16 +408,6 @@ class PreviewWidget(QLabel):
             x += round(clip.x)
             y += round(clip.y)
 
-        return width, height, x, y, draw_width, draw_height
-
-    def _compute_clip_rect(self, media_width: int, media_height: int):
-        width, height, x, y, draw_width, draw_height = self._compute_clip_rect_for(
-            self.current_clip,
-            media_width,
-            media_height,
-        )
-        self._image_natural_size = (media_width, media_height)
-        self._image_canvas_rect = QRectF(x, y, draw_width, draw_height)
         return width, height, x, y, draw_width, draw_height
 
     def clear_frame(self):
@@ -472,26 +484,6 @@ class PreviewWidget(QLabel):
         rect = self._layer_rects.get(key)
         self._image_canvas_rect = QRectF(rect) if rect is not None else None
         self._image_natural_size = self._layer_natural_sizes.get(key)
-
-    def _decode_video_frame(self, path: str, time_sec: float):
-        cap = self._get_cap(path)
-        if cap is None or not cap.isOpened():
-            return None
-
-        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, time_sec) * 1000.0)
-        ret, frame_bgr = cap.read()
-        if (not ret or frame_bgr is None) and time_sec > 0:
-            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-            ret, frame_bgr = cap.read()
-
-        if not ret or frame_bgr is None:
-            return None
-
-        frame_rgba = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGBA)
-        h, w, _ = frame_rgba.shape
-        return QImage(
-            frame_rgba.data, w, h, w * 4, QImage.Format.Format_RGBA8888
-        ).copy()
 
     @staticmethod
     def _transition_mask(mask, width, height):
@@ -625,7 +617,7 @@ class PreviewWidget(QLabel):
                 self._active_guides_x = []
                 self._active_guides_y = []
 
-    def show_layers(self, clips, video_frames=None, decode_times=None, layer_effects=None, timeline_time=0.0):
+    def show_layers(self, clips, video_frames=None, layer_effects=None, timeline_time=0.0):
         new_clips = list(clips or [])
         active_keys = {self._clip_key(c) for c in new_clips}
 
@@ -643,16 +635,6 @@ class PreviewWidget(QLabel):
                     self._video_frames[k] = qimg
                     provided_keys.add(k)
 
-        if decode_times:
-            for clip in new_clips:
-                if is_image_file(clip.source):
-                    continue
-                key = self._clip_key(clip)
-                if key in decode_times and key not in provided_keys:
-                    decoded = self._decode_video_frame(clip.source, decode_times[key])
-                    if decoded is not None and not decoded.isNull():
-                        self._video_frames[key] = decoded
-
         self._video_frame = next(
             (
                 self._video_frames[self._clip_key(c)]
@@ -663,132 +645,12 @@ class PreviewWidget(QLabel):
             None,
         )
 
-        if all(is_image_file(c.source) for c in new_clips):
-            if self._cap is not None:
-                self._cap.release()
-                self._cap = None
-                self._cap_path = None
 
         self._layer_effects = dict(layer_effects) if layer_effects else {}
         self._sync_active_clips_selection(new_clips)
         self._timeline_time = float(timeline_time)
         self._render_image_layers()
         self.update()
-
-    def show_image_layers(self, clips):
-        self.show_layers(clips)
-
-    def _render_qimage_on_canvas(self, qimage: QImage):
-        if qimage is None or qimage.isNull():
-            return
-
-        media_w = qimage.width()
-        media_h = qimage.height()
-        if media_w <= 0 or media_h <= 0:
-            self._image_canvas_rect = None
-            self._image_natural_size = None
-            return
-
-        width, height, x, y, draw_width, draw_height = self._compute_clip_rect(
-            media_w, media_h
-        )
-
-        angle = (
-            float(getattr(self.current_clip, "rotation", 0.0) or 0.0)
-            if self.current_clip is not None
-            else 0.0
-        )
-        raw_opacity = (
-            getattr(self.current_clip, "opacity", 1.0)
-            if self.current_clip is not None
-            else 1.0
-        )
-        opacity = (
-            1.0
-            if raw_opacity is None
-            else max(0.0, min(1.0, float(raw_opacity)))
-        )
-
-        canvas = QImage(width, height, QImage.Format.Format_RGBA8888)
-        canvas.fill(QColor(0, 0, 0, 255))
-
-        painter = QPainter(canvas)
-        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-        painter.setOpacity(opacity)
-        if abs(angle) >= 1e-6:
-            cx = x + draw_width / 2.0
-            cy = y + draw_height / 2.0
-            painter.save()
-            painter.translate(cx, cy)
-            painter.rotate(angle)
-            painter.drawImage(
-                QRectF(-draw_width / 2.0, -draw_height / 2.0, draw_width, draw_height),
-                qimage,
-            )
-            painter.restore()
-        else:
-            painter.drawImage(QRectF(x, y, draw_width, draw_height), qimage)
-        painter.end()
-
-        self._display_canvas_image(canvas)
-
-    def show_video_frame(self, qimage: QImage, clip=None, active_clips=None):
-        if active_clips and clip is not None:
-            key = self._clip_key(clip)
-            self.show_layers(active_clips, video_frames={key: qimage})
-            return
-
-        self._active_clips = []
-        self._layer_rects = {}
-        self._layer_natural_sizes = {}
-        self._layer_images = {}
-        self._video_frames = {}
-        if clip is None or clip is not self.current_clip:
-            self._selected = False
-            self._drag_mode = None
-            self.dragging = False
-            self._start_canvas_rect = None
-            self._active_guides_x = []
-            self._active_guides_y = []
-
-        self.current_clip = clip
-        self._video_frame = qimage
-        self._render_qimage_on_canvas(qimage)
-
-    def show_engine_frame(self, frame):
-        if not frame:
-            return
-
-        width = frame.contents.width
-        height = frame.contents.height
-        stride = frame.contents.stride
-
-        data = ctypes.string_at(
-            frame.contents.pixels,
-            stride * height
-        )
-
-        img = QImage(
-            data,
-            width,
-            height,
-            stride,
-            QImage.Format.Format_RGBA8888
-        ).copy()
-
-        self._display_canvas_image(img)
-
-    def _get_cap(self, path: str):
-        if self._cap is not None and self._cap_path == path:
-            return self._cap
-
-        if self._cap is not None:
-            self._cap.release()
-
-        self._cap = cv2.VideoCapture(path)
-        self._cap_path = path
-
-        return self._cap
 
     _HANDLE_LOCAL_SIGNS = {
         "tl": (-1.0, -1.0),
@@ -945,8 +807,6 @@ class PreviewWidget(QLabel):
         if self._active_clips:
             self._render_image_layers()
             self.update()
-        elif self.current_clip is not None:
-            self.show_frame(self.current_clip.source, 0, self.current_clip)
 
     def _hit_test_handle(self, pos: QPointF, handles: dict, radius: float = 10.0):
         if not handles:
@@ -1623,125 +1483,3 @@ class PreviewWidget(QLabel):
         self.current_clip.x = left - base_x
         self.current_clip.y = top - base_y
         return draw_w, draw_h, base_x, base_y
-
-    def show_frame(self, path: str, time: float, clip=None):
-        self._active_clips = []
-        self._layer_rects = {}
-        self._layer_natural_sizes = {}
-        self._layer_images = {}
-        self._video_frames = {}
-        if clip is None or clip is not self.current_clip:
-            self._selected = False
-            self._drag_mode = None
-            self.dragging = False
-            self._start_canvas_rect = None
-            self._active_guides_x = []
-            self._active_guides_y = []
-            self._video_frame = None
-
-        self.current_clip = clip
-
-        if is_image_file(path):
-            self._video_frame = None
-
-            if self._cap is not None:
-                self._cap.release()
-                self._cap = None
-                self._cap_path = None
-
-            if self.engine is None:
-                self._image_canvas_rect = None
-                self._image_natural_size = None
-                return
-
-            width, height = self._get_canvas_size()
-            angle = self._get_clip_rotation()
-
-            image = self.engine.image_load(os.fsencode(path))
-            if not image:
-                self._image_canvas_rect = None
-                self._image_natural_size = None
-                return
-
-            frame = None
-            try:
-                image_width = image.contents.width
-                image_height = image.contents.height
-                if image_width <= 0 or image_height <= 0:
-                    self._image_canvas_rect = None
-                    self._image_natural_size = None
-                    return
-
-                if abs(angle) >= 1e-6:
-                    data = ctypes.string_at(
-                        image.contents.pixels,
-                        image.contents.stride * image_height,
-                    )
-                    qimg = QImage(
-                        data,
-                        image_width,
-                        image_height,
-                        image.contents.stride,
-                        QImage.Format.Format_RGBA8888,
-                    ).copy()
-                    self._render_qimage_on_canvas(qimg)
-                    return
-
-                frame = self.engine.frame_create(width, height)
-                if not frame:
-                    self._image_canvas_rect = None
-                    self._image_natural_size = None
-                    return
-
-                self.engine.frame_fill(frame, 0, 0, 0, 255)
-
-                _, _, x, y, draw_width, draw_height = self._compute_clip_rect(
-                    image_width, image_height
-                )
-
-                self.engine.image_draw_scaled(
-                    frame,
-                    image,
-                    x,
-                    y,
-                    draw_width,
-                    draw_height,
-                )
-
-                self.show_engine_frame(frame)
-
-            finally:
-                if frame:
-                    self.engine.frame_destroy(frame)
-                self.engine.image_destroy(image)
-
-            return
-
-        if self._video_frame is not None:
-            self._render_qimage_on_canvas(self._video_frame)
-            return
-
-        cap = self._get_cap(path)
-        if cap is None or not cap.isOpened():
-            self._image_canvas_rect = None
-            self._image_natural_size = None
-            return
-
-        cap.set(cv2.CAP_PROP_POS_MSEC, max(0.0, time) * 1000.0)
-        ret, frame_bgr = cap.read()
-        if (not ret or frame_bgr is None) and time > 0:
-            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-            ret, frame_bgr = cap.read()
-
-        if not ret or frame_bgr is None:
-            self._image_canvas_rect = None
-            self._image_natural_size = None
-            return
-
-        frame_rgba = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGBA)
-        h, w, _ = frame_rgba.shape
-        qimg = QImage(
-            frame_rgba.data, w, h, w * 4, QImage.Format.Format_RGBA8888
-        ).copy()
-        self._video_frame = qimg
-        self._render_qimage_on_canvas(qimg)
