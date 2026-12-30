@@ -4,6 +4,7 @@
 extern "C" {
 #include <libavformat/avformat.h>
 #include <libavcodec/avcodec.h>
+#include <libavutil/cpu.h>
 #include <libavutil/display.h>
 #include <libavutil/pixdesc.h>
 #include <libswscale/swscale.h>
@@ -28,6 +29,8 @@ namespace {
 
 constexpr size_t  QUEUE_MAX = 4;
 constexpr int64_t PREROLL   = 2 * SR;   // se decodifica desde 2 s antes del clip
+// Cada hilo de FFmpeg retiene un fotograma completo: en 4K son ~12 MB por hilo.
+constexpr int     MAX_DECODE_THREADS = 4;
 
 std::atomic<uint64_t> g_serial{1};
 
@@ -51,12 +54,7 @@ public:
     ~Video() override {
         stop.store(true);
         if (worker.joinable()) worker.join();
-        sws_freeContext(sws);
-        av_frame_free(&frm);
-        av_frame_free(&held);
-        av_packet_free(&pkt);
-        avcodec_free_context(&dec);
-        avformat_close_input(&fmt);
+        release();
     }
 
     void seek(int64_t tl_frame) override {
@@ -123,6 +121,20 @@ private:
         return generation != gen;
     }
 
+    // Libera decodificador y demuxer; open() los vuelve a crear.
+    void release() {
+        sws_freeContext(sws);
+        sws = nullptr;
+        av_frame_free(&frm);
+        av_frame_free(&held);
+        av_packet_free(&pkt);
+        avcodec_free_context(&dec);
+        avformat_close_input(&fmt);
+        has_held = false;
+        done = false;
+        last_time = -1;
+    }
+
     bool open() {
         fmt = avformat_alloc_context();
         if (!fmt) return false;
@@ -137,7 +149,7 @@ private:
         dec = avcodec_alloc_context3(codec);
         if (!dec || avcodec_parameters_to_context(dec, st->codecpar) < 0) return false;
         dec->pkt_timebase = st->time_base;
-        dec->thread_count = 0;
+        dec->thread_count = std::min(MAX_DECODE_THREADS, av_cpu_count());
         if (avcodec_open2(dec, codec, nullptr) < 0) return false;
 
         rotation = rotation_of(st);
@@ -293,21 +305,46 @@ private:
         avcodec_flush_buffers(dec);
     }
 
-    void run() {
-        if (!open()) { fail(NAKO_ERR_OPEN_FAILED, "no se pudo abrir el vídeo"); return; }
-
+    // Duración del stream abierto; solo importa si el clip no trae un fin.
+    void learn_end() {
         const AVStream* st = fmt->streams[stream];
         int64_t dur = 0;
         if (st->duration > 0 && st->duration != AV_NOPTS_VALUE)
             dur = (int64_t)((double)st->duration * av_q2d(st->time_base) * SR + 0.5);
         else if (fmt->duration > 0 && fmt->duration != AV_NOPTS_VALUE)
             dur = (int64_t)((double)fmt->duration / AV_TIME_BASE * SR + 0.5);
+        if (dur > 0) set_end(dur);
+    }
+
+    // Solo se mantienen abiertos los clips cercanos al cabezal.
+    bool needed(int64_t pos) const {
+        if (pos + PREROLL < tl_start) return false;
+        return !end_known.load() || pos < tl_end.load() + SR;
+    }
+
+    void run() {
         if (media_out > 0) set_end(media_out);
-        else if (dur > 0) set_end(dur);
 
         int seen_w = 0, seen_h = 0;
         while (!stop.load()) {
             const int64_t pos = position->load();
+            if (!needed(pos)) {
+                if (fmt) {
+                    release();
+                    std::lock_guard<std::mutex> lk(m);
+                    queue.clear();
+                }
+                nap(10);
+                continue;
+            }
+            if (!fmt) {
+                if (!open()) { fail(NAKO_ERR_OPEN_FAILED, "no se pudo abrir el vídeo"); return; }
+                if (!end_known.load()) learn_end();
+                std::lock_guard<std::mutex> lk(m);
+                seek_to = position->load();
+                ++generation;
+                continue;
+            }
             int64_t target = 0;
             bool moved = false, resized = false, full = false;
             {

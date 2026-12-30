@@ -26,7 +26,7 @@ from project.history import recorded
 from timeline.items import ClipItem, AudioBlockItem
 from timeline.timeline import TimelineView
 from timeline.timecode import fmt_time
-from media.media import probe_info
+from media.media import clear_thumbnail_queue, probe_info
 from export.exporter import export_project
 from playback.controller import PlaybackController
 from runtime_paths import resource_path, ffmpeg_path
@@ -367,6 +367,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         if self._confirm_discard('salir'):
+            clear_thumbnail_queue()
             super().closeEvent(event)
         else:
             event.ignore()

@@ -12,6 +12,7 @@ from transitions.timing import (
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 MAX_COMMAND_LENGTH = 30000
+MAX_CLIPS_WITH_DECODE_OPTS = 300
 
 
 def _track_value(clip) -> int:
@@ -243,6 +244,10 @@ def export_project(project, output_path: str, output_res: tuple = None):
         f"format=rgba[base0]"
     ]
 
+    # Cada hilo de decodificación retiene un fotograma por entrada. El límite evita
+    # alargar la orden en proyectos enormes (ver MAX_COMMAND_LENGTH).
+    decode_opts = ["-threads", "2"] if len(clip_meta) <= MAX_CLIPS_WITH_DECODE_OPTS else []
+
     input_idx = 0
     current_v = "base0"
     audio_labels = []
@@ -266,7 +271,7 @@ def export_project(project, output_path: str, output_res: tuple = None):
                 "-i", clip.source,
             ]
         else:
-            inputs += ["-i", clip.source]
+            inputs += [*decode_opts, "-i", clip.source]
 
         # El índice original se conserva para el audio.
         raw_w = getattr(clip, "width", None)
@@ -301,7 +306,7 @@ def export_project(project, output_path: str, output_res: tuple = None):
             )
 
             video_idx = input_idx
-            inputs += ["-i", animated_path]
+            inputs += [*decode_opts, "-i", animated_path]
             input_idx += 1
 
             v_chain = [

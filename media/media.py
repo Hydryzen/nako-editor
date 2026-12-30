@@ -34,7 +34,26 @@ from project.history import recorded
 THUMB_CACHE_LIMIT = 600
 _thumb_cache = OrderedDict()
 _thumb_pending = set()
-_thumb_pool = QThreadPool.globalInstance()
+# Pool propio: con el global habría un decodificador por núcleo, y en 4K cada uno
+# ocupa cientos de MB.
+_thumb_pool = QThreadPool()
+_thumb_pool.setMaxThreadCount(2)
+CAPTURE_THREADS = 2
+
+
+def open_capture(path: str):
+    """VideoCapture con pocos hilos: cada hilo retiene un fotograma completo."""
+    if hasattr(cv2, "CAP_PROP_N_THREADS") and os.path.isfile(path):
+        cap = cv2.VideoCapture(path, cv2.CAP_FFMPEG, [cv2.CAP_PROP_N_THREADS, CAPTURE_THREADS])
+        if cap.isOpened():
+            return cap
+    return cv2.VideoCapture(path)
+
+
+def clear_thumbnail_queue():
+    """Descarta las miniaturas en espera (al cerrar el editor)."""
+    _thumb_pool.clear()
+    _thumb_pending.clear()
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png"}
 AUDIO_EXTENSIONS = {
@@ -85,7 +104,7 @@ def probe_info(path: str):
         pass
 
     if duration is None:
-        cap = cv2.VideoCapture(path)
+        cap = open_capture(path)
 
         if cap.isOpened():
             fps = cap.get(cv2.CAP_PROP_FPS)
@@ -140,7 +159,7 @@ class ThumbnailWorker(QRunnable):
         cap = None
         try:
             # MOVER VideoCapture DENTRO del try
-            cap = cv2.VideoCapture(path)
+            cap = open_capture(path)
 
             # Validación crítica: ¿Se abrió realmente como video?
             if not cap.isOpened():
@@ -224,7 +243,7 @@ def get_thumb(path: str, time_sec: float, w=160, h=90) -> QPixmap:
         _store_thumb(key, pix)
         return pix
 
-    cap = cv2.VideoCapture(path)
+    cap = open_capture(path)
 
     try:
         cap.set(

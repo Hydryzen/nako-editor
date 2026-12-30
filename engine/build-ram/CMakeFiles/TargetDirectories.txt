@@ -1,0 +1,3 @@
+C:/Users/user/Desktop/PROGRAMACION/python/editor video/engine/build-ram/CMakeFiles/engine.dir
+C:/Users/user/Desktop/PROGRAMACION/python/editor video/engine/build-ram/CMakeFiles/edit_cache.dir
+C:/Users/user/Desktop/PROGRAMACION/python/editor video/engine/build-ram/CMakeFiles/rebuild_cache.dir

@@ -1,9 +1,10 @@
 from runtime_paths import ffmpeg_path
 import os
 import subprocess
-import array
+import threading
 from typing import List, Tuple, Optional
 
+import numpy as np
 from PySide6.QtCore import QObject, Signal, QRunnable, QThreadPool
 
 
@@ -11,6 +12,7 @@ from PySide6.QtCore import QObject, Signal, QRunnable, QThreadPool
 # Cache: path -> (peaks_list, duration_seconds)
 # ────────────────────────────────────────────────────────────
 _peaks_cache: dict = {}
+PEAK_BLOCK = 16          # muestras por pico intermedio (2 ms a 8 kHz)
 _loading: set = set()
 
 
@@ -27,52 +29,48 @@ def _extract_raw_peaks(path: str, target_buckets: int = 2000) -> Tuple[List[floa
     if not os.path.exists(path):
         return [], 0.0
 
+    cmd = [
+        ffmpeg_path(), '-i', path,
+        '-vn',                 # sin video
+        '-ac', '1',            # mono
+        '-ar', '8000',         # 8kHz es suficiente para visualizar
+        '-f', 's16le',         # PCM raw signed 16-bit little-endian
+        '-hide_banner',
+        '-loglevel', 'error',
+        'pipe:1'
+    ]
+    # El PCM se lee por trozos y solo se guarda el pico de cada bloque: la memoria
+    # casi no depende de la duración del archivo.
+    blocks: List[np.ndarray] = []
+    num_samples = 0
     try:
-        cmd = [
-            ffmpeg_path(), '-i', path,
-            '-vn',                 # sin video
-            '-ac', '1',            # mono
-            '-ar', '8000',         # 8kHz es suficiente para visualizar
-            '-f', 's16le',         # PCM raw signed 16-bit little-endian
-            '-hide_banner',
-            '-loglevel', 'error',
-            'pipe:1'
-        ]
-        proc = subprocess.run(cmd, capture_output=True, timeout=30)
-        data = proc.stdout
-    except (subprocess.TimeoutExpired, FileNotFoundError, Exception):
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
         return [], 0.0
+    watchdog = threading.Timer(600, proc.kill)
+    watchdog.start()
+    try:
+        with proc:
+            while True:
+                data = proc.stdout.read(PEAK_BLOCK * 2 * 4096)
+                if len(data) < 2:
+                    break
+                chunk = np.abs(np.frombuffer(data, dtype=np.int16, count=len(data) // 2)
+                               .astype(np.int32))
+                num_samples += len(chunk)
+                blocks.append(np.maximum.reduceat(
+                    chunk, np.arange(0, len(chunk), PEAK_BLOCK)).astype(np.uint16))
+    finally:
+        watchdog.cancel()
 
-    if not data or len(data) < 2:
+    if not num_samples:
         return [], 0.0
-
-    num_samples = len(data) // 2
-    samples_bytes = data[:num_samples * 2]
     duration = num_samples / 8000.0
 
-    peaks: List[float] = []
-
-    # Intento rápido con numpy si está disponible
-    try:
-        import numpy as np
-        arr = np.frombuffer(samples_bytes, dtype=np.int16)
-        if len(arr) == 0:
-            return [], 0.0
-        bucket_size = max(1, len(arr) // target_buckets)
-        trimmed_len = (len(arr) // bucket_size) * bucket_size
-        if trimmed_len > 0:
-            trimmed = arr[:trimmed_len].reshape(-1, bucket_size)
-            peaks = (np.abs(trimmed).max(axis=1) / 32768.0).tolist()
-    except ImportError:
-        samples = array.array('h')
-        samples.frombytes(samples_bytes)
-        bucket_size = max(1, num_samples // target_buckets)
-        for i in range(0, num_samples, bucket_size):
-            chunk = samples[i:i + bucket_size]
-            if not chunk:
-                break
-            peak = max(abs(s) for s in chunk) / 32768.0
-            peaks.append(peak)
+    fine = np.concatenate(blocks)
+    buckets = min(target_buckets, len(fine))
+    edges = np.arange(buckets) * len(fine) // buckets
+    peaks: List[float] = (np.maximum.reduceat(fine, edges) / 32768.0).tolist()
 
     # Normalizar audios bajos para que se vean
     if peaks:
