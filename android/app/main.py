@@ -9,7 +9,7 @@ import sys
 import traceback
 
 # El editor está pensado para una ventana de escritorio: se reduce la escala.
-os.environ.setdefault("QT_SCALE_FACTOR", os.environ.get("NAKO_SCALE", "0.6"))
+os.environ.setdefault("QT_SCALE_FACTOR", os.environ.get("NAKO_SCALE", "0.7"))
 
 import platform_support
 from PySide6.QtCore import Qt

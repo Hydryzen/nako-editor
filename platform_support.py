@@ -7,6 +7,12 @@ import re
 import uuid
 
 IS_ANDROID = "ANDROID_ARGUMENT" in os.environ
+# NAKO_MOBILE=1 permite probar la interfaz móvil en el escritorio.
+IS_MOBILE = IS_ANDROID or os.environ.get("NAKO_MOBILE") == "1"
+
+# En móvil el preview se compone a media resolución (4 veces menos píxeles).
+# La exportación no cambia.
+PREVIEW_SCALE = 0.5 if IS_MOBILE else 1.0
 
 
 def native_lib_dir() -> str:
@@ -80,3 +86,49 @@ def publish(local_path: str, chosen: str) -> None:
     """Lleva el archivo generado al destino elegido por el usuario."""
     if chosen.startswith("content:"):
         _copy(local_path, chosen)
+
+
+def preview_size(width: int, height: int) -> tuple:
+    if PREVIEW_SCALE == 1.0:
+        return width, height
+    return (max(2, int(width * PREVIEW_SCALE) // 2 * 2),
+            max(2, int(height * PREVIEW_SCALE) // 2 * 2))
+
+
+def run_blocking(parent, label: str, task) -> None:
+    """Ejecuta task. En móvil usa otro hilo para que Android no dé la app por colgada."""
+    if not IS_MOBILE:
+        task()
+        return
+
+    from PySide6.QtCore import QEventLoop, Qt, QThread
+    from PySide6.QtWidgets import QProgressDialog
+
+    errors = []
+
+    class Worker(QThread):
+        def run(self):
+            try:
+                task()
+            except Exception as exc:      # se vuelve a lanzar en el hilo principal
+                errors.append(exc)
+
+    class Busy(QProgressDialog):
+        def reject(self):                 # la tecla Atrás no lo cierra
+            pass
+
+    dialog = Busy(label, "", 0, 0, parent)
+    dialog.setCancelButton(None)
+    dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+    dialog.setMinimumDuration(0)
+    loop = QEventLoop()
+    worker = Worker()
+    worker.finished.connect(loop.quit)
+    dialog.show()
+    worker.start()
+    loop.exec()
+    worker.wait()
+    dialog.hide()
+    dialog.deleteLater()
+    if errors:
+        raise errors[0]

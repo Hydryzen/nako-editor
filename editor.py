@@ -144,6 +144,9 @@ class MainWindow(QMainWindow):
         install_effects_panel(self)
         from ui.workspace import install_workspace
         install_workspace(self)
+        if platform_support.IS_MOBILE:
+            from ui.mobile import install_mobile
+            install_mobile(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)
@@ -637,7 +640,13 @@ class MainWindow(QMainWindow):
             return
         try:
             local = platform_support.local_output(path, 'output.mp4')
-            export_project(self.project, local, output_res=selected_res)
+            if platform_support.IS_MOBILE:
+                self.playback.stop()
+
+            def task():
+                export_project(self.project, local, output_res=selected_res)
+
+            platform_support.run_blocking(self, 'Exportando… no cierres la app', task)
             platform_support.publish(local, path)
             QMessageBox.information(self, 'Listo', f'Exportado a:\n{path}')
         except Exception as e:
@@ -703,7 +712,7 @@ if __name__ == '__main__':
     try:
         win = MainWindow()
         if platform_support.IS_ANDROID:
-            win.showMaximized()
+            win.showFullScreen()
         else:
             win.show()
         sys.exit(app.exec())
