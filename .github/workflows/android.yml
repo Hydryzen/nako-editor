@@ -3,7 +3,7 @@ name: APK Android
 on:
   push:
     branches: [android]
-    paths: ['android/**', 'engine/**', '.github/workflows/android.yml']
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 jobs:
@@ -55,6 +55,19 @@ jobs:
           curl -fLO "$QT_URL/pyside6/pyside6-$WHL"
           curl -fLO "$QT_URL/shiboken6/shiboken6-$WHL"
 
+      # Misma firma en cada compilación: la app se actualiza sin desinstalar.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: nako-debug-keystore-v1
+
+      - name: Copiar el editor al proyecto Android
+        run: |
+          cp -r editor.py runtime_paths.py platform_support.py effects export media \
+            playback project timeline transitions ui android/app/
+          mkdir -p android/app/engine && cp engine/native_audio.py android/app/engine/
+          touch android/app/engine/__init__.py
+
       - name: Generar buildozer.spec
         working-directory: android/app
         run: |
@@ -66,6 +79,9 @@ jobs:
           test -f buildozer.spec
           LIBS=$(ls "$GITHUB_WORKSPACE"/android/build/jniLibs/*.so | paste -sd,)
           sed -i "/^\[app\]/a android.add_libs_arm64_v8a = $LIBS\nandroid.accept_sdk_license = True" buildozer.spec
+          sed -i "s/^requirements = .*/requirements = python3,shiboken6,PySide6,numpy,opencv/" buildozer.spec
+          sed -i "s/^source.include_exts = .*/&,qss/" buildozer.spec
+          sed -i "s/^orientation = .*/orientation = landscape/" buildozer.spec
           cat buildozer.spec | grep -v '^#' | grep .
 
       - name: Compilar APK
@@ -78,12 +94,12 @@ jobs:
           [ -n "$APK" ] || APK=$(find android/app -name '*.apk' | head -1)
           test -n "$APK"
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/' | tee libs.txt
-          for lib in libengine.so libavcodec_nako.so libc++_shared.so; do
+          for lib in libengine.so libavcodec_nako.so libffmpeg_exec.so libffprobe_exec.so libc++_shared.so libopencv_core.so; do
             grep -q "$lib" libs.txt
           done
-          mkdir -p dist && cp "$APK" dist/NakoEditor-prueba.apk
+          mkdir -p dist && cp "$APK" dist/NakoEditor.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: NakoEditor-apk
-          path: dist/NakoEditor-prueba.apk
+          path: dist/NakoEditor.apk

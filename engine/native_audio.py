@@ -3,6 +3,8 @@ import ctypes
 import os
 from pathlib import Path
 
+from platform_support import engine_library
+
 
 class NakoSource(ctypes.Structure):
     _fields_ = [
@@ -67,7 +69,7 @@ class NakoAudioPlayer:
         engine_dir = Path(__file__).resolve().parent / "out"
 
         if dll_path is None:
-            dll_path = engine_dir / "engine.dll"
+            dll_path = engine_library(str(engine_dir / "engine.dll"))
 
         dll_path = Path(dll_path).resolve()
 
@@ -77,9 +79,10 @@ class NakoAudioPlayer:
             )
 
         # Windows: permite localizar las DLL dependientes de FFmpeg.
-        self._dll_directory = os.add_dll_directory(
-            str(dll_path.parent)
-        )
+        if hasattr(os, "add_dll_directory"):
+            self._dll_directory = os.add_dll_directory(
+                str(dll_path.parent)
+            )
 
         self._dll = ctypes.CDLL(str(dll_path))
         self._configure_api()
