@@ -58,12 +58,22 @@ jobs:
             "$ANDROID_HOME/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
           mv "trimmed/pyside6-$WHL" .
           python "$GITHUB_WORKSPACE/android/patch_deploy.py" recipe
+          # La herramienta solo añade el plugin de plataforma: sin estos no se leen JPG.
+          unzip -j -o "pyside6-$WHL" 'PySide6/Qt/plugins/imageformats/*' \
+            -d "$GITHUB_WORKSPACE/android/build/jniLibs"
 
       # Misma firma en cada compilación: la app se actualiza sin desinstalar.
       - uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: nako-debug-keystore-v1
+          key: nako-debug-keystore-v2
+
+      - name: Crear la firma si no existe
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Copiar el editor al proyecto Android
         run: |
@@ -101,7 +111,7 @@ jobs:
           [ -n "$APK" ] || APK=$(find android/app -name '*.apk' | head -1)
           test -n "$APK"
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/' | tee libs.txt
-          for lib in libengine.so libavcodec_nako.so libffmpeg_exec.so libffprobe_exec.so libc++_shared.so libopencv_core.so; do
+          for lib in libengine.so libavcodec_nako.so libffmpeg_exec.so libffprobe_exec.so libc++_shared.so libopencv_core.so libplugins_imageformats_qjpeg; do
             grep -q "$lib" libs.txt
           done
           mkdir -p dist && cp "$APK" dist/NakoEditor.apk
