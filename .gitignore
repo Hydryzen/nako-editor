@@ -28,6 +28,7 @@ deactivate_conan*.bat
 
 # Compilación y dependencias
 build/
+build-ram/
 out/
 dist/
 engine/deps/
