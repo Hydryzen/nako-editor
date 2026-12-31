@@ -40,6 +40,9 @@ jobs:
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION"
+          # buildozer busca sdkmanager en la ruta antigua tools/bin
+          mkdir -p "$ANDROID_HOME/tools/bin"
+          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
 
       - name: FFmpeg y engine (arm64)
         run: android/build_native.sh "$ANDROID_HOME/ndk/$NDK_VERSION" ffmpeg-src
