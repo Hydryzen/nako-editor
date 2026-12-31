@@ -35,3 +35,10 @@ dist/
 engine/deps/
 
 /backups/
+
+# Compilación Android
+android/build/
+
+# Copia del editor que genera la compilación Android
+android/app/*
+!android/app/main.py

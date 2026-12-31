@@ -2,6 +2,7 @@
 #ifndef NAKO_H
 #define NAKO_H
 
+#include "export.h"
 #include "audio.h"
 
 #ifdef __cplusplus
@@ -53,28 +54,28 @@ typedef struct NakoMediaInfo
 
 /* Reemplaza todo el timeline; conserva posición y estado. source_index de los
    errores = posición en el array. */
-__declspec(dllexport) int nako_player_set_clips(
+NAKO_API int nako_player_set_clips(
     NakoPlayer* p, const NakoClip* clips, int32_t count);
 
 /* Tamaño del lienzo (RGBA8888) y color de fondo. Por defecto 1280x720 negro. */
-__declspec(dllexport) int nako_player_set_video_output(
+NAKO_API int nako_player_set_video_output(
     NakoPlayer* p, int32_t width, int32_t height,
     uint8_t r, uint8_t g, uint8_t b);
 
 /* Compone el fotograma de la posición actual en buffer (width*height*4 bytes).
    Devuelve NAKO_OK, NAKO_VIDEO_UNCHANGED (buffer intacto) o un error.
    Con capacidad insuficiente rellena width/height/stride y devuelve INVALID_ARG. */
-__declspec(dllexport) int nako_player_get_video_frame(
+NAKO_API int nako_player_get_video_frame(
     NakoPlayer* p, uint8_t* buffer, int64_t capacity, NakoVideoInfo* info);
 
 /* Fotograma sin componer del clip clip_index (índice en set_clips), ajustado
    al lienzo, para clientes que componen por su cuenta. info->width/height son
    los de la capa y el stride es width*4. NOT_FOUND: inactivo o aún sin imagen. */
-__declspec(dllexport) int nako_player_get_clip_frame(
+NAKO_API int nako_player_get_clip_frame(
     NakoPlayer* p, int32_t clip_index, uint8_t* buffer, int64_t capacity,
     NakoVideoInfo* info);
 
-__declspec(dllexport) int nako_probe(const char* path, NakoMediaInfo* info);
+NAKO_API int nako_probe(const char* path, NakoMediaInfo* info);
 
 #ifdef __cplusplus
 }

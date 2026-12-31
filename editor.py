@@ -30,6 +30,7 @@ from media.media import clear_thumbnail_queue, probe_info
 from export.exporter import export_project
 from playback.controller import PlaybackController
 from runtime_paths import resource_path, ffmpeg_path
+import platform_support
 
 class Frame(ctypes.Structure):
     _fields_ = [
@@ -143,6 +144,9 @@ class MainWindow(QMainWindow):
         install_effects_panel(self)
         from ui.workspace import install_workspace
         install_workspace(self)
+        if platform_support.IS_MOBILE:
+            from ui.mobile import install_mobile
+            install_mobile(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)
@@ -299,6 +303,11 @@ class MainWindow(QMainWindow):
         )
 
         for path in paths:
+            try:
+                path = platform_support.local_input(path)
+            except OSError as exc:
+                QMessageBox.warning(self, 'No se pudo importar', str(exc))
+                continue
             self._add_path(path)
 
     def add_clip_manual(self):
@@ -334,7 +343,9 @@ class MainWindow(QMainWindow):
         if not path:
             return False
         try:
-            self.project.save(path)
+            local = platform_support.local_output(path, 'project.meproj')
+            self.project.save(local)
+            platform_support.publish(local, path)
         except (OSError, TypeError, ValueError) as exc:
             QMessageBox.critical(self, 'No se pudo guardar', str(exc))
             return False
@@ -380,6 +391,7 @@ class MainWindow(QMainWindow):
         if not path:
             return
         try:
+            path = platform_support.local_input(path)
             project = Project.load(path)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             QMessageBox.critical(self, 'No se pudo abrir el proyecto', str(exc))
@@ -627,16 +639,27 @@ class MainWindow(QMainWindow):
         if not path:
             return
         try:
-            export_project(self.project, path, output_res=selected_res)
+            local = platform_support.local_output(path, 'output.mp4')
+            if platform_support.IS_MOBILE:
+                self.playback.stop()
+
+            def task():
+                export_project(self.project, local, output_res=selected_res)
+
+            platform_support.run_blocking(self, 'Exportando… no cierres la app', task)
+            platform_support.publish(local, path)
             QMessageBox.information(self, 'Listo', f'Exportado a:\n{path}')
         except Exception as e:
             QMessageBox.critical(self, 'Error al exportar', str(e))
 if __name__ == '__main__':
-    engine_path = resource_path("engine", "out", "engine.dll")
-
-    _engine_dll_directory = os.add_dll_directory(
-    os.path.dirname(engine_path)
+    engine_path = platform_support.engine_library(
+        resource_path("engine", "out", "engine.dll")
     )
+
+    if hasattr(os, "add_dll_directory"):
+        _engine_dll_directory = os.add_dll_directory(
+            os.path.dirname(engine_path)
+        )
 
     engine = ctypes.CDLL(engine_path)
 
@@ -688,7 +711,10 @@ if __name__ == '__main__':
 
     try:
         win = MainWindow()
-        win.show()
+        if platform_support.IS_ANDROID:
+            win.showFullScreen()
+        else:
+            win.show()
         sys.exit(app.exec())
     finally:
         engine.engine_shutdown()

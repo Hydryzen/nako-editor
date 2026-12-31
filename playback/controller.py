@@ -11,6 +11,7 @@ from PySide6.QtGui import QImage
 from effects.stack import has_animations
 from engine.native_audio import NakoAudioPlayer
 from media.media import is_image_file
+from platform_support import IS_MOBILE, preview_size
 from transitions.timing import (
     build_plans, combine_effects, eval_audio_factor, eval_video_effect, extended_clip_window,
 )
@@ -62,7 +63,7 @@ class PlaybackController(QObject):
         self._media_sizes = {}
 
         self._timer = QTimer(self)
-        self._timer.setInterval(TICK_MS)
+        self._timer.setInterval(33 if IS_MOBILE else TICK_MS)
         self._timer.timeout.connect(self._tick)
 
         app = QCoreApplication.instance()
@@ -328,7 +329,7 @@ class PlaybackController(QObject):
             return
 
         if self._signature is None or self._signature[:2] != (width, height):
-            self.engine.set_video_output(width, height)
+            self.engine.set_video_output(*preview_size(width, height))
 
         self.engine.set_clips(clips)
         self.engine.set_min_duration(total)
