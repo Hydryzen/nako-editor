@@ -1,6 +1,7 @@
 #ifndef NAKO_AUDIO_H
 #define NAKO_AUDIO_H
 
+#include "export.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -43,49 +44,49 @@ enum NakoError
 };
 
 /* Lifecycle. */
-__declspec(dllexport) NakoPlayer* nako_player_create(void);
-__declspec(dllexport) void        nako_player_destroy(NakoPlayer* p);
+NAKO_API NakoPlayer* nako_player_create(void);
+NAKO_API void        nako_player_destroy(NakoPlayer* p);
 
 /* Timeline. Asynchronous: copies sources, returns immediately.
    The worker opens decoders and reports per-source errors via
    nako_player_pop_error. Replaces any previous timeline;
    keeps position and transport state. */
-__declspec(dllexport) int nako_player_set_timeline(
+NAKO_API int nako_player_set_timeline(
     NakoPlayer* p,
     const NakoSource* sources,
     int32_t count);
 
 /* Per-source gain/mute, live. source_index = position in the set_timeline array. */
-__declspec(dllexport) int nako_player_set_source_gain(
+NAKO_API int nako_player_set_source_gain(
     NakoPlayer* p, int32_t source_index, float volume, int32_t muted);
 
 /* Minimum timeline duration (e.g. video longer than audio). Playback continues
    in silence until max(this, last audio clip end). 0 disables. */
-__declspec(dllexport) int nako_player_set_min_duration_us(
+NAKO_API int nako_player_set_min_duration_us(
     NakoPlayer* p, int64_t duration_us);
 
 /* Transport. play() starts at the current position (from 0 after ENDED);
    stop() rewinds to 0. */
-__declspec(dllexport) int nako_player_play(NakoPlayer* p);
-__declspec(dllexport) int nako_player_pause(NakoPlayer* p);
-__declspec(dllexport) int nako_player_resume(NakoPlayer* p);
-__declspec(dllexport) int nako_player_stop(NakoPlayer* p);
+NAKO_API int nako_player_play(NakoPlayer* p);
+NAKO_API int nako_player_pause(NakoPlayer* p);
+NAKO_API int nako_player_resume(NakoPlayer* p);
+NAKO_API int nako_player_stop(NakoPlayer* p);
 
 /* Seek. Asynchronous. Position in microseconds from timeline start. */
-__declspec(dllexport) int nako_player_seek(NakoPlayer* p, int64_t position_us);
+NAKO_API int nako_player_seek(NakoPlayer* p, int64_t position_us);
 
 /* Global gain and mute (linear). */
-__declspec(dllexport) int nako_player_set_volume(NakoPlayer* p, float volume);
-__declspec(dllexport) int nako_player_set_muted(NakoPlayer* p, int32_t muted);
+NAKO_API int nako_player_set_volume(NakoPlayer* p, float volume);
+NAKO_API int nako_player_set_muted(NakoPlayer* p, int32_t muted);
 
 /* Queries. */
-__declspec(dllexport) int64_t nako_player_get_position_us(NakoPlayer* p);
-__declspec(dllexport) int32_t nako_player_get_state(NakoPlayer* p);
-__declspec(dllexport) int64_t nako_player_get_duration_us(NakoPlayer* p);
+NAKO_API int64_t nako_player_get_position_us(NakoPlayer* p);
+NAKO_API int32_t nako_player_get_state(NakoPlayer* p);
+NAKO_API int64_t nako_player_get_duration_us(NakoPlayer* p);
 
 /* Error queue: returns NAKO_OK and fills buffers if an error is available.
    source_index is -1 for global errors. */
-__declspec(dllexport) int nako_player_pop_error(
+NAKO_API int nako_player_pop_error(
     NakoPlayer* p,
     int32_t* source_index,
     int32_t* error_code,
@@ -93,7 +94,7 @@ __declspec(dllexport) int nako_player_pop_error(
     int32_t message_capacity);
 
 /* Clear all queued errors. */
-__declspec(dllexport) void nako_player_clear_errors(NakoPlayer* p);
+NAKO_API void nako_player_clear_errors(NakoPlayer* p);
 
 #ifdef __cplusplus
 }
