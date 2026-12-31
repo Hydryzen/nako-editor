@@ -1,7 +1,0 @@
-# ninja log v7
-38	744	8203384471386376	CMakeFiles/engine.dir/src/ffmpeg_info.cpp.obj	50aee66999954dc7
-27	3083	8203384471282871	CMakeFiles/engine.dir/src/engine.cpp.obj	cf942580557e6199
-55	9861	8203384471557104	CMakeFiles/engine.dir/src/video.cpp.obj	60be4c8e3067d0f5
-47	18624	8203384471477086	CMakeFiles/engine.dir/src/audio.cpp.obj	ad13172ccc1a36bc
-18628	21480	8203384657271346	C:/Users/user/Desktop/PROGRAMACION/python/editor video/engine/out/engine.dll	1e0a3fffecca56c1
-18628	21480	8203384657271346	C:/Users/user/Desktop/PROGRAMACION/python/editor video/engine/out/libengine.dll.a	1e0a3fffecca56c1
