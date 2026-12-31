@@ -67,6 +67,8 @@ jobs:
             playback project timeline transitions ui android/app/
           mkdir -p android/app/engine && cp engine/native_audio.py android/app/engine/
           touch android/app/engine/__init__.py
+          # La herramienta de Qt no sabe leer archivos con BOM.
+          find android/app -name '*.py' -exec sed -i '1s/^\xEF\xBB\xBF//' {} +
 
       - name: Generar buildozer.spec
         working-directory: android/app
