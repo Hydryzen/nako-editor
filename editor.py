@@ -142,11 +142,12 @@ class MainWindow(QMainWindow):
         install_text_tool(self)
         from ui.effects_panel import install_effects_panel
         install_effects_panel(self)
-        from ui.workspace import install_workspace
-        install_workspace(self)
         if platform_support.IS_MOBILE:
             from ui.mobile import install_mobile
             install_mobile(self)
+        else:
+            from ui.workspace import install_workspace
+            install_workspace(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)
@@ -304,7 +305,7 @@ class MainWindow(QMainWindow):
 
         for path in paths:
             try:
-                path = platform_support.local_input(path)
+                path = platform_support.import_file(self, path)
             except OSError as exc:
                 QMessageBox.warning(self, 'No se pudo importar', str(exc))
                 continue
@@ -345,7 +346,7 @@ class MainWindow(QMainWindow):
         try:
             local = platform_support.local_output(path, 'project.meproj')
             self.project.save(local)
-            platform_support.publish(local, path)
+            platform_support.publish(local, path, self)
         except (OSError, TypeError, ValueError) as exc:
             QMessageBox.critical(self, 'No se pudo guardar', str(exc))
             return False
@@ -391,7 +392,7 @@ class MainWindow(QMainWindow):
         if not path:
             return
         try:
-            path = platform_support.local_input(path)
+            path = platform_support.import_file(self, path)
             project = Project.load(path)
         except (OSError, ValueError, TypeError, AttributeError) as exc:
             QMessageBox.critical(self, 'No se pudo abrir el proyecto', str(exc))
@@ -647,7 +648,7 @@ class MainWindow(QMainWindow):
                 export_project(self.project, local, output_res=selected_res)
 
             platform_support.run_blocking(self, 'Exportando… no cierres la app', task)
-            platform_support.publish(local, path)
+            platform_support.publish(local, path, self)
             QMessageBox.information(self, 'Listo', f'Exportado a:\n{path}')
         except Exception as e:
             QMessageBox.critical(self, 'Error al exportar', str(e))

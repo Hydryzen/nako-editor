@@ -97,7 +97,7 @@ jobs:
           sed -i "/^\[app\]/a android.add_libs_arm64_v8a = $LIBS\nandroid.accept_sdk_license = True" buildozer.spec
           sed -i "s/^requirements = .*/requirements = python3,shiboken6,PySide6,numpy,opencv/" buildozer.spec
           sed -i "s/^source.include_exts = .*/&,qss/" buildozer.spec
-          sed -i "s/^orientation = .*/orientation = landscape/" buildozer.spec
+          sed -i "s/^orientation = .*/orientation = portrait/" buildozer.spec
           python "$GITHUB_WORKSPACE/android/patch_deploy.py" spec "$RUNNER_TEMP/wheels/pyside6-$WHL"
           cat buildozer.spec | grep -v '^#' | grep .
 
