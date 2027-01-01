@@ -1,0 +1,9 @@
+/* =========================================
+   PreviewWidget - Nako Editor
+   ========================================= */
+
+QLabel {
+    background-color: #000000;
+    border: 1px solid #262140;
+    border-radius: 8px;
+}

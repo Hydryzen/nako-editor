@@ -26,10 +26,6 @@ target_include_directories(engine PRIVATE
   "${CMAKE_CURRENT_SOURCE_DIR}/libraries"
   "${FFMPEG_INCLUDE}"
 )
-if(ANDROID)
-  include("${CMAKE_CURRENT_SOURCE_DIR}/../android/engine.cmake")
-  return()
-endif()
 # Estrategia probada con este LLVM-MinGW: enlace estático del runtime C++.
 target_link_options(engine PRIVATE -static)
 target_link_libraries(engine PRIVATE

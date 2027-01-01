@@ -1,7 +1,6 @@
 #ifndef ENGINE_H
 #define ENGINE_H
 
-#include "export.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -22,13 +21,13 @@ typedef struct Image
     int stride;
 } Image;
 
-NAKO_API int engine_init(void);
-NAKO_API void engine_shutdown(void);
-NAKO_API const char* engine_version(void);
+__declspec(dllexport) int engine_init(void);
+__declspec(dllexport) void engine_shutdown(void);
+__declspec(dllexport) const char* engine_version(void);
 
-NAKO_API Frame* frame_create(int width, int height);
-NAKO_API void frame_destroy(Frame* frame);
-NAKO_API void frame_fill(
+__declspec(dllexport) Frame* frame_create(int width, int height);
+__declspec(dllexport) void frame_destroy(Frame* frame);
+__declspec(dllexport) void frame_fill(
     Frame* frame,
     unsigned char r,
     unsigned char g,
@@ -36,10 +35,10 @@ NAKO_API void frame_fill(
     unsigned char a
 );
 
-NAKO_API Image* image_create(int width, int height);
-NAKO_API Image* image_load(const char* path);
-NAKO_API void image_draw(Frame* frame, Image* image, int x, int y);
-NAKO_API void image_draw_scaled(
+__declspec(dllexport) Image* image_create(int width, int height);
+__declspec(dllexport) Image* image_load(const char* path);
+__declspec(dllexport) void image_draw(Frame* frame, Image* image, int x, int y);
+__declspec(dllexport) void image_draw_scaled(
     Frame* frame,
     Image* image,
     int x,
@@ -47,7 +46,7 @@ NAKO_API void image_draw_scaled(
     int width,
     int height
 );
-NAKO_API void image_destroy(Image* image);
+__declspec(dllexport) void image_destroy(Image* image);
 
 #ifdef __cplusplus
 }
