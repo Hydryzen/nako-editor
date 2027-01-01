@@ -11,20 +11,19 @@ BASE_DIR = Path(
 def resource_path(*parts):
     return str(BASE_DIR.joinpath(*parts))
 
-def _android_tool(name):
-    return str(Path(platform_support.native_lib_dir()) / f"lib{name}_exec.so")
-
 def ffmpeg_path():
-    if platform_support.IS_ANDROID:
-        return _android_tool("ffmpeg")
+    own = platform_support.tool_path("ffmpeg")
+    if own:
+        return own
     bundled = BASE_DIR / "engine" / "deps" / "ffmpeg" / "bin" / "ffmpeg.exe"
     if bundled.is_file():
         return str(bundled)
     return shutil.which("ffmpeg")
 
 def ffprobe_path():
-    if platform_support.IS_ANDROID:
-        return _android_tool("ffprobe")
+    own = platform_support.tool_path("ffprobe")
+    if own:
+        return own
     bundled = BASE_DIR / "engine" / "deps" / "ffmpeg" / "bin" / "ffprobe.exe"
     if bundled.is_file():
         return str(bundled)

@@ -30,7 +30,6 @@ from media.media import clear_thumbnail_queue, probe_info
 from export.exporter import export_project
 from playback.controller import PlaybackController
 from runtime_paths import resource_path, ffmpeg_path
-import diagnostics
 import platform_support
 
 class Frame(ctypes.Structure):
@@ -143,12 +142,7 @@ class MainWindow(QMainWindow):
         install_text_tool(self)
         from ui.effects_panel import install_effects_panel
         install_effects_panel(self)
-        if platform_support.IS_MOBILE:
-            from ui.mobile import install_mobile
-            install_mobile(self)
-        else:
-            from ui.workspace import install_workspace
-            install_workspace(self)
+        platform_support.install_interface(self)
         self.refresh_media_grid()
         if self.project.clips:
             self.preview_clip_at(0.0)
@@ -305,16 +299,7 @@ class MainWindow(QMainWindow):
         )
 
         for path in paths:
-            diagnostics.step('1. copiando el archivo')
-            try:
-                path = platform_support.import_file(self, path)
-            except OSError as exc:
-                diagnostics.done()
-                QMessageBox.warning(self, 'No se pudo importar', str(exc))
-                continue
-            diagnostics.step('2. analizando y creando la miniatura: ' + os.path.basename(path))
             self._add_path(path)
-            diagnostics.done()
 
     def add_clip_manual(self):
         path, ok = QInputDialog.getText(
@@ -646,13 +631,9 @@ class MainWindow(QMainWindow):
             return
         try:
             local = platform_support.local_output(path, 'output.mp4')
-            if platform_support.IS_MOBILE:
-                self.playback.stop()
-
-            def task():
-                export_project(self.project, local, output_res=selected_res)
-
-            platform_support.run_blocking(self, 'Exportando… no cierres la app', task)
+            platform_support.run_blocking(
+                self, 'Exportando… no cierres la app',
+                lambda: export_project(self.project, local, output_res=selected_res))
             platform_support.publish(local, path, self)
             QMessageBox.information(self, 'Listo', f'Exportado a:\n{path}')
         except Exception as e:
@@ -661,11 +642,9 @@ if __name__ == '__main__':
     engine_path = platform_support.engine_library(
         resource_path("engine", "out", "engine.dll")
     )
-
-    if hasattr(os, "add_dll_directory"):
-        _engine_dll_directory = os.add_dll_directory(
-            os.path.dirname(engine_path)
-        )
+    _engine_dll_directory = platform_support.add_dll_directory(
+        os.path.dirname(engine_path)
+    )
 
     engine = ctypes.CDLL(engine_path)
 
@@ -717,10 +696,7 @@ if __name__ == '__main__':
 
     try:
         win = MainWindow()
-        if platform_support.IS_ANDROID:
-            win.showFullScreen()
-        else:
-            win.show()
+        platform_support.show_window(win)
         sys.exit(app.exec())
     finally:
         engine.engine_shutdown()

@@ -8,8 +8,7 @@ from PySide6.QtWidgets import QGraphicsRectItem, QMenu
 from project.models import Clip
 from media.media import get_thumb_async, is_image_file
 from media.waveform import request_extract, is_ready, get_peaks
-
-from platform_support import IS_MOBILE
+from platform_support import edge_width as platform_edge_width
 
 TRACK_Y = 54
 CLIP_H = 62
@@ -250,7 +249,7 @@ class ClipItem(QGraphicsRectItem):
             )
 
     def _edge_at(self, x):
-        edge_width = min(22.0, self.rect().width() / 4.0) if IS_MOBILE else 8.0
+        edge_width = platform_edge_width(8.0, self.rect().width())
 
         if x <= edge_width:
             return "left"
@@ -725,7 +724,8 @@ class AudioBlockItem(QGraphicsRectItem):
     def _edge_at(self, x: float):
         if not self.audio_clip_id or self.audio_clip is None:
             return None
-        edge_width = min(22.0 if IS_MOBILE else 8.0, max(3.0, self.rect().width() / 4.0))
+        edge_width = platform_edge_width(
+            min(8.0, max(3.0, self.rect().width() / 4.0)), self.rect().width())
         if x <= edge_width:
             return "left"
         if x >= self.rect().width() - edge_width:
