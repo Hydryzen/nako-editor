@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QToolButton, QVBoxLayout, QWidget,
 )
 
+import diagnostics
 from timeline.items import TRACK_Y, AudioBlockItem, ClipItem
 from timeline.timeline import RULER_H
 from ui.button_styles import theme_color
@@ -458,7 +459,10 @@ class MobileShell(QObject):
         self.window.add_clip()
         for path in self.window.media_files:
             if path not in before:
+                diagnostics.step("3. añadiendo a la línea de tiempo y vista previa")
                 add_to_timeline(self.window, path)
+        # La vista previa y la onda terminan después: se da por bueno a los 10 s.
+        QTimer.singleShot(10000, diagnostics.done)
 
     def _add_selected(self):
         card = self.window.ui.selected_media
@@ -491,3 +495,4 @@ class MobileShell(QObject):
 
 def install_mobile(window):
     window.mobile = MobileShell(window)
+    diagnostics.start(window)

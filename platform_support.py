@@ -6,6 +6,7 @@ import filecmp
 import os
 import re
 import shutil
+from contextlib import contextmanager
 import uuid
 
 IS_ANDROID = "ANDROID_ARGUMENT" in os.environ
@@ -49,7 +50,7 @@ def _display_name(uri: str, fallback: str) -> str:
     return re.sub(r'[\\/:*?"<>|]', "_", name)
 
 
-def _copy(source: str, target: str) -> None:
+def _copy(source: str, target: str, tick=None) -> None:
     """Copia por bloques entre rutas y URIs content:// (QFile entiende ambas)."""
     from PySide6.QtCore import QFile, QFileDevice, QIODevice
 
@@ -61,12 +62,14 @@ def _copy(source: str, target: str) -> None:
     expected, copied = reader.size(), 0
     try:
         while True:
-            block = reader.read(4 * 1024 * 1024)
+            block = reader.read(1024 * 1024)
             if block.isEmpty():
                 break
             if writer.write(block) != block.size():
                 raise OSError("Escritura incompleta (¿sin espacio?)")
             copied += block.size()
+            if tick:
+                tick(copied, expected)
         # Un bloque vacío también puede ser un fallo de lectura (archivo en la nube).
         if reader.error() != QFileDevice.FileError.NoError or (expected > 0 and copied < expected):
             raise OSError("Lectura incompleta del archivo original")
@@ -77,7 +80,7 @@ def _copy(source: str, target: str) -> None:
         reader.close()
 
 
-def local_input(path: str) -> str:
+def local_input(path: str, tick=None) -> str:
     """FFmpeg no abre content://, así que se copia al almacenamiento de la app.
 
     Importar otra vez el mismo archivo reutiliza la copia anterior.
@@ -88,7 +91,7 @@ def local_input(path: str) -> str:
     folder = _storage("medios")
     target = os.path.join(folder, name)
     try:
-        _copy(path, target)
+        _copy(path, target, tick)
     except OSError:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -101,13 +104,42 @@ def local_input(path: str) -> str:
     return target
 
 
+@contextmanager
+def progress(parent, label: str):
+    """Aviso dentro de la propia ventana, sin otro hilo ni otra ventana.
+
+    Entrega una función para informar el avance de la copia.
+    """
+    from PySide6.QtCore import QEventLoop, Qt
+    from PySide6.QtWidgets import QApplication, QLabel
+
+    note = QLabel(label, parent)
+    note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    note.setStyleSheet("background: rgba(0,0,0,215); color: white; font-size: 18px;")
+    if parent is not None:
+        note.setGeometry(parent.rect())
+        note.show()
+        note.raise_()
+
+    def tick(done, total):
+        note.setText(f"{label}\n{done * 100 // total} %" if total > 0
+                     else f"{label}\n{done // 1_000_000} MB")
+        QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+
+    QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+    try:
+        yield tick
+    finally:
+        note.hide()
+        note.deleteLater()
+
+
 def import_file(parent, path: str) -> str:
-    """local_input sin congelar la interfaz."""
+    """local_input mostrando el avance."""
     if not path.startswith("content:"):
         return path
-    result = []
-    run_blocking(parent, "Importando…", lambda: result.append(local_input(path)))
-    return result[0]
+    with progress(parent, "Importando…") as tick:
+        return local_input(path, tick)
 
 
 def local_output(path: str, default_name: str) -> str:
@@ -121,7 +153,8 @@ def publish(local_path: str, chosen: str, parent=None) -> None:
     """Lleva el archivo generado al destino elegido y borra el temporal."""
     if not chosen.startswith("content:"):
         return
-    run_blocking(parent, "Guardando…", lambda: _copy(local_path, chosen))
+    with progress(parent, "Guardando…") as tick:
+        _copy(local_path, chosen, tick)
     shutil.rmtree(os.path.dirname(local_path), ignore_errors=True)
 
 

@@ -30,6 +30,7 @@ from media.media import clear_thumbnail_queue, probe_info
 from export.exporter import export_project
 from playback.controller import PlaybackController
 from runtime_paths import resource_path, ffmpeg_path
+import diagnostics
 import platform_support
 
 class Frame(ctypes.Structure):
@@ -304,12 +305,16 @@ class MainWindow(QMainWindow):
         )
 
         for path in paths:
+            diagnostics.step('1. copiando el archivo')
             try:
                 path = platform_support.import_file(self, path)
             except OSError as exc:
+                diagnostics.done()
                 QMessageBox.warning(self, 'No se pudo importar', str(exc))
                 continue
+            diagnostics.step('2. analizando y creando la miniatura: ' + os.path.basename(path))
             self._add_path(path)
+            diagnostics.done()
 
     def add_clip_manual(self):
         path, ok = QInputDialog.getText(

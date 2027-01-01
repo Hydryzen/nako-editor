@@ -77,7 +77,7 @@ jobs:
 
       - name: Copiar el editor al proyecto Android
         run: |
-          cp -r editor.py runtime_paths.py platform_support.py effects export media \
+          cp -r editor.py runtime_paths.py platform_support.py diagnostics.py effects export media \
             playback project timeline transitions ui android/app/
           mkdir -p android/app/engine && cp engine/native_audio.py android/app/engine/
           touch android/app/engine/__init__.py
