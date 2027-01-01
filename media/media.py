@@ -2,7 +2,6 @@ from effects.preview import EffectCache
 from runtime_paths import ffprobe_path
 import math
 import subprocess
-from platform_support import preview_size
 import os
 from pathlib import Path
 import cv2
@@ -523,7 +522,7 @@ class PreviewWidget(QLabel):
 
     def _render_image_layers(self):
         width, height = self._get_canvas_size()
-        canvas = QImage(*preview_size(width, height), QImage.Format.Format_RGBA8888)
+        canvas = QImage(width, height, QImage.Format.Format_RGBA8888)
         canvas.fill(QColor(0, 0, 0, 255))
 
         self._layer_rects = {}
@@ -533,8 +532,6 @@ class PreviewWidget(QLabel):
         painter = QPainter(canvas)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        # La geometría sigue en coordenadas del proyecto aunque el lienzo sea menor.
-        painter.scale(canvas.width() / width, canvas.height() / height)
 
         for clip in self._active_clips:
             key = self._clip_key(clip)

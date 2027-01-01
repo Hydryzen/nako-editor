@@ -41,7 +41,7 @@ if [ ! -f "$PREFIX/lib/libavcodec_nako.so" ]; then
   )
 fi
 
-cmake -S "$ROOT/engine" -B "$ROOT/android/build/engine" \
+cmake -S "$ROOT/android/engine" -B "$ROOT/android/build/engine" \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-$API \
   -DANDROID_STL=c++_shared -DCMAKE_BUILD_TYPE=Release \
@@ -49,7 +49,7 @@ cmake -S "$ROOT/engine" -B "$ROOT/android/build/engine" \
 cmake --build "$ROOT/android/build/engine" -j"$(nproc)"
 
 mkdir -p "$OUT"
-cp "$ROOT/engine/out/libengine.so" "$PREFIX"/lib/*_nako.so "$OUT/"
+cp "$ROOT/android/engine/out/libengine.so" "$PREFIX"/lib/*_nako.so "$OUT/"
 # Los ejecutables viajan como lib*.so: Android solo permite ejecutar desde ahí.
 cp "$PREFIX"/bin/ffmpeg* "$OUT/libffmpeg_exec.so"
 cp "$PREFIX"/bin/ffprobe* "$OUT/libffprobe_exec.so"

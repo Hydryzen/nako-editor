@@ -1,6 +1,5 @@
 from runtime_paths import ffmpeg_path, ffprobe_path
 from effects.stack import ffmpeg_filters, has_animations
-from platform_support import export_error_detail
 import json
 import math
 import os
@@ -521,9 +520,10 @@ def export_project(project, output_path: str, output_res: tuple = None):
                             result.stdout + "\n" + result.stderr,
                             encoding="utf-8"
                         )
-            detail = export_error_detail(
-                result.stderr, f"Diagnóstico guardado en:\n{log_path}")
-            raise RuntimeError(f"Error de FFmpeg ({result.returncode}).\n{detail}")
+            raise RuntimeError(
+                f"Error de FFmpeg ({result.returncode}).\n"
+                f"Diagnóstico guardado en:\n{log_path}"
+            )
     finally:
         try:
             remove_text_temp(text_dir)

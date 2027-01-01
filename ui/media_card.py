@@ -4,7 +4,6 @@ from PySide6.QtCore import Qt, QMimeData
 from PySide6.QtGui import QDrag
 from PySide6.QtWidgets import QFrame, QVBoxLayout, QLabel, QApplication
 from media.media import get_thumb
-from platform_support import CARD_DRAG
 from timeline.timecode import fmt_time
 
 
@@ -71,7 +70,7 @@ class MediaCard(QFrame):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
-        if not CARD_DRAG or not (event.buttons() & Qt.MouseButton.LeftButton) or not hasattr(self, "_drag_start"):
+        if not (event.buttons() & Qt.MouseButton.LeftButton) or not hasattr(self, "_drag_start"):
             return
         distance = (event.position().toPoint() - self._drag_start).manhattanLength()
         if distance < QApplication.startDragDistance():

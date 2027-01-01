@@ -1,0 +1,59 @@
+/* =========================================
+   Nako Editor - Transitions Panel
+   Dark Neon Cyan
+   ========================================= */
+
+/* Tarjetas */
+QFrame#transitionCard {
+    background: #202328;
+    border: 1px solid #414B54;
+    border-left: 3px solid #00A8B8;
+    border-radius: 6px;
+}
+
+QFrame#transitionCard[mediaType="video"],
+QFrame#transitionCard[mediaType="audio"] {
+    border-left-color: #00A8B8;
+}
+
+QFrame#transitionCard:hover {
+    background: #12383F;
+    border: 1px solid #00D9EE;
+}
+
+QFrame#transitionCard[selected="true"] {
+    background: #12383F;
+    border: 2px solid #00D9EE;
+}
+
+/* Títulos */
+QLabel#transitionTitle {
+    font-weight: 600;
+    color: #EFFFFF;
+    border: none;
+    background: transparent;
+}
+
+QLabel#transitionSubtitle {
+    font-size: 11px;
+    color: #A9BBC2;
+    border: none;
+    background: transparent;
+}
+
+/* Descripción */
+QLabel#transitionHint {
+    color: #9BAEB5;
+    font-size: 11px;
+}
+
+/* Scroll */
+QScrollArea#transitionScroll {
+    background: transparent;
+    border: none;
+}
+
+QScrollArea#transitionScroll > QWidget,
+QScrollArea#transitionScroll > QWidget > QWidget {
+    background: transparent;
+}

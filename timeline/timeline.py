@@ -1502,9 +1502,7 @@ class TimelineView(QGraphicsView):
             event.ignore()
             return
 
-        # Un llamador sin ratón puede fijar el instante exacto (sin redondeo a píxeles).
-        exact = getattr(event, "start_seconds", None)
-        start = max(0.0, pos.x() / self.pps) if exact is None else exact
+        start = max(0.0, pos.x() / self.pps)
         ext = os.path.splitext(path)[1].lower()
 
         audio_extensions = {
