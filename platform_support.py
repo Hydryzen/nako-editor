@@ -2,8 +2,11 @@
 
 En escritorio todas las funciones conservan el comportamiento anterior.
 """
+import filecmp
 import os
 import re
+import shutil
+from contextlib import contextmanager
 import uuid
 
 IS_ANDROID = "ANDROID_ARGUMENT" in os.environ
@@ -47,32 +50,96 @@ def _display_name(uri: str, fallback: str) -> str:
     return re.sub(r'[\\/:*?"<>|]', "_", name)
 
 
-def _copy(source: str, target: str) -> None:
+def _copy(source: str, target: str, tick=None) -> None:
     """Copia por bloques entre rutas y URIs content:// (QFile entiende ambas)."""
-    from PySide6.QtCore import QFile, QIODevice
+    from PySide6.QtCore import QFile, QFileDevice, QIODevice
 
     reader, writer = QFile(source), QFile(target)
     if not reader.open(QIODevice.OpenModeFlag.ReadOnly):
         raise OSError(f"No se pudo leer: {source}")
     if not writer.open(QIODevice.OpenModeFlag.WriteOnly | QIODevice.OpenModeFlag.Truncate):
         raise OSError(f"No se pudo escribir: {target}")
-    while True:
-        block = reader.read(4 * 1024 * 1024)
-        if block.isEmpty():
-            break
-        if writer.write(block) != block.size():
+    expected, copied = reader.size(), 0
+    try:
+        while True:
+            block = reader.read(1024 * 1024)
+            if block.isEmpty():
+                break
+            if writer.write(block) != block.size():
+                raise OSError("Escritura incompleta (¿sin espacio?)")
+            copied += block.size()
+            if tick:
+                tick(copied, expected)
+        # Un bloque vacío también puede ser un fallo de lectura (archivo en la nube).
+        if reader.error() != QFileDevice.FileError.NoError or (expected > 0 and copied < expected):
+            raise OSError("Lectura incompleta del archivo original")
+        if not writer.flush():
             raise OSError("Escritura incompleta (¿sin espacio?)")
-    writer.close()
-    reader.close()
+    finally:
+        writer.close()
+        reader.close()
 
 
-def local_input(path: str) -> str:
-    """FFmpeg no abre content://, así que se copia al almacenamiento de la app."""
+def local_input(path: str, tick=None) -> str:
+    """FFmpeg no abre content://, así que se copia al almacenamiento de la app.
+
+    Importar otra vez el mismo archivo reutiliza la copia anterior.
+    """
     if not path.startswith("content:"):
         return path
-    target = os.path.join(_storage("medios"), _display_name(path, "medio"))
-    _copy(path, target)
+    name = _display_name(path, "medio")
+    folder = _storage("medios")
+    target = os.path.join(folder, name)
+    try:
+        _copy(path, target, tick)
+    except OSError:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    for other in os.listdir(os.path.dirname(folder)):
+        previous = os.path.join(os.path.dirname(folder), other, name)
+        if previous != target and os.path.isfile(previous) \
+                and filecmp.cmp(previous, target, shallow=False):
+            shutil.rmtree(folder, ignore_errors=True)
+            return previous
     return target
+
+
+@contextmanager
+def progress(parent, label: str):
+    """Aviso dentro de la propia ventana, sin otro hilo ni otra ventana.
+
+    Entrega una función para informar el avance de la copia.
+    """
+    from PySide6.QtCore import QEventLoop, Qt
+    from PySide6.QtWidgets import QApplication, QLabel
+
+    note = QLabel(label, parent)
+    note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    note.setStyleSheet("background: rgba(0,0,0,215); color: white; font-size: 18px;")
+    if parent is not None:
+        note.setGeometry(parent.rect())
+        note.show()
+        note.raise_()
+
+    def tick(done, total):
+        note.setText(f"{label}\n{done * 100 // total} %" if total > 0
+                     else f"{label}\n{done // 1_000_000} MB")
+        QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+
+    QApplication.processEvents(QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents)
+    try:
+        yield tick
+    finally:
+        note.hide()
+        note.deleteLater()
+
+
+def import_file(parent, path: str) -> str:
+    """local_input mostrando el avance."""
+    if not path.startswith("content:"):
+        return path
+    with progress(parent, "Importando…") as tick:
+        return local_input(path, tick)
 
 
 def local_output(path: str, default_name: str) -> str:
@@ -82,10 +149,13 @@ def local_output(path: str, default_name: str) -> str:
     return os.path.join(_storage("salida"), _display_name(path, default_name))
 
 
-def publish(local_path: str, chosen: str) -> None:
-    """Lleva el archivo generado al destino elegido por el usuario."""
-    if chosen.startswith("content:"):
-        _copy(local_path, chosen)
+def publish(local_path: str, chosen: str, parent=None) -> None:
+    """Lleva el archivo generado al destino elegido y borra el temporal."""
+    if not chosen.startswith("content:"):
+        return
+    with progress(parent, "Guardando…") as tick:
+        _copy(local_path, chosen, tick)
+    shutil.rmtree(os.path.dirname(local_path), ignore_errors=True)
 
 
 def preview_size(width: int, height: int) -> tuple:
