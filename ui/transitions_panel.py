@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 )
 
 from transitions.transitions import TRANSITION_MIME
-from platform_support import IS_MOBILE
+from platform_support import CARD_DRAG
 
 
 class _TransitionCard(QFrame):
@@ -51,7 +51,7 @@ class _TransitionCard(QFrame):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
-        if IS_MOBILE or not (event.buttons() & Qt.MouseButton.LeftButton):
+        if not CARD_DRAG or not (event.buttons() & Qt.MouseButton.LeftButton):
             return
         if (event.position().toPoint() - self._press_pos).manhattanLength() < 6:
             return

@@ -1,6 +1,6 @@
 from runtime_paths import ffmpeg_path, ffprobe_path
 from effects.stack import ffmpeg_filters, has_animations
-from platform_support import IS_MOBILE
+from platform_support import export_error_detail
 import json
 import math
 import os
@@ -521,9 +521,8 @@ def export_project(project, output_path: str, output_res: tuple = None):
                             result.stdout + "\n" + result.stderr,
                             encoding="utf-8"
                         )
-            detail = f"Diagnóstico guardado en:\n{log_path}"
-            if IS_MOBILE:      # el registro queda en una carpeta que no se puede abrir
-                detail = result.stderr[-800:]
+            detail = export_error_detail(
+                result.stderr, f"Diagnóstico guardado en:\n{log_path}")
             raise RuntimeError(f"Error de FFmpeg ({result.returncode}).\n{detail}")
     finally:
         try:

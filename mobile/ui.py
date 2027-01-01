@@ -10,16 +10,19 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QAbstractButton, QAbstractSlider, QApplication, QFrame, QGestureEvent, QGraphicsView, QHBoxLayout,
-    QMenu, QMessageBox, QPinchGesture, QPushButton, QScrollArea, QTabWidget,
+    QFileDialog, QMenu, QMessageBox, QPinchGesture, QPushButton, QScrollArea, QTabWidget,
     QToolButton, QVBoxLayout, QWidget,
 )
 
-import diagnostics
+import platform_support
+from mobile import diagnostics
 from timeline.items import TRACK_Y, AudioBlockItem, ClipItem
 from timeline.timeline import RULER_H
 from ui.button_styles import theme_color
 
 LONG_PRESS_MS = 550
+MEDIA_FILTER = ("Medios (*.mp4 *.mov *.mkv *.avi *.jpg *.jpeg *.png "
+                "*.mp3 *.wav *.aac *.m4a *.flac *.ogg)")
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".aac", ".m4a", ".flac", ".ogg"}
 
 STYLE = """
@@ -455,12 +458,23 @@ class MobileShell(QObject):
 
     def import_media(self):
         """Importa y coloca en la línea de tiempo lo que se acaba de elegir."""
-        before = list(self.window.media_files)
-        self.window.add_clip()
-        for path in self.window.media_files:
-            if path not in before:
+        window = self.window
+        paths, _ = QFileDialog.getOpenFileNames(window, "Importar medios", "", MEDIA_FILTER)
+        for path in paths:
+            diagnostics.step("1. copiando el archivo")
+            try:
+                path = platform_support.import_file(window, path)
+            except OSError as exc:
+                diagnostics.done()
+                QMessageBox.warning(window, "No se pudo importar", str(exc))
+                continue
+            if path in window.media_files:
+                continue
+            diagnostics.step("2. analizando y creando la miniatura: " + os.path.basename(path))
+            window._add_path(path)
+            if path in window.media_files:
                 diagnostics.step("3. añadiendo a la línea de tiempo y vista previa")
-                add_to_timeline(self.window, path)
+                add_to_timeline(window, path)
         # La vista previa y la onda terminan después: se da por bueno a los 10 s.
         QTimer.singleShot(10000, diagnostics.done)
 
